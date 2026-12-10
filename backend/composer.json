@@ -1,0 +1,133 @@
+{
+    "name": "caba/business",
+    "type": "project",
+    "description": "Caba Business - Multi-tenant SaaS for Algerian Entrepreneurs",
+    "keywords": ["laravel", "saas", "multi-tenant", "algeria", "business"],
+    "license": "proprietary",
+    "require": {
+        "php": "^8.3",
+        "ext-bcmath": "*",
+        "ext-ctype": "*",
+        "ext-curl": "*",
+        "ext-dom": "*",
+        "ext-fileinfo": "*",
+        "ext-gd": "*",
+        "ext-iconv": "*",
+        "ext-intl": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "ext-openssl": "*",
+        "ext-pcntl": "*",
+        "ext-pdo": "*",
+        "ext-pgsql": "*",
+        "ext-redis": "*",
+        "ext-zip": "*",
+        "laravel/framework": "^13.0",
+        "laravel/sanctum": "^4.0",
+        "spatie/laravel-permission": "^6.12",
+        "spatie/laravel-activitylog": "^4.8",
+        "spatie/laravel-data": "^4.10",
+        "spatie/laravel-sluggable": "^3.5",
+        "spatie/laravel-honeypot": "^4.1",
+        "darkaonline/l5-swagger": "^8.6",
+        "predis/predis": "^2.2",
+        "brick/math": "^0.14.2 || ^0.15 || ^0.16 || ^0.17 || ^0.18 || ^0.19 || ^0.20 || ^1.0",
+        "league/csv": "^9.16",
+        "maatwebsite/excel": "^3.1",
+        "barryvdh/laravel-dompdf": "^3.0",
+        "nunomaduro/termwind": "^2.0",
+        "lorisleiva/laravel-actions": "^2.12",
+        "spatie/laravel-health": "^1.22"
+    },
+    "require-dev": {
+        "fakerphp/faker": "^1.23",
+        "laravel/pint": "^1.18",
+        "laravel/sail": "^1.30",
+        "mockery/mockery": "^1.6",
+        "nunomaduro/collision": "^8.1",
+        "pestphp/pest": "^4.0",
+        "pestphp/pest-plugin-laravel": "^4.1",
+        "pestphp/pest-plugin-arch": "^4.0",
+        "phpstan/phpstan": "^2.0",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.0",
+        "phpstan/extension-installer": "^1.3",
+        "larastan/larastan": "^3.0",
+        "rector/rector": "^2.0",
+        "barryvdh/laravel-ide-helper": "^3.0",
+        "roave/security-advisories": "dev-latest"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/",
+            "Database\\Factories\\": "database/factories/",
+            "Database\\Seeders\\": "database/seeders/"
+        },
+        "files": [
+            "app/Support/helpers.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi"
+        ],
+        "post-update-cmd": [
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+        ],
+        "post-root-package-install": [
+            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
+        ],
+        "post-create-project-cmd": [
+            "@php artisan key:generate --ansi"
+        ],
+        "test": [
+            "@php artisan test --parallel"
+        ],
+        "test:unit": [
+            "@php artisan test --filter=Unit"
+        ],
+        "test:feature": [
+            "@php artisan test --filter=Feature"
+        ],
+        "test:coverage": [
+            "@php artisan test --coverage --min=80"
+        ],
+        "lint": [
+            "@php artisan pint --test"
+        ],
+        "lint:fix": [
+            "@php artisan pint"
+        ],
+        "stan": [
+            "@php vendor/bin/phpstan analyse --memory-limit=512M"
+        ],
+        "rector": [
+            "@php vendor/bin/rector process --dry-run"
+        ],
+        "rector:fix": [
+            "@php vendor/bin/rector process"
+        ],
+        "ide-helper": [
+            "@php artisan ide-helper:generate",
+            "@php artisan ide-helper:meta",
+            "@php artisan ide-helper:models --nowrite"
+        ]
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "phpstan/extension-installer": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

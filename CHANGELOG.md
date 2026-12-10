@@ -1,0 +1,194 @@
+# Caba Business - Changelog
+
+**Format:** Based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)  
+**Versioning:** [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
+
+---
+
+## [0.2.0] - 2026-12-08 (Phase 2 Complete)
+
+### Added - Docker Infrastructure
+- **docker-compose.yml** - Complete development environment with 7 services:
+  - PostgreSQL 16 with extensions (uuid-ossp, pgcrypto, pg_trgm, btree_gin, btree_gist, pg_stat_statements)
+  - Redis 7 with persistence and password auth
+  - PHP-FPM 8.3 with all required extensions (pdo_pgsql, redis, bcmath, pcntl, gd, intl, zip, imagick, sockets)
+  - Nginx with rate limiting, SSL termination, security headers
+  - Vite dev server with HMR on port 5173
+  - Queue worker (2 replicas) and Scheduler
+- **docker-compose.prod.yml** - Production environment with:
+  - Multi-replica services (php-fpm x2, queue x2)
+  - SSL/TLS with Let's Encrypt (certbot)
+  - Resource limits and health checks
+  - Rolling update strategy
+- **docker-compose.staging.yml** - Staging environment template
+- **Dockerfiles** for all services (dev + prod variants)
+- **Nginx configurations** for dev and production with rate limiting, CSP, security headers
+- **PostgreSQL initialization** with required extensions
+- **Environment templates** (.env.example, .env.production.example, .env.staging.example)
+
+### Added - Laravel 13 Backend
+- **Modular architecture** with `app/Modules/` structure
+- **Core files**: artisan, bootstrap/app.php, composer.json (100+ packages)
+- **HTTP Kernel** with middleware groups (web, api, sanctum)
+- **Console Kernel** with scheduled jobs (subscriptions, profitability, AI, maintenance)
+- **Exception Handler** with API error formatting
+- **Traits**: `BelongsToWorkspace` (global scopes), `HasUuid`, `Auditable`
+- **Middleware**: `ResolveTenant`, `ValidateWorkspaceAccess`, `ApiRateLimiter`, `CheckSubscription`, `CheckFeatureAccess`, `CheckRole`, `CheckPermission`
+- **Service Providers**: App, Auth, Event, Route, Telescope
+- **Route structure**: 100+ API endpoints organized by module
+- **Configuration**: 13 config files (app, database, sanctum, cors, session, cache, queue, filesystems, broadcasting, mail, logging, view)
+- **Directory structure**: Modular with Services, Contracts, DTOs, Concerns, Policies, Rules
+
+### Added - React 18 + TypeScript + Vite Frontend
+- **Package.json** with 60+ dependencies (React, TanStack Query, Zustand, React Hook Form, Zod, shadcn/ui, Tailwind, PWA)
+- **Build config**: Vite 5 with PWA plugin, TypeScript strict mode, path aliases
+- **Styling**: Tailwind CSS 3.4 with custom Caba Business theme (navy, teal, profit/loss colors)
+- **State management**: TanStack Query (server), Zustand (client)
+- **Forms**: React Hook Form + Zod validation
+- **UI Components**: Button, LoadingScreen, ErrorBoundary, Header, Sidebar, MobileNav, PWAUpdateBanner, OfflineBanner, InstallPrompt, NotFound, AccessDenied
+- **Layout**: Responsive Layout with desktop sidebar + mobile bottom nav
+- **Services**: API client with interceptors, QueryClient with queryKeys factory
+- **Contexts**: AuthContext, WorkspaceContext, ThemeProvider, RTLProvider, PWAProvider
+- **Stores**: authStore, workspaceStore (Zustand with persistence)
+- **Hooks**: useTheme, useRTL
+- **Utils**: Comprehensive formatters (dates, currency, numbers, files)
+- **Types**: Complete TypeScript definitions for all entities (User, Workspace, Trip, Supplier, Product, Purchase, Expense, Inventory, Customer, Sale, Subscription, AI, Reports)
+- **PWA**: Manifest, Service Worker (Workbox), offline support, install prompt, update notification
+
+### Added - Developer Experience
+- **PowerShell scripts**: `scripts/dev.ps1` (up, down, logs, shell, db-shell, test, lint, format), `scripts/deploy.ps1` (deploy, rollback, backup, status)
+- **CI/CD Pipeline**: GitHub Actions with 8 jobs (backend-lint, backend-test, frontend-lint, frontend-test, e2e-test, docker-build, security-scan, deploy)
+- **Code Quality**: PHP Pint, PHPStan, Rector, ESLint, Prettier, TypeScript strict
+- **Testing**: Pest (backend), Vitest (frontend), Playwright (E2E)
+- **Documentation**: LOCAL_SETUP.md with complete setup guide
+
+### Added - Documentation (Phase 1 Complete)
+- ENVIRONMENT_REPORT.md
+- FUNCTIONAL_REQUIREMENTS.md (15 modules, 100+ requirements)
+- SYSTEM_ARCHITECTURE.md (architecture diagrams, patterns, tech stack)
+- DATABASE_SCHEMA.md (ER diagram, 50+ tables, migrations)
+- API_STRUCTURE.md (17 endpoint groups, payloads, rate limits)
+- FINANCIAL_BUSINESS_RULES.md (authoritative calculations, 50+ test scenarios)
+- AI_INTEGRATION.md (Nemotron provider, extraction schemas, voice pipeline)
+- SAAS_SUBSCRIPTION_ARCHITECTURE.md (4-tier plans, usage tracking, manual payments)
+- SECURITY_STRATEGY.md (4-layer auth, encryption, audit, compliance)
+- DEVELOPMENT_ROADMAP.md (16-week plan, milestones, risks)
+- PROJECT_STATUS.md, ROADMAP.md, TECHNICAL_DECISIONS.md, CHANGELOG.md
+
+### Technical Decisions Recorded (TD-001 to TD-020)
+- Modular monolith architecture
+- PostgreSQL with UUIDs
+- Shared database with logical tenant isolation
+- Laravel Sanctum for SPA auth
+- 4-layer authorization
+- React + TypeScript + Vite
+- shadcn/ui + Tailwind CSS
+- TanStack Query + Zustand
+- React Hook Form + Zod
+- Vite PWA with Workbox
+- NVIDIA Nemotron 3 Ultra for AI
+- Backend-only financial calculations
+- FIFO default, WAC optional inventory
+- Manual payments first, provider interface ready
+- Historical exchange rate preservation
+- 6-method expense allocation with deterministic rounding
+- 10-stage voice pipeline with confirmation
+- IndexedDB + Background Sync for offline
+- Algeria locale (DZD, Africa/Algiers, French/Arabic)
+- Comprehensive immutable audit logging
+
+---
+
+## [0.1.0] - 2026-12-08 (Phase 1 Complete)
+
+### Added
+- Complete Phase 1 documentation suite (10 documents)
+- Environment inspection and validation
+- Technical decision log established
+- Project status tracking initialized
+
+### Decisions
+- TD-001 through TD-020 recorded (see TECHNICAL_DECISIONS.md)
+
+---
+
+## Upcoming Releases
+
+### [0.3.0] - Phase 3: Auth & Workspaces (Target: Week 2)
+- User registration, login, email verification
+- Two-factor authentication (TOTP)
+- Workspace CRUD and member management
+- Role-based access control (5 roles)
+- **Tenant isolation middleware + global scopes**
+- **Automated cross-tenant isolation tests**
+- Workspace settings (currency, language, timezone)
+
+### [0.4.0] - Phase 4: Core Business Entities (Target: Week 4)
+- Trips, Suppliers, Products, Purchases modules
+- Multi-currency purchase handling
+- Unit conversion system
+
+### [0.5.0] - Phase 5: Expenses & Exchange Rates (Target: Week 5)
+- 12 expense categories
+- Allocation engine (6 methods)
+- Currency management & exchange notebook
+
+### [0.6.0] - Phase 6: Financial Engine (Target: Week 6)
+- Landed cost, unit cost calculations
+- Price suggestion engine
+- Profitability snapshots
+- Extensive financial test suite
+
+### [0.7.0] - Phase 7: Inventory & Sales (Target: Week 8)
+- FIFO/WAC inventory valuation
+- Multi-unit sales with invoices
+- COGS calculation
+- Customer management
+
+### [0.8.0] - Phase 8-9: Dashboard, UI & PWA (Target: Week 10)
+- KPI dashboard with charts
+- PDF/Excel exports
+- Responsive design (desktop + mobile)
+- PWA with offline support
+
+### [0.9.0] - Phase 10-11: AI, Voice & OCR (Target: Week 13)
+- NVIDIA Nemotron integration
+- Voice assistant pipeline
+- OCR document processing
+
+### [1.0.0] - Phase 12-14: SaaS Ready & Production (Target: Week 16)
+- Subscription management
+- Manual payment workflow
+- Security hardening
+- Production deployment
+
+---
+
+## Release Notes Template
+
+```markdown
+## [X.Y.Z] - YYYY-MM-DD
+
+### Added
+- New features
+
+### Changed
+- Changes to existing functionality
+
+### Deprecated
+- Soon-to-be removed features
+
+### Removed
+- Removed features
+
+### Fixed
+- Bug fixes
+
+### Security
+- Security improvements
+```
+
+---
+
+**Maintainer:** Principal Architect  
+**Update Frequency:** Per phase completion

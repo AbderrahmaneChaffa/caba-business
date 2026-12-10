@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Providers;
+
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        // Bind the current workspace ID to the container
+        $this->app->bind('current_workspace_id', function () {
+            return config('workspace.id');
+        });
+
+        // Register repository bindings
+        $this->registerRepositories();
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        // Configure default string length for migrations
+        Schema::defaultStringLength(191);
+
+        // Force HTTPS in production
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
+
+        // Configure model morph map for polymorphic relationships
+        Relation::morphMap([
+            'user' => \App\Models\User::class,
+            'workspace' => \App\Models\Workspace::class,
+            'trip' => \App\Models\Trips\Trip::class,
+            'supplier' => \App\Models\Suppliers\Supplier::class,
+            'product' => \App\Models\Products\Product::class,
+            'purchase' => \App\Models\Purchases\Purchase::class,
+            'expense' => \App\Models\Expenses\Expense::class,
+            'customer' => \App\Models\Customers\Customer::class,
+            'sale' => \App\Models\Sales\Sale::class,
+        ]);
+
+        // Register model observers
+        $this->registerObservers();
+    }
+
+    /**
+     * Register repository bindings.
+     */
+    protected function registerRepositories(): void
+    {
+        // Repository bindings will be added here as modules are implemented
+    }
+
+    /**
+     * Register model observers.
+     */
+    protected function registerObservers(): void
+    {
+        // Observers will be added as models are created
+    }
+}

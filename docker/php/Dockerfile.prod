@@ -1,0 +1,125 @@
+# Production PHP-FPM Dockerfile for Caba Business
+# Multi-stage build for smaller production image
+
+ARG PHP_VERSION=8.3
+
+# ========================================================================
+# BUILD STAGE
+# ========================================================================
+FROM php:${PHP_VERSION}-fpm-alpine AS builder
+
+# Install build dependencies
+RUN apk add --no-cache \
+    postgresql-dev \
+    linux-headers \
+    freetype-dev \
+    libjpeg-turbo-dev \
+    libpng-dev \
+    libwebp-dev \
+    icu-dev \
+    libzip-dev \
+    imagemagick-dev \
+    git \
+    unzip \
+    $PHPIZE_DEPS
+
+# Configure and install PHP extensions
+RUN docker-php-ext-configure gd \
+    --with-freetype \
+    --with-jpeg \
+    --with-webp \
+    && docker-php-ext-configure zip \
+    && docker-php-ext-install -j$(nproc) \
+    pdo_pgsql \
+    pgsql \
+    bcmath \
+    pcntl \
+    exif \
+    gd \
+    intl \
+    zip \
+    opcache \
+    sockets
+
+# Install Redis extension
+RUN pecl install redis && docker-php-ext-enable redis
+
+# Install Imagick extension
+RUN pecl install imagick && docker-php-ext-enable imagick
+
+# Install Composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+# ========================================================================
+# PRODUCTION STAGE
+# ========================================================================
+FROM php:${PHP_VERSION}-fpm-alpine
+
+# Install runtime dependencies only
+RUN apk add --no-cache \
+    postgresql-libs \
+    freetype \
+    libjpeg-turbo \
+    libpng \
+    libwebp \
+    icu-libs \
+    libzip \
+    imagemagick \
+    git \
+    supervisor \
+    curl \
+    bash \
+    shadow \
+    tzdata
+
+# Copy PHP extensions from builder
+COPY --from=builder /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
+COPY --from=builder /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
+COPY --from=builder /usr/bin/composer /usr/bin/composer
+
+# Create non-root user
+RUN addgroup -g 1000 -S caba && \
+    adduser -u 1000 -S caba -G caba -h /home/caba && \
+    mkdir -p /home/caba/.composer && \
+    chown -R caba:caba /home/caba
+
+# Set working directory
+WORKDIR /var/www/html
+
+# Copy application code
+COPY --chown=caba:caba ./backend /var/www/html
+
+# Install production dependencies
+USER caba
+RUN composer install --prefer-dist --no-dev --no-interaction --optimize-autoloader --no-scripts && \
+    composer clear-cache
+
+# Switch back to root for final setup
+USER root
+
+# Copy configuration files
+COPY ./docker/php/php.ini /usr/local/etc/php/conf.d/custom.ini
+COPY ./docker/php/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
+COPY ./docker/php/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+
+# Create storage directories
+RUN mkdir -p \
+    /var/www/html/storage/framework/cache \
+    /var/www/html/storage/framework/sessions \
+    /var/www/html/storage/framework/views \
+    /var/www/html/storage/logs \
+    /var/www/html/bootstrap/cache && \
+    chown -R caba:caba /var/www/html/storage /var/www/html/bootstrap/cache
+
+# Switch to non-root user
+USER caba
+
+# Expose port
+EXPOSE 9000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+    CMD php-fpm -t
+
+# Default command
+CMD ["php-fpm"]
