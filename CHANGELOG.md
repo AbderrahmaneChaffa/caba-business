@@ -5,6 +5,31 @@
 
 ---
 
+## [0.11.0] - 2026-12-27 (phase 5 ter : administration de la plateforme)
+
+### Ajouté
+- Espace d'administration pour le rôle `SuperAdmin`, séparé de celui des commerçants : vue d'ensemble, comptes, espaces, abonnements, offres, annonces, journal, état du système, réglages.
+- Double authentification par application, avec QR code et codes de secours. Obligatoire pour un `SuperAdmin`, proposée à tous dans « Mon profil ».
+- « Accès du support » : le commerçant accepte, refuse ou arrête la lecture de ses données.
+- Annonces en haut des pages, en français, en arabe et en anglais.
+- Commandes `platform:admin` (donner ou retirer le rôle) et `demo:code`.
+- Compte SuperAdmin Demo et huit entreprises fictives.
+
+### Corrigé
+- Après une déconnexion, la personne suivante arrivait sur la page ouverte par la précédente.
+- Une fenêtre demandant un motif n'affichait pas l'erreur renvoyée par le serveur.
+
+### Sécurité
+- Annoncer une fausse adresse IP permettait de contourner la limite de 5 connexions par minute. Seuls les serveurs déclarés dans `TRUSTED_PROXIES` sont désormais crus.
+- Un journal de la plateforme que la base refuse de modifier ou d'effacer : connexions, refus, actions d'administration, pannes.
+- Suspendre un compte ferme aussitôt ses sessions.
+
+### Migration
+- 1 migration : journal de la plateforme, annonces, accès du support, colonnes de double authentification. Aucune donnée existante modifiée.
+- Nouvelle variable `TRUSTED_PROXIES`, à remplir seulement si un répartiteur de charge ou un CDN est placé devant l'application.
+
+---
+
 ## [0.10.0] - 2026-12-27 (phase 5 bis : équipe et paramètres)
 
 ### Ajouté

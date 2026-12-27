@@ -1,27 +1,28 @@
 # Caba Business : état du projet
 
-**Mis à jour le 27 décembre 2026**, après la phase 5 bis (équipe et paramètres). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
+**Mis à jour le 27 décembre 2026**, après la phase 5 ter (administration de la plateforme). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
 
 ## En bref
 
-**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais et connaître le coût de revient exact de chaque pièce. On peut le faire à plusieurs, chacun avec ses droits.** Le stock et les ventes n'existent pas encore : aucune marge n'est donc calculée.
+**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais et connaître le coût de revient exact de chaque pièce. On peut le faire à plusieurs, chacun avec ses droits. La plateforme a son propre espace d'administration, séparé de ceux des commerçants.** Le stock et les ventes n'existent pas encore : aucune marge n'est donc calculée.
 
 ## Chiffres vérifiés
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 392 réussis, 36 échoués, sur 428 (avant la phase 1 : 144 et 62, sur 206) |
-| Tests frontend | 167 réussis sur 167 |
-| Parcours dans un navigateur (Edge) | 21 réussis sur 21, sur la version compilée, dont un par rôle |
+| Tests backend | 422 réussis, 31 échoués, sur 453 (avant la phase 1 : 144 et 62, sur 206) |
+| Tests frontend | 194 réussis sur 194 |
+| Parcours dans un navigateur (Edge) | 22 réussis sur 22, sur la version compilée, dont un par rôle |
 | `npm run build` | Réussi (audit : échec) |
 | Erreurs TypeScript et ESLint | 0 |
-| Migrations | 77, toutes appliquées |
+| Migrations | 78, toutes appliquées |
 
-Les 36 échecs backend existaient avant la phase 1. Ils viennent de modules absents (abonnements, ventes, stock, factures) et de la double authentification ; l'[audit de reprise](docs/audit/AUDIT_REPRISE.md) les classe un par un.
+Les 31 échecs backend existaient avant la phase 1. Ils viennent de modules absents (abonnements, ventes, stock, factures) ; l'[audit de reprise](docs/audit/AUDIT_REPRISE.md) les classe un par un.
 
-Les anciens tests des invitations passent désormais. Quatre fichiers d'anciens tests ont été corrigés, sans changer ce qu'ils exigent :
+Les anciens tests des invitations et de la double authentification passent désormais. Cinq fichiers d'anciens tests ont été corrigés, sans changer ce qu'ils exigent :
 - un abonnement a été ajouté à leurs données de départ, car l'application n'ouvre jamais un espace sans abonnement ;
-- dans `InvitationTest`, les vérifications impossibles à exécuter (fonctions qui n'existent pas, mauvaise façon d'observer l'e-mail) sont remplacées par leur équivalent.
+- dans `InvitationTest`, les vérifications impossibles à exécuter (fonctions qui n'existent pas, mauvaise façon d'observer l'e-mail) sont remplacées par leur équivalent ;
+- dans `TwoFactorTest`, la désactivation utilise la route prévue par les spécifications, et les codes sont calculés par le service de l'application au lieu d'un paquet absent.
 
 ## État par domaine
 
@@ -43,7 +44,8 @@ Les anciens tests des invitations passent désormais. Quatre fichiers d'anciens 
 | Isolation entre entreprises | Fuite connue corrigée et testée sur les routes existantes ; à retester à chaque nouveau module |
 | Équipe : invitations, rôles, journal, paramètres de l'espace | Opérationnel |
 | Abonnements | Essai de 14 jours créé à l'inscription ; ni paiement ni changement d'offre |
-| Double authentification | Non disponible (paquet absent), reportée |
+| Double authentification | Opérationnel ; obligatoire pour un `SuperAdmin`, au choix pour les autres |
+| Administration de la plateforme (`SuperAdmin`) | Opérationnel ; paiements et revenus encaissés avec la phase 12 |
 | Stock, ventes, rentabilité, rapports, voix | Non commencés |
 | Docker, développement | Opérationnel |
 | Docker, production et CI/CD | Non validé |

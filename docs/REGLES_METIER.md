@@ -105,6 +105,28 @@ Calcul : [LandedCostRecorder](../backend/app/Services/LandedCostRecorder.php). L
 - Le journal enregistre les créations, modifications et suppressions, avec leur auteur. Il ne contient jamais le lien d'une invitation. Seuls le propriétaire et l'administrateur le lisent.
 - Les totaux d'un espace sont toujours en dinars. Le fuseau horaire sert à déterminer la date du jour.
 
+## Administration de la plateforme
+
+Le rôle `SuperAdmin` appartient à la plateforme, pas à un espace. Il se donne et se retire uniquement depuis le serveur :
+
+```bash
+docker compose exec php-fpm php artisan platform:admin grant adresse@exemple.com   # donner
+docker compose exec php-fpm php artisan platform:admin revoke adresse@exemple.com  # retirer
+docker compose exec php-fpm php artisan platform:admin reset-2fa adresse@exemple.com  # téléphone perdu
+docker compose exec php-fpm php artisan platform:admin list
+```
+
+- L'administration reste fermée tant que la double authentification n'est pas activée. Une session d'administrateur dure 4 heures.
+- Un code ne sert qu'une fois. Après 10 codes faux en 15 minutes, il faut patienter jusqu'à la fin du quart d'heure. Chaque code de secours ne sert qu'une fois.
+- Un `SuperAdmin` voit des nombres (voyages, produits, personnes), jamais un montant, un nom de fournisseur ou un produit.
+- Pour lire les voyages, achats et dépenses d'un commerçant, il envoie une demande avec un motif. Le propriétaire ou un administrateur de l'espace accepte ou refuse. L'accès dure 24 heures, en lecture seule, et peut être arrêté à tout moment. Chaque lecture est enregistrée.
+- Un motif est obligatoire pour suspendre, réactiver, changer un abonnement ou une offre, et retirer une double authentification.
+- Un compte `SuperAdmin` ne peut être ni suspendu ni modifié depuis l'application, même par un autre `SuperAdmin`.
+- Le journal de la plateforme ne s'efface pas et ne se modifie pas : la base le refuse, pas seulement l'application.
+- Suspendre un compte ou un espace ne supprime rien.
+- Limite d'une offre modifiée : effet immédiat pour tous les abonnés. Prix modifié : seulement les prochains abonnements.
+- « Attendu par mois » additionne les abonnements actifs (un abonnement annuel compte pour un douzième). Ce n'est pas un encaissement.
+
 ## Pièces jointes
 
 - JPG, PNG, WebP ou PDF, 10 Mo au plus. Le contenu du fichier est vérifié, pas seulement son nom.

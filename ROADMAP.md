@@ -8,14 +8,14 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 
 | # | Phase | État | Dépend de |
 |---|---|---|---|
-| 0 | Socle : comptes, espaces, e-mails, Docker | **Terminée** (sauf double authentification, reportée) | - |
+| 0 | Socle : comptes, espaces, e-mails, Docker | **Terminée** | - |
 | 1 | Référentiels : devises, taux, unités, catégories, fournisseurs, produits | **Terminée et validée** (27 décembre 2026) | 0 |
 | 2 | Voyages, et carnet de change | **Terminée** (27 décembre 2026) | 1 |
 | 3 | Achats et lignes d'achat | **Terminée** (27 décembre 2026) | 1, 2 |
 | 4 | Dépenses et répartition des frais | **Terminée** (27 décembre 2026) | 2, 3 |
 | 5 | Coût de revient réel | **Terminée** (27 décembre 2026) | 3, 4 |
 | 5 bis | Équipe et paramètres de l'espace | **Terminée** (27 décembre 2026) | 0 |
-| 5 ter | Administration de la plateforme (`SuperAdmin`) | À faire | 5 bis |
+| 5 ter | Administration de la plateforme (`SuperAdmin`) | **Terminée** (27 décembre 2026) | 5 bis |
 | 6 | Stocks | À faire | 5 |
 | 7 | Clients et ventes | À faire | 6 |
 | 8 | Factures et paiements | À faire | 7 |
@@ -133,9 +133,20 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 
 ### Phase 5 ter : administration de la plateforme
 
-Rôle global `SuperAdmin`, indépendant des espaces et doté de ses propres écrans : utilisateurs, espaces, offres, abonnements, journal global, annonces, état des services. Double authentification obligatoire.
+**Compris**
+- Rôle global `SuperAdmin`, indépendant des espaces, avec ses propres écrans : vue d'ensemble, comptes, espaces, abonnements, offres, annonces, journal, état du système, réglages.
+- Double authentification par application, obligatoire pour ce rôle et proposée à tous les comptes, avec codes de secours.
+- Accès du support aux données d'un commerçant : sur demande motivée, avec son accord, en lecture seule, pendant 24 heures.
+- Annonces affichées aux commerçants, en trois langues ; fermeture des inscriptions ; contact du support.
 
 **Validé si** : un propriétaire d'espace n'atteint aucune route d'administration. Le `SuperAdmin` ne lit aucune donnée commerciale sans motif enregistré. Chacune de ses actions sensibles figure dans un journal que personne ne peut modifier depuis l'application.
+
+**Résultat** : critères vérifiés par 22 tests d'API sur PostgreSQL et par un parcours complet dans un navigateur, de l'activation du téléphone au refus de lecture après l'arrêt de l'accès. [Règles](docs/REGLES_METIER.md#administration-de-la-plateforme).
+
+**Limites connues**
+- Justificatifs de paiement, demandes de changement d'offre et revenus encaissés arrivent avec la phase 12. D'ici là, seul le montant attendu est affiché.
+- Une offre se modifie ou se retire de la vente ; en créer une cinquième demande une intervention sur le serveur.
+- Les annonces s'affichent dans l'application ; elles ne partent ni par e-mail ni en notification (phase 13).
 
 ### Phase 6 : stocks
 
@@ -177,7 +188,7 @@ Indicateurs, tendances, comparaison de voyages, PDF et Excel.
 
 ### Phase 12 : abonnements
 
-Changement d'offre, paiement par virement avec justificatif, validation par un administrateur, limites et fonctions par offre, lecture seule à l'expiration.
+Changement d'offre demandé par le commerçant, paiement par virement avec justificatif, validation et revenus encaissés dans l'administration, limites et fonctions par offre, lecture seule à l'expiration.
 
 **Validé si** : un compte expiré garde l'accès à ses données et à leur export, mais ne peut plus rien créer.
 
@@ -189,6 +200,6 @@ Brouillons hors ligne pour achats et dépenses, synchronisation sans doublon, co
 
 ### Phase 14 : production
 
-Double authentification, jeton dans un cookie protégé, sécurité au niveau des lignes PostgreSQL, secrets renouvelés, sauvegardes automatiques, tests de charge, CI, mise en ligne.
+Jeton dans un cookie protégé, sécurité au niveau des lignes PostgreSQL, secrets renouvelés, sauvegardes automatiques, tests de charge, CI, mise en ligne.
 
 **Validé si** : une sauvegarde restaurée redonne une application qui fonctionne. 100 utilisateurs simultanés, 95 % des réponses sous 500 ms.

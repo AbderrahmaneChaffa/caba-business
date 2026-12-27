@@ -310,6 +310,8 @@ docker compose exec php-fpm php artisan demo:setup --reset-passwords
 ```
 
 - One account per role: `owner`, `admin`, `manager`, `staff`, `accountant`, all `@demo.caba.test`.
+- `superadmin@demo.caba.test` administers the platform and belongs to no workspace. Eight empty fictional companies give it something to manage.
+- At first login it must turn on two-factor authentication. Without a phone, `docker compose exec php-fpm php artisan demo:code` prints the current code. `--reset-passwords` also resets it.
 - Passwords are random and written only to `backend/storage/app/demo/comptes-demo.txt`, which Git ignores.
 - The data is fictional and lives in its own workspace, "Caba Démo (données fictives)".
 - The command refuses to run unless `APP_ENV` is `local` or `testing`.
