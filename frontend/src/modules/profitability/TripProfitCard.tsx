@@ -4,8 +4,8 @@ import { useAmounts } from '../../shared/hooks/useAmounts';
 import { useTripProfit } from '../../shared/hooks/useProfitability';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { add, isZero } from '../../shared/utils/decimal';
-import { Money } from './Money';
-import { useShares } from './useShares';
+import { Money } from '../../shared/components/Money';
+import { useShares } from '../../shared/hooks/useShares';
 
 const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 

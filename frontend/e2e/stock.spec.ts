@@ -112,7 +112,7 @@ test('stock : réception en deux fois, comptage, transfert et alerte', async ({ 
   await breathe(page);
   await menu.getByRole('link', { name: 'Tableau de bord' }).click();
   await expect(page.getByText('1 produit est à racheter.')).toBeVisible();
-  await expect(page.getByText('Valeur du stock').locator('..')).toContainText(/24\s813 DA/);
+  await expect(page.getByText('Valeur du stock').locator('..')).toContainText(/24\s812 DA/);
   await ready(page);
   await shot(page, '64-tableau-de-bord', true);
   await page.getByRole('link', { name: 'Voir la liste' }).click();

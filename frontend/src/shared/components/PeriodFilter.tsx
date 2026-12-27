@@ -1,6 +1,6 @@
-import { Alert } from '../../shared/components/Alert';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { PERIODS, type Period, type PeriodId } from './usePeriod';
+import { Alert } from './Alert';
+import { useI18n } from '../i18n/I18nProvider';
+import type { Period, PeriodId } from '../hooks/usePeriod';
 
 /** Choix de la période, dans la rangée des filtres. */
 export function PeriodFilter({ period }: { period: Period }) {
@@ -13,7 +13,7 @@ export function PeriodFilter({ period }: { period: Period }) {
         onChange={(event) => period.choose(event.target.value as PeriodId)}
         className="input h-11 w-auto min-w-0 max-w-full py-0"
       >
-        {PERIODS.map((id) => (
+        {period.ids.map((id) => (
           <option key={id} value={id}>
             {t(`profitability.period.${id}`)}
           </option>

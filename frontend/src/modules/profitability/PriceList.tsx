@@ -16,7 +16,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { PRICE_STATES, type PricedArticle } from '../../shared/types';
 import { PriceSettingsForm } from './PriceSettingsForm';
 import { priceLink } from './priceLink';
-import { useShares } from './useShares';
+import { useShares } from '../../shared/hooks/useShares';
 
 const muted = 'text-neutral-600 dark:text-neutral-400';
 const BADGES: Record<PricedArticle['state'], string> = {

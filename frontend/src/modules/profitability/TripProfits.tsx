@@ -12,9 +12,9 @@ import { useTripProfits } from '../../shared/hooks/useProfitability';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { TripProfit } from '../../shared/types';
 import { isZero } from '../../shared/utils/decimal';
-import { Money } from './Money';
-import { SortSelect } from './SortSelect';
-import { useShares } from './useShares';
+import { Money } from '../../shared/components/Money';
+import { SortSelect } from '../../shared/components/SortSelect';
+import { useShares } from '../../shared/hooks/useShares';
 
 const SORTS = ['-departure_date', '-net_result', 'net_result', '-margin_percentage'] as const;
 const muted = 'text-neutral-600 dark:text-neutral-400';

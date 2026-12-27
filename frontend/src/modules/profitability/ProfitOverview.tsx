@@ -7,10 +7,10 @@ import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { ProfitOverview as Overview } from '../../shared/types';
 import { isZero, subtract } from '../../shared/utils/decimal';
-import { Money } from './Money';
-import { PeriodFilter } from './PeriodFilter';
-import { usePeriod } from './usePeriod';
-import { useShares } from './useShares';
+import { Money } from '../../shared/components/Money';
+import { PeriodFilter } from '../../shared/components/PeriodFilter';
+import { usePeriod } from '../../shared/hooks/usePeriod';
+import { useShares } from '../../shared/hooks/useShares';
 
 const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 /** Tout ce qui peut faire bouger le résultat ou la trésorerie d'un mois. */

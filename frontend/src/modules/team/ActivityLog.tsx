@@ -11,6 +11,7 @@ const EVENT_BADGES = {
   created: 'badge-success',
   updated: 'badge-secondary',
   deleted: 'badge-destructive',
+  exported: 'badge-secondary',
 };
 
 /** Qui a créé, modifié ou supprimé quoi. */

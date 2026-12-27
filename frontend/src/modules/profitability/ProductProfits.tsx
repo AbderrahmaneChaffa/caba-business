@@ -13,12 +13,12 @@ import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { add } from '../../shared/utils/decimal';
 import { useQuantities } from '../inventory/useQuantities';
-import { Money } from './Money';
-import { PeriodFilter } from './PeriodFilter';
-import { SortSelect } from './SortSelect';
+import { Money } from '../../shared/components/Money';
+import { PeriodFilter } from '../../shared/components/PeriodFilter';
+import { SortSelect } from '../../shared/components/SortSelect';
 import { priceLink } from './priceLink';
-import { usePeriod } from './usePeriod';
-import { useShares } from './useShares';
+import { usePeriod } from '../../shared/hooks/usePeriod';
+import { useShares } from '../../shared/hooks/useShares';
 
 const SORTS = [
   '-gross_profit',

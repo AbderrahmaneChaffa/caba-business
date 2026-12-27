@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useI18n } from '../i18n/I18nProvider';
 
 /** Pourcentages reçus de l'API : « 33.522727 » s'écrit « 33,5 % ». */
 export function useShares() {

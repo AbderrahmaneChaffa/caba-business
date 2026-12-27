@@ -34,7 +34,7 @@ const role = (overrides: Partial<TeamRole> = {}): TeamRole => ({
   is_system: true,
   members_count: 1,
   can_assign: true,
-  permissions: ['view_trips', 'view_products', 'edit_products', 'export_reports'],
+  permissions: ['view_trips', 'view_products', 'edit_products', 'manage_subscription'],
   ...overrides,
 });
 const ROLES = [
@@ -80,7 +80,7 @@ const routes = (
           { id: 'p-view-products', name: 'view_products' },
           { id: 'p-edit-products', name: 'edit_products' },
         ],
-        reports: [{ id: 'p-export-reports', name: 'export_reports' }],
+        subscription: [{ id: 'p-manage-subscription', name: 'manage_subscription' }],
       },
     },
   },
@@ -266,7 +266,7 @@ describe('rôles', () => {
     expect(api.to(`PUT ${WS}/roles/role-own`)[0]?.body.permissions).toEqual([
       'p-view-trips',
       'p-view-products',
-      'p-export-reports',
+      'p-manage-subscription',
     ]);
   });
 

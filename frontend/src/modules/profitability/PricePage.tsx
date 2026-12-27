@@ -35,7 +35,7 @@ import { MarginText } from '../sales/MarginText';
 import { marginOf } from '../sales/saleMath';
 import { PriceTimeline } from './PriceTimeline';
 import { costIn, marginIn } from './priceRules';
-import { useShares } from './useShares';
+import { useShares } from '../../shared/hooks/useShares';
 
 const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 

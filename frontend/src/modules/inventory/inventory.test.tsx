@@ -50,8 +50,8 @@ describe('stock', () => {
     const row = (await screen.findByRole('link', { name: 'Montre' })).closest('tr');
     expect(row).toHaveTextContent('277 pcs');
     expect(row).toHaveTextContent('6 ctn et 37 pcs');
-    expect(row).toHaveTextContent('17 312,5 DA');
-    expect(screen.getByText('Valeur du stock').parentElement).toHaveTextContent('17 312,5 DA');
+    expect(row).toHaveTextContent('17 312,50 DA');
+    expect(screen.getByText('Valeur du stock').parentElement).toHaveTextContent('17 312,50 DA');
 
     await user.selectOptions(screen.getByLabelText('Statut'), 'À racheter');
     await user.selectOptions(screen.getByLabelText('Dépôt'), 'Boutique');

@@ -6,6 +6,7 @@ import { inventory } from './modules/inventory';
 import { purchases } from './modules/purchases';
 import { invoices } from './modules/invoices';
 import { profitability } from './modules/profitability';
+import { reports } from './modules/reports';
 import { sales } from './modules/sales';
 import { admin } from './modules/admin';
 import { team } from './modules/team';
@@ -228,7 +229,7 @@ export const ar: Messages = {
   'dashboard.activity.trial_started': 'بدأت تجربة عرض {label}',
   'dashboard.activity.subscription_started': 'بدأ اشتراك {label}',
   'dashboard.modules': 'الوحدات القادمة',
-  'dashboard.modulesText': 'لا يمكن استعمالها بعد. ستظهر الأرقام أعلاه عند فتحها.',
+  'dashboard.modulesText': 'لا يمكن استعمالها بعد.',
   'dashboard.error': 'تعذر تحميل لوحة التحكم.',
 
   'module.trips': 'السفرات',
@@ -513,6 +514,7 @@ export const ar: Messages = {
   ...sales.ar,
   ...invoices.ar,
   ...profitability.ar,
+  ...reports.ar,
   ...costs.ar,
   ...expenses.ar,
   ...team.ar,

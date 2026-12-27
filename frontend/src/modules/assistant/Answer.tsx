@@ -14,7 +14,7 @@ import type { MessageId } from '../../shared/i18n/messages/fr';
 import type { AssistantAnswer, AssistantQuestion, PreparedDraft } from '../../shared/types';
 import { CustomerBalance } from '../customers/CustomerBalance';
 import { ProductStockCard } from '../inventory/ProductStockCard';
-import { Money } from '../profitability/Money';
+import { Money } from '../../shared/components/Money';
 import { ProductPrices } from '../profitability/ProductPrices';
 import { TripProfitCard } from '../profitability/TripProfitCard';
 import { Candidates } from './Candidates';

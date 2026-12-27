@@ -67,6 +67,7 @@ export const OPEN_MODULES: OpenModule[] = [
     icon: TrendingUp,
     permissions: ['manage_profitability', 'manage_price_suggestions'],
   },
+  { label: 'module.reports', href: '/reports', icon: FileText, permissions: ['view_reports'] },
   {
     label: 'module.suppliers',
     href: '/suppliers',
@@ -104,6 +105,5 @@ export const OPEN_MODULES: OpenModule[] = [
 
 /** Modules prévus mais non développés. En retirer un d'ici quand il devient utilisable. */
 export const UPCOMING_MODULES: ModuleLink[] = [
-  { label: 'module.reports', href: '/reports', icon: FileText },
   { label: 'module.subscriptions', href: '/subscriptions', icon: CreditCard },
 ];

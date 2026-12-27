@@ -5,6 +5,7 @@ import { inventory } from './modules/inventory';
 import { purchases } from './modules/purchases';
 import { invoices } from './modules/invoices';
 import { profitability } from './modules/profitability';
+import { reports } from './modules/reports';
 import { sales } from './modules/sales';
 import { admin } from './modules/admin';
 import { team } from './modules/team';
@@ -236,8 +237,7 @@ export const fr = {
   'dashboard.activity.trial_started': 'Essai de l’offre {label} commencé',
   'dashboard.activity.subscription_started': 'Abonnement {label} commencé',
   'dashboard.modules': 'Modules à venir',
-  'dashboard.modulesText':
-    'Ils ne sont pas encore utilisables. Les chiffres ci-dessus se rempliront à leur ouverture.',
+  'dashboard.modulesText': 'Pas encore utilisable.',
   'dashboard.error': 'Le tableau de bord n’a pas pu être chargé.',
 
   'module.trips': 'Voyages',
@@ -533,6 +533,7 @@ export const fr = {
   ...sales.fr,
   ...invoices.fr,
   ...profitability.fr,
+  ...reports.fr,
   ...costs.fr,
   ...expenses.fr,
   ...team.fr,

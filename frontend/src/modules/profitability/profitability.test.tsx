@@ -12,7 +12,7 @@ import {
 } from '../../test/profitData';
 import { openSession, renderApp, resetBrowser } from '../../test/renderApp';
 import { costIn, marginIn } from './priceRules';
-import { periodProblem, presetDates } from './usePeriod';
+import { periodProblem, presetDates } from '../../shared/hooks/usePeriod';
 
 const WS = '/workspaces/ws-1';
 const SEES = ['view_products', 'manage_landed_costs', 'manage_profitability'];
@@ -168,7 +168,7 @@ describe('comparaisons', () => {
     expect(row).toHaveTextContent('179 pcs');
     // 65 446,875 au moment de la vente, et 1 000 arrivés ensuite
     expect(row).toHaveTextContent('66 446,88 DA');
-    expect(row).toHaveTextContent('23 503,13 DA');
+    expect(row).toHaveTextContent('23 503,12 DA');
   });
 
   it('ne montre que les prix à qui ne suit pas les bénéfices', async () => {

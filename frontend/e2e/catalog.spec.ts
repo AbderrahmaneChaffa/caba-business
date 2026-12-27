@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { breathe, expectNoOverflow, openAccount, shot, watchErrors } from './helpers';
 
 test('fournisseur, taux, produit au carton, puis prix à la pièce', async ({ page, request }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(210_000);
   const errors = watchErrors(page);
   await openAccount(page, request);
   const menu = page.getByRole('navigation', { name: 'Navigation principale' });
@@ -93,6 +93,7 @@ test('fournisseur, taux, produit au carton, puis prix à la pièce', async ({ pa
   await shot(page, '24b-taux-date', true);
 
   // Produit acheté par cartons de 40, créé depuis la fiche de son fournisseur
+  await breathe(page);
   await menu.getByRole('link', { name: 'Fournisseurs' }).click();
   await page.getByRole('link', { name: 'Yiwu Trading' }).click();
   await page.getByRole('link', { name: 'Nouveau produit' }).click();

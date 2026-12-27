@@ -93,7 +93,7 @@ describe('coût de revient', () => {
     renderApp('/purchases/pur-1');
     const costs = await section();
     expect(await within(costs).findByText('Incomplet')).toBeInTheDocument();
-    expect(costs).toHaveTextContent(/Il manque 7\s500,5 DA de dépenses/);
+    expect(costs).toHaveTextContent(/Il manque 7\s500,50 DA de dépenses/);
   });
 
   it('attend et reprend de lui-même quand la limite de requêtes est atteinte', async () => {

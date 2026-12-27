@@ -333,7 +333,7 @@ describe('achats', () => {
     await user.selectOptions(within(dialog).getByLabelText('Devise'), 'cur-DZD');
     await user.selectOptions(within(dialog).getByLabelText('Moyen de paiement'), 'pm-cash');
     expect(within(dialog).queryByRole('option', { name: 'X' })).not.toBeInTheDocument();
-    expect(within(dialog).getByText(/Au taux de l’achat : 41,6 EUR/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Au taux de l’achat : 41,60 EUR/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     expect(await within(dialog).findByText('Ce champ est obligatoire.')).toBeInTheDocument();
 

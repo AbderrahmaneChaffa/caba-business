@@ -1,12 +1,19 @@
 import { useMemo } from 'react';
 import { useI18n } from '../i18n/I18nProvider';
 
+/** Un montant rond s'écrit sans centimes, les autres avec leurs deux chiffres. */
+const CENTS: Intl.NumberFormatOptions = {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  trailingZeroDisplay: 'stripIfInteger',
+};
+
 /** Affichage des montants, taux et dates reçus de l'API. L'arrondi n'est que visuel. */
 export function useAmounts() {
   const { t, formatNumber, formatDate } = useI18n();
   return useMemo(() => {
     const amount = (value: string, currency = 'DZD') =>
-      `${formatNumber(Number(value), { maximumFractionDigits: 2 })} ${currency === 'DZD' ? t('common.dzd') : currency}`;
+      `${formatNumber(Number(value), CENTS)} ${currency === 'DZD' ? t('common.dzd') : currency}`;
     return {
       amount,
       /** Coût d'une pièce : quelques centimes de devise, d'où quatre décimales. */

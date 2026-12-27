@@ -84,7 +84,7 @@ test('rentabilité : du coût réel au prix décidé, à la vente et au résulta
   await page.getByLabel('Unité', { exact: true }).selectOption({ label: 'Pièce' });
   await expect(page.getByLabel('Prix (DA)')).toHaveValue('550');
   await page.getByLabel('Quantité').fill('100');
-  await expect(page.getByText(/^Bénéfice : 18\s437,5 DA · 33,5 % du prix de vente$/)).toHaveCount(
+  await expect(page.getByText(/^Bénéfice : 18\s437,50 DA · 33,5 % du prix de vente$/)).toHaveCount(
     2
   );
   await shot(page, '121-vente-prix-propose', true);
@@ -96,7 +96,7 @@ test('rentabilité : du coût réel au prix décidé, à la vente et au résulta
   await menu.getByRole('link', { name: 'Rentabilité' }).click();
   const result = page.getByRole('region', { name: 'Ce que vous avez gagné' });
   await expect(result).toContainText(/Ventes, retours déduits55\s000 DA/);
-  await expect(result).toContainText(/Bénéfice net18\s437,5 DA/);
+  await expect(result).toContainText(/Bénéfice net18\s437,50 DA/);
   await expect(page.getByRole('region', { name: 'Argent reçu et versé' })).toContainText(
     /Différence-66\s250 DA/
   );

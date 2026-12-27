@@ -6,6 +6,7 @@ import { inventory } from './modules/inventory';
 import { purchases } from './modules/purchases';
 import { invoices } from './modules/invoices';
 import { profitability } from './modules/profitability';
+import { reports } from './modules/reports';
 import { sales } from './modules/sales';
 import { admin } from './modules/admin';
 import { team } from './modules/team';
@@ -234,8 +235,7 @@ export const en: Messages = {
   'dashboard.activity.trial_started': '{label} plan trial started',
   'dashboard.activity.subscription_started': '{label} subscription started',
   'dashboard.modules': 'Upcoming modules',
-  'dashboard.modulesText':
-    'They cannot be used yet. The figures above will fill in once they open.',
+  'dashboard.modulesText': 'Not usable yet.',
   'dashboard.error': 'The dashboard could not be loaded.',
 
   'module.trips': 'Trips',
@@ -522,6 +522,7 @@ export const en: Messages = {
   ...sales.en,
   ...invoices.en,
   ...profitability.en,
+  ...reports.en,
   ...costs.en,
   ...expenses.en,
   ...team.en,

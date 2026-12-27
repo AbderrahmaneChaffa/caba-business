@@ -75,6 +75,7 @@ export const PERMISSION_GROUPS = [
       'delete_sales',
     ],
   },
+  { id: 'reports', names: ['view_reports', 'export_reports', 'view_financial_reports'] },
   { id: 'assistant', names: ['use_ai_extraction', 'use_voice_assistant', 'view_ai_usage'] },
   { id: 'team', names: ['view_users', 'manage_users', 'view_roles', 'manage_roles'] },
 ] as const;
@@ -111,6 +112,7 @@ for (const { names } of PERMISSION_GROUPS) {
       'view_products',
       'view_inventory',
       'view_sales',
+      'view_reports',
     ].includes(view)
   )
     continue;

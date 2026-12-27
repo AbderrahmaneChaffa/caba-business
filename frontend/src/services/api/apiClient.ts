@@ -18,7 +18,14 @@ apiClient.interceptors.request.use((config) => {
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: unknown) => {
+  async (error: unknown) => {
+    // Quand un fichier était demandé, l'explication du refus arrive elle aussi en fichier
+    if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
+      error.response.data = await error.response.data
+        .text()
+        .then((text) => JSON.parse(text) as unknown)
+        .catch(() => null);
+    }
     // Jeton expiré ou révoqué. L'API n'a pas de mécanisme de renouvellement : la session est
     // fermée et RequireAuth renvoie vers la connexion.
     if (axios.isAxiosError(error) && error.response?.status === 401) {

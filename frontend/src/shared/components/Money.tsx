@@ -1,6 +1,6 @@
-import { useAmounts } from '../../shared/hooks/useAmounts';
-import { useI18n } from '../../shared/i18n/I18nProvider';
-import { isNegative } from '../../shared/utils/decimal';
+import { useAmounts } from '../hooks/useAmounts';
+import { useI18n } from '../i18n/I18nProvider';
+import { isNegative } from '../utils/decimal';
 
 /**
  * Montant qui peut être une perte : le signe et la couleur le disent. Un coût ordinaire porte le signe

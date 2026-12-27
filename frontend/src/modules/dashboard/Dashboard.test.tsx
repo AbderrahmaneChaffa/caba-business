@@ -98,7 +98,7 @@ describe('tableau de bord', () => {
     };
     renderApp('/dashboard');
     expect(await screen.findByText('22,7 % du prix de vente')).toBeInTheDocument();
-    expect(screen.getByText('Marge').parentElement).toHaveTextContent('10 213 DA');
+    expect(screen.getByText('Marge').parentElement).toHaveTextContent('10 212 DA');
   });
 
   it('affiche la valeur du stock et ce qu’il faut racheter, selon les droits', async () => {
@@ -113,7 +113,7 @@ describe('tableau de bord', () => {
       'href',
       '/inventory?state=low'
     );
-    expect(screen.getByText('Valeur du stock').parentElement).toHaveTextContent('17 313 DA');
+    expect(screen.getByText('Valeur du stock').parentElement).toHaveTextContent('17 312 DA');
     unmount();
 
     // Sans accès aux coûts : l'alerte reste, la valeur disparaît
@@ -142,9 +142,9 @@ describe('tableau de bord', () => {
     const modules = await screen.findByRole('region', { name: 'Modules à venir' });
     expect(within(modules).getByText('Bientôt disponible')).toBeInTheDocument();
 
-    await user.click(within(modules).getByRole('link', { name: 'Rapports' }));
+    await user.click(within(modules).getByRole('link', { name: 'Abonnement' }));
     expect(await screen.findByText(/Ce module n’est pas encore développé/)).toBeInTheDocument();
-    expect(currentPath()).toBe('/reports');
+    expect(currentPath()).toBe('/subscriptions');
   });
 
   it('ouvre la navigation dans un tiroir sur petit écran', async () => {

@@ -14,6 +14,7 @@ import type { MessageId } from '../../shared/i18n/messages/fr';
 import { UPCOMING_MODULES } from '../../shared/navigation';
 import type { Dashboard as DashboardData, DashboardTotal } from '../../shared/types';
 import { isZero } from '../../shared/utils/decimal';
+import { Insights } from './Insights';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -21,11 +22,33 @@ const CARDS: {
   key: Exclude<keyof DashboardData['overview'], 'margin'>;
   label: MessageId;
   empty: MessageId;
+  /** Rapport qui détaille ce total depuis le début. */
+  report: string;
 }[] = [
-  { key: 'revenue', label: 'dashboard.revenue', empty: 'dashboard.revenueEmpty' },
-  { key: 'receivable', label: 'dashboard.receivable', empty: 'dashboard.receivableEmpty' },
-  { key: 'purchases', label: 'dashboard.purchases', empty: 'dashboard.purchasesEmpty' },
-  { key: 'expenses', label: 'dashboard.expenses', empty: 'dashboard.expensesEmpty' },
+  {
+    key: 'revenue',
+    label: 'dashboard.revenue',
+    empty: 'dashboard.revenueEmpty',
+    report: '/reports/sales?period=all&group=operation',
+  },
+  {
+    key: 'receivable',
+    label: 'dashboard.receivable',
+    empty: 'dashboard.receivableEmpty',
+    report: '/reports/receivables',
+  },
+  {
+    key: 'purchases',
+    label: 'dashboard.purchases',
+    empty: 'dashboard.purchasesEmpty',
+    report: '/reports/purchases?period=all&group=operation',
+  },
+  {
+    key: 'expenses',
+    label: 'dashboard.expenses',
+    empty: 'dashboard.expensesEmpty',
+    report: '/reports/expenses?period=all&group=operation',
+  },
 ];
 
 /** Tous les chiffres viennent de l'API ; sans donnée, la carte le dit au lieu d'afficher un exemple. */
@@ -43,7 +66,9 @@ export function Dashboard() {
     enabled: workspaceId !== '',
     staleTime: 30_000,
   });
-  const seesCosts = usePermissions()('manage_landed_costs');
+  const can = usePermissions();
+  const seesCosts = can('manage_landed_costs');
+  const seesReports = can('view_reports');
   const margin = data?.overview.margin ?? null;
   const stockValue = data?.stock?.value ?? null;
 
@@ -79,12 +104,17 @@ export function Dashboard() {
             aria-busy={!data}
             className={`grid gap-4 sm:grid-cols-2 ${seesCosts ? 'lg:grid-cols-3' : 'xl:grid-cols-4'}`}
           >
-            {CARDS.map(({ key, label, empty }) => (
-              <div key={key} className="card p-5">
+            {CARDS.map(({ key, label, empty, report }) => (
+              <div key={key} className="card relative p-5">
                 <dt className="text-sm text-neutral-600 dark:text-neutral-400">{t(label)}</dt>
                 <dd className="mt-2">
                   {data ? (
-                    <Total total={data.overview[key]} currency={data.currency} empty={t(empty)} />
+                    <Total
+                      total={data.overview[key]}
+                      currency={data.currency}
+                      empty={t(empty)}
+                      to={seesReports ? report : undefined}
+                    />
                   ) : (
                     <span className="skeleton block h-8 w-28" />
                   )}
@@ -118,7 +148,7 @@ export function Dashboard() {
               </div>
             )}
             {stockValue !== null && (
-              <div className="card p-5">
+              <div className="card relative p-5">
                 <dt className="text-sm text-neutral-600 dark:text-neutral-400">
                   {t('dashboard.stock')}
                 </dt>
@@ -127,11 +157,13 @@ export function Dashboard() {
                     value={isZero(stockValue) ? null : stockValue}
                     currency={data?.currency ?? ''}
                     detail={t(isZero(stockValue) ? 'dashboard.stockEmpty' : 'dashboard.stockHint')}
+                    to={seesReports ? '/reports/stock' : undefined}
                   />
                 </dd>
               </div>
             )}
           </dl>
+          <Insights />
         </>
       )}
 
@@ -190,10 +222,12 @@ function Total({
   total,
   currency,
   empty,
+  to,
 }: {
   total: DashboardTotal | null;
   currency: string;
   empty: string;
+  to: string | undefined;
 }) {
   const { t } = useI18n();
   return !total || total.count === 0 ? (
@@ -203,6 +237,7 @@ function Total({
       value={total.total}
       currency={currency}
       detail={t('dashboard.operations', { count: total.count })}
+      to={to}
     />
   );
 }
@@ -212,15 +247,19 @@ function Figure({
   value,
   currency,
   detail,
+  to,
 }: {
   value: string | null;
   currency: string;
   detail: string;
+  /** Rapport qui détaille le montant : toute la carte s'ouvre. */
+  to?: string | undefined;
 }) {
   const { formatMoney } = useI18n();
+  const amount = value === null ? null : formatMoney(Number(value), currency);
   return (
     <>
-      {value === null ? (
+      {amount === null ? (
         <span
           aria-hidden="true"
           className="block text-2xl font-semibold text-neutral-400 dark:text-neutral-600"
@@ -229,7 +268,16 @@ function Figure({
         </span>
       ) : (
         <span className="block text-2xl font-semibold tracking-tight">
-          {formatMoney(Number(value), currency)}
+          {to ? (
+            <Link
+              to={to}
+              className="rounded after:absolute after:inset-0 after:rounded-xl hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-teal-500"
+            >
+              {amount}
+            </Link>
+          ) : (
+            amount
+          )}
         </span>
       )}
       <span className="mt-1 block text-sm text-neutral-600 dark:text-neutral-400">{detail}</span>

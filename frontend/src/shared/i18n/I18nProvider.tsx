@@ -24,6 +24,8 @@ const MESSAGES = { fr, ar, en };
 // Variantes algériennes : chiffres latins et format de date local, y compris en arabe
 const FORMAT_LOCALES: Record<Locale, string> = { fr: 'fr-DZ', ar: 'ar-DZ-u-nu-latn', en: 'en-GB' };
 const STORAGE_KEY = 'locale';
+/** Au pair, comme l'API : l'écran et un PDF affichent le même centime. */
+const ROUNDING: Intl.NumberFormatOptions = { roundingMode: 'halfEven' };
 
 interface I18nContextType {
   locale: Locale;
@@ -71,9 +73,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       setLocale,
       isRTL,
       t,
-      formatNumber: (n, options) => new Intl.NumberFormat(formatLocale, options).format(n),
+      formatNumber: (n, options) =>
+        new Intl.NumberFormat(formatLocale, { ...ROUNDING, ...options }).format(n),
       formatMoney: (n, currency = 'DZD') =>
-        `${new Intl.NumberFormat(formatLocale, { maximumFractionDigits: 0 }).format(n)} ${currency === 'DZD' ? t('common.dzd') : currency}`,
+        `${new Intl.NumberFormat(formatLocale, { ...ROUNDING, maximumFractionDigits: 0 }).format(n)} ${currency === 'DZD' ? t('common.dzd') : currency}`,
       formatDate: (date, options = { dateStyle: 'long' }) =>
         new Intl.DateTimeFormat(formatLocale, { hourCycle: 'h23', ...options }).format(
           new Date(date)

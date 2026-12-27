@@ -71,12 +71,13 @@ export const ACTIVITY_TYPES = [
   'invitation',
   'role',
   'workspace',
+  'report',
 ] as const;
 
 export interface Activity {
   id: string;
   type: (typeof ACTIVITY_TYPES)[number];
-  event: 'created' | 'updated' | 'deleted';
+  event: 'created' | 'updated' | 'deleted' | 'exported';
   /** Code ou nom de ce qui a changé. */
   label: string | null;
   user: { id: string; name: string } | null;

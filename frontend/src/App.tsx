@@ -120,6 +120,9 @@ const Assistant = lazy(() =>
 const Reports = lazy(() =>
   import('./modules/reports/Reports').then((m) => ({ default: m.Reports }))
 );
+const ReportPage = lazy(() =>
+  import('./modules/reports/ReportPage').then((m) => ({ default: m.ReportPage }))
+);
 const Subscriptions = lazy(() =>
   import('./modules/subscriptions/Subscriptions').then((m) => ({ default: m.Subscriptions }))
 );
@@ -269,6 +272,10 @@ export function AppRoutes() {
                   <Route path="profitability" element={<Profitability />} />
                   <Route path="profitability/prices/:id" element={<PricePage />} />
                 </Route>
+                <Route element={<RequireModule href="/reports" />}>
+                  <Route path="reports" element={<Reports />} />
+                  <Route path="reports/:report" element={<ReportPage />} />
+                </Route>
                 <Route path="reference" element={<Reference />} />
                 <Route element={<RequireModule href="/team" />}>
                   <Route path="team" element={<Team />} />
@@ -278,7 +285,6 @@ export function AppRoutes() {
                 </Route>
 
                 {/* Modules métier non développés */}
-                <Route path="reports" element={<Reports />} />
                 <Route path="subscriptions" element={<Subscriptions />} />
               </Route>
             </Route>

@@ -12,6 +12,7 @@ export { catalogApi, documentApi, type DocumentOwner, type ListParams } from './
 export { inventoryApi, type StockPage } from './inventory';
 export { invoicesApi } from './invoices';
 export { profitabilityApi } from './profitability';
+export { reportsApi, type ReportFormat } from './reports';
 export { salesApi } from './sales';
 export { invitationApi, teamApi, type RolePayload } from './team';
 export { toApiFailure, type ApiFailure } from './errors';

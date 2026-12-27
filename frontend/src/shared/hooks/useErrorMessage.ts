@@ -60,6 +60,7 @@ const BY_CODE: Record<string, MessageId> = {
   AI_UNAVAILABLE: 'error.assistantUnavailable',
   AI_QUOTA_EXCEEDED: 'error.assistantQuota',
   FEATURE_NOT_IN_PLAN: 'error.featureNotInPlan',
+  REPORT_TOO_LONG: 'error.reportTooLong',
   NETWORK: 'error.network',
 };
 

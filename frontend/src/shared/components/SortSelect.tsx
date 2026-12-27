@@ -1,4 +1,4 @@
-import { useI18n } from '../../shared/i18n/I18nProvider';
+import { useI18n } from '../i18n/I18nProvider';
 
 /** Ordre d'une liste. Le premier choix est celui de l'API : il ne s'écrit pas dans l'adresse. */
 export function SortSelect({

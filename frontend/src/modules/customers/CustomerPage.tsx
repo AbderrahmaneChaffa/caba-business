@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { FileText, Plus } from 'lucide-react';
 import { Button } from '../../shared/components/Button';
 import { DetailSection, Details } from '../../shared/components/Details';
 import { PageHeader } from '../../shared/components/PageHeader';
@@ -48,13 +48,23 @@ function CustomerDetails({ customer }: { customer: Customer }) {
         }
         back={{ to: '/customers', label: t('module.customers') }}
         actions={
-          <RecordActions
-            resource="customers"
-            id={customer.id}
-            name={customer.name}
-            active={customer.is_active}
-            onEdit={() => setEditing(true)}
-          />
+          <>
+            {can('view_reports') && (
+              <Button asChild variant="outline">
+                <Link to={`/reports/statement?customer=${customer.id}`}>
+                  <FileText className="h-4 w-4" aria-hidden="true" />
+                  {t('customer.statement')}
+                </Link>
+              </Button>
+            )}
+            <RecordActions
+              resource="customers"
+              id={customer.id}
+              name={customer.name}
+              active={customer.is_active}
+              onEdit={() => setEditing(true)}
+            />
+          </>
         }
       />
 
