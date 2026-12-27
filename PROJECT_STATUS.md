@@ -1,6 +1,6 @@
 # Caba Business : état du projet
 
-**Mis à jour le 27 décembre 2026**, après la phase 1 (référentiels). La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
+**Mis à jour le 27 décembre 2026**, après la correction de la phase 1 (référentiels), qui attend votre validation. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
 
 ## En bref
 
@@ -10,12 +10,12 @@
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 228 réussis, 58 échoués, sur 286 (avant la phase 1 : 144 et 62, sur 206) |
-| Tests frontend | 86 réussis sur 86 |
-| Parcours dans un navigateur (Edge) | 7 réussis sur 7, en mode développement |
+| Tests backend | 237 réussis, 58 échoués, sur 295 (avant la phase 1 : 144 et 62, sur 206) |
+| Tests frontend | 103 réussis sur 103 |
+| Parcours dans un navigateur (Edge) | 8 réussis sur 8, sur la version compilée |
 | `npm run build` | Réussi (audit : échec) |
 | Erreurs TypeScript et ESLint | 0 |
-| Migrations | 68, toutes appliquées |
+| Migrations | 70, toutes appliquées |
 
 Les 58 échecs backend existaient avant la phase 1. Ils viennent surtout de modules absents, de la double authentification et des invitations ; l'[audit de reprise](docs/audit/AUDIT_REPRISE.md) les classe un par un. Aucune assertion n'a été modifiée pour réduire ce nombre.
 
@@ -31,6 +31,7 @@ Les 58 échecs backend existaient avant la phase 1. Ils viennent surtout de modu
 | Tableau de bord | Opérationnel ; chiffres vides tant que les modules n'existent pas |
 | Fournisseurs, produits (conditionnements, variantes), catégories, unités, devises | Opérationnel |
 | Taux de change historisés, conversion, prix d'achat à la pièce | Opérationnel ; les taux se saisissent à la main |
+| Mise à jour de l'application dans le navigateur | Automatique au changement de page ; jamais pendant une saisie |
 | Isolation entre entreprises | Fuite connue corrigée et testée sur les routes existantes ; à retester à chaque nouveau module |
 | Membres, rôles, invitations | API partielle, sans écran. **Accepter une invitation échoue** (`WorkspaceInvitation.php:81`) |
 | Abonnements | Essai de 14 jours créé à l'inscription ; ni paiement ni changement d'offre |

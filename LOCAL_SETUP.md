@@ -156,12 +156,22 @@ docker compose up -d php-fpm
 
 | Service | URL | Credentials |
 |---------|-----|-------------|
-| **Frontend (Vite)** | http://localhost:5173 | - |
+| **Application (compiled version, with the API)** | http://localhost | - |
+| **Frontend in development (Vite, live sources)** | http://localhost:5173 | - |
 | **Backend API** | http://localhost/api/v1 | - |
-| **Nginx (Production-like)** | http://localhost | - |
 | **PostgreSQL** | 127.0.0.1:5432 | Database `caba`, user `caba`, `DB_PASSWORD` in the root `.env` |
 | **Redis** | localhost:6380 | Pass: from .env |
 | **Mailpit (only if `backend/.env` points to it)** | http://localhost:8025 | - |
+
+`http://localhost` serves `frontend/dist`: a source change appears there only after a build.
+
+```powershell
+docker compose exec vite npm run build
+```
+
+An open tab then switches to the new version at the next page change (at most one check every
+30 seconds). The version number is at the bottom of the menu. If an old version persists,
+press Ctrl+F5.
 
 ### 4.1 Database Connection
 

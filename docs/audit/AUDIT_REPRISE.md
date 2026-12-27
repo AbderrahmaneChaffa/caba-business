@@ -90,7 +90,7 @@ Ces documents se contredisent. En attendant votre décision, la colonne de droit
 | # | Sujet | Contradiction | Appliqué |
 |---|---|---|---|
 | 1 | Limites des offres | Documents : 30 produits et 1 voyage (Free), 200 et 5 (Starter). Base et page Tarifs : 50 et 3, 500 et 20. | Valeurs de la base, déjà publiées sur la page d'accueil |
-| 2 | Rôles | Documents : `viewer` (lecture seule), et `staff` crée fournisseurs et produits. Base : `accountant` au lieu de `viewer`, et `staff` les consulte seulement. | Rôles de la base |
+| 2 | Rôles | Documents : `viewer` (lecture seule), et `staff` crée fournisseurs et produits. Base : `accountant` au lieu de `viewer`, et `staff` les consulte seulement. | Rôles de la base. **Décidé le 27 décembre 2026** : `staff` crée et gère fournisseurs et produits |
 | 3 | Arrondi du prix conseillé | Règles financières : toujours vers le haut (522,32 donne 550). Exemple de l'API : 500. | Règles financières, qui font autorité |
 | 4 | Remises sur achat | La remise est déduite de la ligne, puis une seconde fois du total. | À corriger en phase 3 : une seule déduction |
 | 5 | Répartition « égale » et « par quantité » | Les deux formules donnent le même résultat. | À fusionner en phase 4 |

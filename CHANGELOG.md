@@ -5,6 +5,28 @@
 
 ---
 
+## [0.5.0] - 2026-12-27 (correction de la phase 1)
+
+### Corrigé
+- Un onglet resté ouvert gardait l'ancienne version de l'application et affichait « Bientôt disponible » à la place des nouveaux écrans. La nouvelle version s'installe maintenant au changement de page, sans interrompre une saisie. Nginx fait revalider `index.html` et `sw.js` à chaque visite.
+- Après un enregistrement, la page suivante s'ouvre en haut.
+- Une fiche supprimée n'est plus redemandée, ni affichée depuis le cache.
+
+### Ajouté
+- Fiches de lecture des fournisseurs et des produits, avec Modifier, Archiver ou Réactiver, et Supprimer.
+- Fournisseur habituel d'un produit : choix, filtre, liste des produits sur la fiche du fournisseur.
+- Filtre des fournisseurs par pays, taux en vigueur à une date passée, historique des taux par période.
+- Numéro de version en bas du menu.
+
+### Modifié
+- Le rôle `staff` crée, modifie et archive fournisseurs et produits. Il ne les supprime pas.
+- Après une écriture, seules les données concernées sont rechargées.
+
+### Migration
+- 2 migrations additives : `products.supplier_id` et permissions du rôle `staff`.
+
+---
+
 ## [0.4.0] - 2026-12-27 (phase 1 : référentiels)
 
 ### Ajouté

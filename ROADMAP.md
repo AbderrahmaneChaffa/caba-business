@@ -9,8 +9,8 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | # | Phase | État | Dépend de |
 |---|---|---|---|
 | 0 | Socle : comptes, espaces, e-mails, Docker | **Terminée** (sauf double authentification, reportée) | - |
-| 1 | Référentiels : devises, taux, unités, catégories, fournisseurs, produits | **Terminée** le 27 décembre 2026 | 0 |
-| 2 | Voyages, et carnet de change | **Prochaine** | 1 |
+| 1 | Référentiels : devises, taux, unités, catégories, fournisseurs, produits | **En attente de validation** (27 décembre 2026) | 0 |
+| 2 | Voyages, et carnet de change | À faire, après validation de la phase 1 | 1 |
 | 3 | Achats et lignes d'achat | À faire | 1, 2 |
 | 4 | Dépenses et répartition des frais | À faire | 2, 3 |
 | 5 | Coût de revient réel | À faire | 3, 4 |
@@ -55,6 +55,8 @@ L'ordre des 14 phases est conservé. Trois précisions :
 - Fournisseurs avec plusieurs contacts.
 - Produits avec conditionnements et variantes ; limite de l'offre appliquée.
 - Aperçu du prix d'achat par pièce et en dinars, hors frais.
+- Fiche de lecture de chaque fournisseur et produit, archivage, fournisseur habituel d'un produit.
+- Rôle `staff` : crée, modifie et archive fournisseurs et produits, sans les supprimer (décision du 27 décembre 2026).
 - Fondations : filtre par espace, codes propres à chaque espace, journal d'audit.
 
 **Non compris** : photos des produits (facultatives, demandent le stockage de fichiers), historique des prix fournisseur (vient des achats), alertes de stock (phase 6).
@@ -64,7 +66,7 @@ L'ordre des 14 phases est conservé. Trois précisions :
 - Un taux enregistré n'est jamais modifié ; une date passée retrouve le taux de l'époque.
 - Deux espaces peuvent utiliser les mêmes codes et codes-barres.
 
-**Résultat** : les trois critères sont vérifiés par 80 tests sur PostgreSQL (17 de calcul, 32 d'isolation, 31 d'API) et par 2 parcours dans un navigateur, sur ordinateur et sur téléphone. [Captures](docs/captures/).
+**Résultat** : les trois critères sont vérifiés par 89 tests sur PostgreSQL (17 de calcul, 39 d'isolation et de rôles, 33 d'API) et par 3 parcours dans un navigateur, sur ordinateur et sur téléphone. [Captures](docs/captures/).
 
 **Limites connues**
 - Le mode de calcul du coût et le stock minimum existent dans l'API, mais pas à l'écran : ils n'ont d'effet qu'à partir des phases 5 et 6.
