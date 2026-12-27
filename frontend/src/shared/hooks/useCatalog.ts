@@ -35,26 +35,35 @@ type Item<R extends Resource> = Awaited<ReturnType<(typeof catalogApi)[R]['get']
 /** Ce que l'écriture d'une ressource peut changer ailleurs : noms affichés, nombre de produits… */
 const DEPENDENTS: Record<
   Resource,
-  (Resource | 'suggestedRate' | 'dashboard' | 'stock' | 'invoices')[]
+  (Resource | 'suggestedRate' | 'dashboard' | 'stock' | 'invoices' | 'profitability')[]
 > = {
   currencies: ['exchangeRates', 'suppliers', 'trips', 'currencyExchanges', 'purchases', 'expenses'],
-  units: ['products', 'purchases', 'sales', 'stock'],
+  units: ['products', 'purchases', 'sales', 'stock', 'profitability'],
   categories: ['products', 'stock'],
-  expenseCategories: ['trips', 'purchases', 'expenses'],
+  expenseCategories: ['trips', 'purchases', 'expenses', 'profitability'],
   exchangeRates: ['suggestedRate'],
   suppliers: ['products', 'purchases', 'stock'],
   customers: ['sales'],
   // Un poids renseigné peut débloquer la répartition d'une dépense
-  products: ['categories', 'purchases', 'expenses', 'trips', 'stock', 'sales', 'dashboard'],
-  trips: ['exchangeRates', 'currencyExchanges', 'purchases', 'expenses'],
+  products: [
+    'categories',
+    'purchases',
+    'expenses',
+    'trips',
+    'stock',
+    'sales',
+    'dashboard',
+    'profitability',
+  ],
+  trips: ['exchangeRates', 'currencyExchanges', 'purchases', 'expenses', 'profitability'],
   currencyExchanges: ['exchangeRates', 'suggestedRate'],
   paymentMethods: ['purchases', 'sales'],
   // Bilan du voyage, historique de prix du produit, totaux du tableau de bord, marchandise reçue
-  purchases: ['trips', 'products', 'expenses', 'dashboard', 'stock'],
+  purchases: ['trips', 'products', 'expenses', 'dashboard', 'stock', 'profitability'],
   // Solde du client, pièces sorties, chiffre d'affaires, état de paiement des factures
-  sales: ['customers', 'stock', 'dashboard', 'invoices'],
+  sales: ['customers', 'stock', 'dashboard', 'invoices', 'profitability'],
   // Une dépense tardive change le coût des pièces encore en stock
-  expenses: ['trips', 'purchases', 'dashboard', 'stock'],
+  expenses: ['trips', 'purchases', 'dashboard', 'stock', 'profitability'],
 };
 
 /** Identifiant de l'espace courant ; RequireWorkspace garantit qu'il existe. */

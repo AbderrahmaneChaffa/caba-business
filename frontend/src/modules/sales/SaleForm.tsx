@@ -349,7 +349,8 @@ function Form({ sale, units, methods, customers, warehouses }: FormProps) {
                 hint && (
                   <LineHint
                     product={product}
-                    unitId={line.unit_id}
+                    line={line}
+                    unit={unitById(line.unit_id)}
                     hint={hint}
                     base={bases[index] ?? null}
                     total={previews[index]?.total ?? null}
@@ -359,6 +360,14 @@ function Form({ sale, units, methods, customers, warehouses }: FormProps) {
                       setValue(`items.${index}.unit_price`, price, { shouldValidate: true });
                       setValue(`items.${index}.price_basis`, basis);
                       setValue(`items.${index}.discount`, '');
+                    }}
+                    onOffer={(article, price, basis) => {
+                      setValue(`items.${index}.offer`, { article, price: price ?? '' });
+                      if (price === null) return;
+                      setValue(`items.${index}.unit_price`, price, {
+                        shouldValidate: price !== '',
+                      });
+                      setValue(`items.${index}.price_basis`, basis);
                     }}
                   />
                 )

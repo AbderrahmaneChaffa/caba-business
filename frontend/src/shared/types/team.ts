@@ -55,6 +55,7 @@ export const ACTIVITY_TYPES = [
   'salePayment',
   'saleReturn',
   'invoice',
+  'price',
   'reception',
   'adjustment',
   'transfer',

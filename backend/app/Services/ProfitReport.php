@@ -57,7 +57,7 @@ class ProfitReport
             $months[] = ['month' => $day->format('Y-m'), ...$this->result($rows->get($day->format('Y-m'), collect()))];
         }
         $byCategory = DB::query()->fromSub($this->generalExpenses($from, $to), 'general')->groupBy('expense_category_id')
-            ->selectRaw('expense_category_id, sum(amount) as amount')->orderByDesc('amount')->get();
+            ->havingRaw('sum(amount) <> 0')->selectRaw('expense_category_id, sum(amount) as amount')->orderByDesc('amount')->get();
         $categories = ExpenseCategory::findMany($byCategory->pluck('expense_category_id'))->keyBy('id');
 
         return [
@@ -67,7 +67,8 @@ class ProfitReport
             'total' => $this->result(collect($months)->map(fn (array $row) => (object) $row)),
             'months' => $months,
             'other_expenses_by_category' => $byCategory->map(fn (object $row) => [
-                'category' => $categories[$row->expense_category_id]->only(['id', 'name', 'slug']), 'amount' => $row->amount,
+                'category' => [...($category = $categories[$row->expense_category_id])->only(['id', 'name', 'slug']), 'is_shared' => $category->workspace_id === null],
+                'amount' => $row->amount,
             ]),
         ];
     }

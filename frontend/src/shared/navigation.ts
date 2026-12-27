@@ -56,6 +56,12 @@ export const OPEN_MODULES: OpenModule[] = [
     permissions: ['view_sales', 'manage_customers'],
   },
   {
+    label: 'module.profitability',
+    href: '/profitability',
+    icon: TrendingUp,
+    permissions: ['manage_profitability', 'manage_price_suggestions'],
+  },
+  {
     label: 'module.suppliers',
     href: '/suppliers',
     icon: Truck,
@@ -92,7 +98,6 @@ export const OPEN_MODULES: OpenModule[] = [
 
 /** Modules prévus mais non développés. En retirer un d'ici quand il devient utilisable. */
 export const UPCOMING_MODULES: ModuleLink[] = [
-  { label: 'module.profitability', href: '/profitability', icon: TrendingUp },
   { label: 'module.voice', href: '/voice-assistant', icon: Mic },
   { label: 'module.reports', href: '/reports', icon: FileText },
   { label: 'module.subscriptions', href: '/subscriptions', icon: CreditCard },

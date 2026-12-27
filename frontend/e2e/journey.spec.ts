@@ -57,7 +57,7 @@ test('inscription, confirmation par e-mail, tableau de bord, déconnexion, recon
   await expectNoOverflow(page);
   await shot(page, '10-profil-mobile', true);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/profitability');
+  await page.goto('/reports');
   await expect(page.getByText(/Ce module n’est pas encore développé/)).toBeVisible();
   await shot(page, '11-module-a-venir');
   await page.goto('/dashboard');

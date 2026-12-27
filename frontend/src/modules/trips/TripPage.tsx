@@ -21,6 +21,7 @@ import type { Trip, TripStatus, TripSummary } from '../../shared/types';
 import { add, isNegative, isZero, subtract } from '../../shared/utils/decimal';
 import { LandedCosts } from '../costs/LandedCosts';
 import { ExpenseList } from '../expenses/ExpenseList';
+import { TripProfitCard } from '../profitability/TripProfitCard';
 import { PurchaseList } from '../purchases/PurchaseList';
 import { TripRates } from './TripRates';
 import { TripStatusBadge } from './TripStatusBadge';
@@ -72,6 +73,9 @@ function TripDetails({ trip }: { trip: Trip }) {
       </DetailSection>
 
       <TripBudget trip={trip} />
+      {can('manage_landed_costs') && can('manage_profitability') && trip.status !== 'cancelled' && (
+        <TripProfitCard tripId={trip.id} />
+      )}
       {can('view_purchases') && (
         <PurchaseList by="trip_id" id={trip.id} canAdd={trip.status !== 'cancelled'} />
       )}

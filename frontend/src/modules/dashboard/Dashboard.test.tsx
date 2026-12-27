@@ -142,9 +142,9 @@ describe('tableau de bord', () => {
     const modules = await screen.findByRole('region', { name: 'Modules à venir' });
     expect(within(modules).getByText('Bientôt disponible')).toBeInTheDocument();
 
-    await user.click(within(modules).getByRole('link', { name: 'Rentabilité' }));
+    await user.click(within(modules).getByRole('link', { name: 'Rapports' }));
     expect(await screen.findByText(/Ce module n’est pas encore développé/)).toBeInTheDocument();
-    expect(currentPath()).toBe('/profitability');
+    expect(currentPath()).toBe('/reports');
   });
 
   it('ouvre la navigation dans un tiroir sur petit écran', async () => {

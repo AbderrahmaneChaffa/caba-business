@@ -92,6 +92,7 @@ test('voyage : budget, change à 250, surcoût de 4,17 %, pièce jointe et annul
   await expect(page.getByText('Aucun fichier.')).toBeVisible();
 
   // Carnet de change : une autre opération, puis son annulation
+  await breathe(page);
   await menu.getByRole('link', { name: 'Opérations de change' }).click();
   await expect(page.getByText('EXC-0001')).toBeVisible();
   await page.getByRole('button', { name: 'Nouvelle opération' }).click();

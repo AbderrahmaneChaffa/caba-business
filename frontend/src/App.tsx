@@ -111,6 +111,9 @@ const CustomerPage = lazy(() =>
 const Profitability = lazy(() =>
   import('./modules/profitability/Profitability').then((m) => ({ default: m.Profitability }))
 );
+const PricePage = lazy(() =>
+  import('./modules/profitability/PricePage').then((m) => ({ default: m.PricePage }))
+);
 const VoiceAssistant = lazy(() =>
   import('./modules/voice-assistant/VoiceAssistant').then((m) => ({ default: m.VoiceAssistant }))
 );
@@ -257,6 +260,10 @@ export function AppRoutes() {
                   <Route path="customers" element={<Customers />} />
                   <Route path="customers/:id" element={<CustomerPage />} />
                 </Route>
+                <Route element={<RequireModule href="/profitability" />}>
+                  <Route path="profitability" element={<Profitability />} />
+                  <Route path="profitability/prices/:id" element={<PricePage />} />
+                </Route>
                 <Route path="reference" element={<Reference />} />
                 <Route element={<RequireModule href="/team" />}>
                   <Route path="team" element={<Team />} />
@@ -266,7 +273,6 @@ export function AppRoutes() {
                 </Route>
 
                 {/* Modules métier non développés */}
-                <Route path="profitability" element={<Profitability />} />
                 <Route path="voice-assistant" element={<VoiceAssistant />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="subscriptions" element={<Subscriptions />} />

@@ -3,6 +3,7 @@ import { expenses } from './modules/expenses';
 import { inventory } from './modules/inventory';
 import { purchases } from './modules/purchases';
 import { invoices } from './modules/invoices';
+import { profitability } from './modules/profitability';
 import { sales } from './modules/sales';
 import { admin } from './modules/admin';
 import { team } from './modules/team';
@@ -531,6 +532,7 @@ export const fr = {
   ...purchases.fr,
   ...sales.fr,
   ...invoices.fr,
+  ...profitability.fr,
   ...costs.fr,
   ...expenses.fr,
   ...team.fr,

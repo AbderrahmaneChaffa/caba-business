@@ -28,6 +28,8 @@ export const lineSchema = (t: Translate) => {
       discount: optionalNumber(t),
       discount_type: z.enum(['percent', 'amount']),
       notes: optionalText(t, 500),
+      /** Dernier prix proposé par l'application, et pour quel article. Reste dans l'écran. */
+      offer: z.object({ article: z.string(), price: z.string() }).optional(),
     })
     .refine(
       ({ discount, discount_type }) =>

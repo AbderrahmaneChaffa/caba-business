@@ -171,6 +171,30 @@ describe('dépenses', () => {
     });
   });
 
+  it('laisse le serveur choisir la méthode si l’on enregistre avant d’avoir vu l’aperçu', async () => {
+    let answer = () => {};
+    const slow = new Promise<void>((resolve) => (answer = resolve));
+    const api = fakeApi({
+      ...routes(),
+      [`POST ${WS}/expenses/allocation-preview`]: async (request) => {
+        await slow;
+        return preview(request);
+      },
+      [`POST ${WS}/expenses`]: () => {
+        answer();
+        return { status: 201, body: { data: expense() } };
+      },
+    });
+    const { user } = renderApp('/expenses/new?trip_id=trip-1');
+
+    await user.selectOptions(await screen.findByLabelText('Catégorie'), 'cat-freight');
+    await user.type(screen.getByLabelText('Montant'), '10');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(currentPath()).toBe('/expenses/exp-1'));
+    // Imposer ici le poids ferait refuser la dépense si un produit n'a pas le sien
+    expect(api.to(`POST ${WS}/expenses`)[0]?.body).not.toHaveProperty('allocation_type');
+  });
+
   it('compte ce qui reste à répartir à la main', async () => {
     const api = fakeApi({
       ...routes(),

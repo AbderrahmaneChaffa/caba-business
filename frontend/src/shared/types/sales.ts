@@ -1,6 +1,7 @@
 import type { PaymentMethod, PriceBasis, Product, ProductVariant, Unit } from './catalog';
 import type { ProductNames, StockBatch } from './inventory';
 import type { InvoiceRef } from './invoices';
+import type { DecidedPrice } from './profitability';
 
 /** Clients et ventes, en dinars. Coûts et marges sont absents pour un rôle qui ne les voit pas. */
 
@@ -176,6 +177,8 @@ export interface Sale extends Partial<Margin> {
 export interface SaleHint {
   track_inventory: boolean;
   on_hand: string;
+  /** Prix décidés par l'entreprise, par unité. */
+  prices: DecidedPrice[];
   last_sale: SoldLine | null;
   last_sale_to_customer: SoldLine | null;
   /** Lots du dépôt, dans l'ordre où ils sortiraient. */

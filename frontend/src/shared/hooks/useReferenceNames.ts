@@ -22,7 +22,7 @@ export function useReferenceNames() {
       currency: (item: Currency) => (item.is_shared && currencies.of(item.code)) || item.name,
       unit: (item: Unit) =>
         item.is_shared ? translated(`unit.${item.symbol}`, item.name) : item.name,
-      expenseCategory: (item: ExpenseCategory) =>
+      expenseCategory: (item: Pick<ExpenseCategory, 'name' | 'slug' | 'is_shared'>) =>
         item.is_shared ? translated(`expenseCategory.${item.slug}`, item.name) : item.name,
       paymentMethod: (item: PaymentMethod) =>
         item.is_shared ? translated(`paymentMethod.${item.name}`, item.name) : item.name,

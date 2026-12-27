@@ -19,7 +19,7 @@ test('le benefice net compte chaque dinar une seule fois', function () {
         ->margin_percentage->toBe('33.333333')->markup_percentage->toBe('50.000000')->net_profit->toBe('1800.000000');
 
     // 1 000 de transport connus apres la vente : 10 par piece, dont 36 deja vendues
-    expense($this->company, ['purchase_id' => $purchase, 'amount' => '1000'])->assertCreated();
+    expense($this->company, ['purchase_id' => $purchase, 'amount' => '1000', 'expense_category_id' => category('transport-shipping')])->assertCreated();
     // Deux pieces cassees, au cout de 110
     adjust($this->company, $product, ['quantity' => '2', 'adjustment_date' => '2026-12-25'])->assertCreated();
     // 500 de loyer, qu'aucun produit ne porte ; une depense refusee ou en attente ne compte pas
@@ -29,7 +29,8 @@ test('le benefice net compte chaque dinar une seule fois', function () {
     $data = ($this->overview)();
     expect($data['total'])->gross_profit->toBe('1800.000000')->late_costs->toBe('360.000000')->stock_losses->toBe('220.000000')
         ->other_expenses->toBe('500.000000')->net_profit->toBe('720.000000')->net_margin_percentage->toBe('13.333333')
-        ->and($data['other_expenses_by_category'])->toHaveCount(1);
+        // Le transport, entierement porte par les montres, n'a pas de ligne a zero
+        ->and($data['other_expenses_by_category'])->toHaveCount(1)->{0}->category->slug->toBe('travel-accommodation');
     // Preuve : ventes - tout ce qui a ete depense + ce qui reste en stock
     $stock = $this->company->get('inventory/valuation')->json('data.total_dzd');
     expect($stock)->toBe('6820.000000')->and(5400 - 10000 - 1000 - 500 + 6820)->toBe(720);

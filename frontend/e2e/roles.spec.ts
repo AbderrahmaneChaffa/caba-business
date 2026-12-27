@@ -17,6 +17,7 @@ const ALL = [
   'Ventes',
   'Factures',
   'Clients',
+  'Rentabilité',
   'Fournisseurs',
   'Produits',
   'Stock',
@@ -63,6 +64,11 @@ const ROLES: Record<string, Access> = {
       '/sales/DEMO-V5 > Supprimer': true,
       '/customers > Nouveau client': true,
       '/customers/C-BARAKA > Modifier': true,
+      '/trips/DEMO-IST > Rentabilité': true,
+      '/products/MONTRE > Prix de vente': true,
+      '/profitability > Résultat': true,
+      '/profitability/MONTRE > Vos prix': true,
+      '/profitability/MONTRE > Enregistrer mes prix': true,
       '/team > Inviter une personne': true,
     },
   },
@@ -103,6 +109,11 @@ const ROLES: Record<string, Access> = {
       '/sales/DEMO-V5 > Supprimer': true,
       '/customers > Nouveau client': true,
       '/customers/C-BARAKA > Modifier': true,
+      '/trips/DEMO-IST > Rentabilité': true,
+      '/products/MONTRE > Prix de vente': true,
+      '/profitability > Résultat': true,
+      '/profitability/MONTRE > Vos prix': true,
+      '/profitability/MONTRE > Enregistrer mes prix': true,
       '/team > Inviter une personne': true,
     },
   },
@@ -143,12 +154,17 @@ const ROLES: Record<string, Access> = {
       '/sales/DEMO-V5 > Supprimer': false,
       '/customers > Nouveau client': true,
       '/customers/C-BARAKA > Modifier': true,
+      '/trips/DEMO-IST > Rentabilité': true,
+      '/products/MONTRE > Prix de vente': true,
+      '/profitability > Résultat': true,
+      '/profitability/MONTRE > Vos prix': true,
+      '/profitability/MONTRE > Enregistrer mes prix': true,
       '/team > Inviter une personne': false,
     },
   },
   staff: {
-    menu: ALL,
-    refused: ['/settings'],
+    menu: ALL.filter((name) => name !== 'Rentabilité'),
+    refused: ['/settings', '/profitability'],
     actions: {
       '/trips > Nouveau voyage': false,
       '/trips/DEMO-DXB > Modifier': false,
@@ -183,6 +199,8 @@ const ROLES: Record<string, Access> = {
       '/sales/DEMO-V5 > Supprimer': false,
       '/customers > Nouveau client': true,
       '/customers/C-BARAKA > Modifier': true,
+      '/trips/DEMO-IST > Rentabilité': false,
+      '/products/MONTRE > Prix de vente': false,
       '/team > Inviter une personne': false,
     },
   },
@@ -194,6 +212,7 @@ const ROLES: Record<string, Access> = {
       'Ventes',
       'Factures',
       'Clients',
+      'Rentabilité',
       'Stock',
       'Taux de change',
       'Opérations de change',
@@ -233,6 +252,10 @@ const ROLES: Record<string, Access> = {
       '/sales/DEMO-V5 > Supprimer': false,
       '/customers > Nouveau client': false,
       '/customers/C-BARAKA > Modifier': false,
+      '/trips/DEMO-IST > Rentabilité': true,
+      '/profitability > Résultat': true,
+      '/profitability/MONTRE > Vos prix': true,
+      '/profitability/MONTRE > Enregistrer mes prix': false,
       '/team > Inviter une personne': false,
     },
   },
@@ -240,6 +263,8 @@ const ROLES: Record<string, Access> = {
 
 /** Lignes de liste reconnues à autre chose que leur code. */
 const ROWS: Record<string, string> = { 'DEMO-D7': 'Taxi, visite de fournisseurs' };
+/** Onglet qui contient ces lignes, quand ce n'est pas le premier. */
+const TABS: Record<string, string> = { profitability: 'Prix de vente' };
 
 for (const [role, { menu, actions, refused }] of Object.entries(ROLES)) {
   test(`rôle ${role} : menu, actions et pages refusées`, async ({ page }) => {
@@ -261,6 +286,8 @@ for (const [role, { menu, actions, refused }] of Object.entries(ROLES)) {
         await breathe(page, 20);
         await links.locator(`a[href="/${module}"]`).click();
         await ready(page);
+        const tab = code && TABS[module ?? ''];
+        if (tab) await page.getByRole('tab', { name: tab }).click();
         if (code)
           await page
             .getByRole('row', { name: new RegExp(ROWS[code] ?? code) })

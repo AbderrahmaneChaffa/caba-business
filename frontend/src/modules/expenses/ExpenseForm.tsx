@@ -198,6 +198,8 @@ function Form({ expense, purchase, categories, currencies, trips }: FormProps) {
     : probe.data?.issue?.startsWith('missing')
       ? 'proportional_value'
       : usualMethod;
+  // Aperçu pas encore reçu : le serveur retient alors la même méthode que celle qui sera proposée ici
+  const undecided = !isMethod(values.allocation_type) && !probe.data;
   const canAllocate =
     can('allocate_expenses') && (scope.trip_id !== '' || scope.purchase_id !== '');
   const approves = can('approve_expenses');
@@ -216,7 +218,9 @@ function Form({ expense, purchase, categories, currencies, trips }: FormProps) {
       purchase_id: textOrNull(input.purchase_id),
       is_estimated: input.is_estimated,
       notes: textOrNull(input.notes),
-      ...(canAllocate && allocationPayload({ method, parts: input.parts })),
+      ...(canAllocate &&
+        !undecided &&
+        allocationPayload({ method, parts: input.parts })),
     });
     toast.success(t(saved.status === 'submitted' ? 'expense.sent' : 'common.saved'));
     void navigate(`/expenses/${saved.id}`, { replace: true });

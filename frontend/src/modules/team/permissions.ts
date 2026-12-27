@@ -28,7 +28,16 @@ export const PERMISSION_GROUPS = [
       'delete_expenses',
     ],
   },
-  { id: 'costs', names: ['manage_landed_costs', 'manage_exchange_rates', 'manage_currencies'] },
+  {
+    id: 'costs',
+    names: [
+      'manage_landed_costs',
+      'manage_price_suggestions',
+      'manage_profitability',
+      'manage_exchange_rates',
+      'manage_currencies',
+    ],
+  },
   {
     id: 'suppliers',
     names: ['view_suppliers', 'create_suppliers', 'edit_suppliers', 'delete_suppliers'],
@@ -85,6 +94,9 @@ const STANDALONE: readonly PermissionName[] = [
 /** Modifier sans voir ne sert à rien : le droit de consulter accompagne les autres. */
 const NEEDS: Partial<Record<PermissionName, PermissionName>> = {
   manage_users: 'view_users',
+  // Prix conseillés et bénéfices montrent les coûts de revient
+  manage_price_suggestions: 'manage_landed_costs',
+  manage_profitability: 'manage_landed_costs',
   manage_roles: 'view_roles',
 };
 for (const { names } of PERMISSION_GROUPS) {

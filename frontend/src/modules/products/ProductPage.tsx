@@ -12,6 +12,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Product, Unit } from '../../shared/types';
 import { isZero } from '../../shared/utils/decimal';
 import { ProductStockCard } from '../inventory/ProductStockCard';
+import { ProductPrices } from '../profitability/ProductPrices';
 import { PriceHistory } from '../purchases/PriceHistory';
 import { ProductSales } from '../sales/ProductSales';
 import { CostPreviewCard } from './CostPreviewCard';
@@ -159,6 +160,10 @@ function ProductDetails({ product, units }: { product: Product; units: Unit[] })
 
       {can('manage_exchange_rates', 'view_purchases', 'view_expenses') && (
         <CostPreviewCard key={product.packagings.length} product={product} units={units} />
+      )}
+
+      {can('manage_landed_costs') && can('manage_price_suggestions', 'manage_profitability') && (
+        <ProductPrices product={product} units={units} />
       )}
 
       {can('view_purchases') && <PriceHistory product={product} />}

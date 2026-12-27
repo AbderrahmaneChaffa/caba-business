@@ -1,20 +1,50 @@
-import { ComingSoon } from '../../shared/components/ComingSoon';
-import { TrendingUp } from 'lucide-react';
+import { PageHeader } from '../../shared/components/PageHeader';
+import { SectionTabs } from '../../shared/components/SectionTabs';
+import { usePageTitle } from '../../shared/hooks/usePageTitle';
+import { usePermissions } from '../../shared/hooks/usePermissions';
+import { useI18n } from '../../shared/i18n/I18nProvider';
+import { PriceList } from './PriceList';
+import { ProductProfits } from './ProductProfits';
+import { ProfitOverview } from './ProfitOverview';
+import { TripProfits } from './TripProfits';
 
 export function Profitability() {
+  const { t } = useI18n();
+  const seesProfit = usePermissions()('manage_profitability');
+  usePageTitle('module.profitability');
+
   return (
-    <ComingSoon
-      title="module.profitability"
-      description="Analysez la rentabilité par voyage, produit, client ou période. Identifez vos leviers de marge."
-      icon={<TrendingUp className="h-8 w-8" />}
-      features={[
-        'Rentabilité par voyage (marge brute/nette)',
-        'Rentabilité par produit (coût complet vs prix vente)',
-        'Rentabilité par client (CA, marge, encours)',
-        'Analyse des coûts fixes vs variables',
-        'Simulation de prix et scénarios',
-        'Tableaux de bord exécutifs',
-      ]}
-    />
+    <div className="space-y-6">
+      <PageHeader title={t('module.profitability')} subtitle={t('profitability.subtitle')} />
+      <SectionTabs
+        label={t('module.profitability')}
+        sections={[
+          {
+            id: 'overview',
+            label: t('profitability.tab.overview'),
+            visible: seesProfit,
+            content: <ProfitOverview />,
+          },
+          {
+            id: 'trips',
+            label: t('profitability.tab.trips'),
+            visible: seesProfit,
+            content: <TripProfits />,
+          },
+          {
+            id: 'products',
+            label: t('profitability.tab.products'),
+            visible: seesProfit,
+            content: <ProductProfits />,
+          },
+          {
+            id: 'prices',
+            label: t('profitability.tab.prices'),
+            visible: true,
+            content: <PriceList />,
+          },
+        ]}
+      />
+    </div>
   );
 }

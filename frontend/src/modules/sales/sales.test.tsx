@@ -210,6 +210,46 @@ describe('nouvelle vente', () => {
     expect(api.to(`GET ${WS}/sales/hint`).at(-1)?.params.customer_id).toBeUndefined();
   });
 
+  it('propose le prix décidé, suit l’unité, et respecte ce qui est saisi', async () => {
+    fakeApi({
+      ...routes(),
+      [`GET ${WS}/sales/hint`]: {
+        body: {
+          data: saleHint({
+            prices: [
+              { unit_id: 'unit-pcs', price: '550.000000' },
+              { unit_id: 'unit-ctn', price: '20900.000000' },
+            ],
+          }),
+        },
+      },
+    });
+    const { user } = renderApp('/sales/new');
+    await user.type(await screen.findByRole('combobox', { name: 'Produit 1' }), 'mon');
+    await user.click(await screen.findByRole('option', { name: /Montre/ }));
+    const price = screen.getByLabelText('Prix (DA)');
+    await waitFor(() => expect(price).toHaveValue('550'));
+    expect(screen.getByText('Votre prix : 550 DA / pcs')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reprendre ce prix' })).not.toBeInTheDocument();
+
+    const unit = screen.getByLabelText('Unité');
+    await user.selectOptions(unit, 'unit-ctn');
+    await waitFor(() => expect(price).toHaveValue('20900'));
+    // Sans prix à la douzaine, celui de la pièce s'applique, compté à la pièce
+    await user.selectOptions(unit, 'unit-dz');
+    await waitFor(() => expect(price).toHaveValue('550'));
+    expect(screen.getByLabelText('Ce prix vaut')).toHaveValue('base');
+
+    // Effacé, il ne revient pas de lui-même ; remplacé, il ne bouge plus
+    await user.clear(price);
+    expect(price).toHaveValue('');
+    await user.type(price, '600');
+    await user.selectOptions(unit, 'unit-pcs');
+    expect(price).toHaveValue('600');
+    await user.click(await screen.findByRole('button', { name: 'Reprendre ce prix' }));
+    expect(price).toHaveValue('550');
+  });
+
   it('refuse un crédit sans client et prévient quand le plafond est dépassé', async () => {
     const api = fakeApi({ ...routes(), [`POST ${WS}/sales`]: { body: { data: sale() } } });
     const { user } = renderApp('/sales/new');

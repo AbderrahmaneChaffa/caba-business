@@ -195,6 +195,7 @@ export const soldLine = (overrides: Partial<SoldLine> = {}): SoldLine => ({
 export const saleHint = (overrides: Partial<SaleHint> = {}): SaleHint => ({
   track_inventory: true,
   on_hand: '140.000000',
+  prices: [],
   last_sale: null,
   last_sale_to_customer: null,
   lots: [

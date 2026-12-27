@@ -70,9 +70,17 @@ export function useStockActions() {
     async (action: (workspaceId: string) => Promise<unknown>) => {
       await action(workspaceId);
       await Promise.all(
-        ['stock', 'purchases', 'sales', 'products', 'trips', 'expenses', 'dashboard'].map(
-          (resource) =>
-            queryClient.invalidateQueries({ queryKey: queryKeys.business(workspaceId, resource) })
+        [
+          'stock',
+          'purchases',
+          'sales',
+          'products',
+          'trips',
+          'expenses',
+          'dashboard',
+          'profitability',
+        ].map((resource) =>
+          queryClient.invalidateQueries({ queryKey: queryKeys.business(workspaceId, resource) })
         )
       );
     },
