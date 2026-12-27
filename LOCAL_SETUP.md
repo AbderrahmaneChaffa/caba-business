@@ -161,7 +161,7 @@ docker compose up -d php-fpm
 | **Nginx (Production-like)** | http://localhost | - |
 | **PostgreSQL** | localhost:5432 | User: `caba`, Pass: from .env |
 | **Redis** | localhost:6380 | Pass: from .env |
-| **Mailhog (if enabled)** | http://localhost:8025 | - |
+| **Mailpit (all outgoing e-mail)** | http://localhost:8025 | - |
 
 ### 4.1 Database Connection
 
@@ -360,18 +360,16 @@ docker compose restart vite
 
 ### 7.1 Running All Tests
 
-> Do not run the test suite against this stack yet: the protection of the real database
-> is being reinforced (TST-04 in `docs/audit/TESTS_AUDIT.md`).
+Backend tests run in a separate stack (`docker-compose.test.yml`) with a throwaway PostgreSQL and
+Redis. `tests/TestCase.php` refuses any database whose name does not end with `_test`.
 
 ```powershell
 # Backend tests
-docker compose exec php-fpm php artisan test --parallel
+docker compose -f docker-compose.test.yml run --rm backend
+docker compose -f docker-compose.test.yml down
 
 # Frontend tests
-docker compose exec vite npm run test:coverage
-
-# E2E tests (requires running services)
-docker compose exec php-fpm php artisan test --testsuite=Feature
+docker compose exec vite npx vitest run
 ```
 
 ### 7.2 Test Commands Reference
@@ -554,7 +552,7 @@ After successful local setup:
 
 3. **Create First User:**
    - Visit http://localhost:5173/register
-   - Register and verify email
+   - Register, then open http://localhost:8025 and click the link in the verification e-mail
 
 4. **Create Workspace:**
    - Automatic on registration

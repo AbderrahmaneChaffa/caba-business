@@ -17,6 +17,14 @@ x-php-service: &php-service
     REDIS_HOST: redis
     REDIS_PASSWORD: ${REDIS_PASSWORD}
     REDIS_PORT: 6379
+    # Adresse de l'application React, reprise dans les liens des e-mails
+    FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+    # Les e-mails de developpement restent sur la machine : http://localhost:8025
+    MAIL_MAILER: smtp
+    MAIL_HOST: mailpit
+    MAIL_PORT: 1025
+    MAIL_USERNAME: ""
+    MAIL_PASSWORD: ""
   volumes:
     - ./backend:/var/www/html
     # vendor vit dans un volume Docker : le lire a travers le disque Windows ralentit fortement l'API
@@ -75,6 +83,16 @@ services:
       timeout: 5s
       retries: 5
       start_period: 5s
+    networks:
+      - caba-network
+    restart: unless-stopped
+
+  # Boite aux lettres de developpement : recoit tous les e-mails, n'en envoie aucun
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    container_name: caba-mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
     networks:
       - caba-network
     restart: unless-stopped
@@ -140,8 +158,8 @@ services:
       dockerfile: ../docker/node/Dockerfile
     container_name: caba-vite
     environment:
+      # Les appels a /api passent par le proxy de Vite (vite.config.ts)
       NODE_ENV: development
-      VITE_API_URL: http://localhost/api
     volumes:
       - ./frontend:/app
       # Rempli depuis l'image a sa creation. Apres un changement de package-lock.json :
