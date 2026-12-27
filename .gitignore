@@ -1,0 +1,72 @@
+# Dependances (chemins ancres : backend/resources/views/vendor doit rester suivi)
+/backend/vendor/
+/vendor/
+node_modules/
+
+# Environnement et secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+!/backend/.env.testing
+*.pem
+*.key
+*.crt
+*.csr
+
+# Journaux
+*.log
+
+# Caches et fichiers generes par Laravel (chaque dossier garde son .gitignore)
+/backend/bootstrap/cache/*
+/backend/storage/logs/*
+/backend/storage/framework/cache/*
+/backend/storage/framework/sessions/*
+/backend/storage/framework/testing/*
+/backend/storage/framework/views/*
+/backend/storage/app/*
+!/backend/bootstrap/cache/.gitkeep
+!/backend/storage/logs/.gitkeep
+!/backend/storage/framework/*/.gitkeep
+!/backend/storage/app/.gitkeep
+/backend/public/build/
+/backend/public/hot
+/backend/public/storage
+*.generated.php
+.phpstorm.meta.php
+_ide_helper.php
+_ide_helper_models.php
+
+# Fichiers generes par le frontend
+/frontend/dist/
+/frontend/*.tsbuildinfo
+/frontend/vite.config.js
+/frontend/vite.config.d.ts
+
+# Tests
+.phpunit.result.cache
+coverage/
+*.coverage
+
+# Docker
+docker-compose.override.yml
+
+# Sauvegardes
+*.bak
+*.backup
+*.dump
+*.sql
+!/docker/postgres/init/*.sql
+/backups/
+
+# Editeurs et systeme
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+*.tmp
+*.temp
+temp/
+composer.phar
