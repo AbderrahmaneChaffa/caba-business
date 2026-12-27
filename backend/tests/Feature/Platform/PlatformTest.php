@@ -276,6 +276,10 @@ test('chiffres, etat des services, journal et pannes', function () {
         ->and($overview->json('data.workspaces.by_status.trial'))->toBe(1)
         ->and($overview->json('data.subscriptions.expected_monthly'))->toBe(bcadd($this->subscription->amount, '0', 2));
 
+    $this->withHeader('Accept-Language', 'ar');
+    expect(($this->as)('GET', 'admin/overview')->json('data.growth'))->toBe($overview->json('data.growth'));
+    $this->withHeader('Accept-Language', 'fr');
+
     $system = ($this->as)('GET', 'admin/system')->assertOk()->assertJsonPath('data.services.database.ok', true)->assertJsonPath('data.migrations.pending', 0);
     expect($system->getContent())->not->toContain('Confidentiel')->and($system->json('data.errors.0.details.class'))->toBe('RuntimeException');
     foreach (['DB_PASSWORD', 'APP_KEY', config('app.key'), config('database.connections.pgsql.password')] as $secret) {

@@ -65,7 +65,8 @@ class OverviewController extends Controller
     /** Comptes et espaces crees chaque semaine, les semaines vides comprises. @return list<array<string, mixed>> */
     private function growth(): array
     {
-        $first = CarbonImmutable::now()->startOfWeek()->subWeeks(self::WEEKS - 1);
+        // Lundi, comme date_trunc : en arabe, la semaine de Carbon commence le samedi
+        $first = CarbonImmutable::now()->startOfWeek(CarbonImmutable::MONDAY)->subWeeks(self::WEEKS - 1);
         $perWeek = fn (string $table) => DB::table($table)->where('created_at', '>=', $first)
             ->selectRaw("date_trunc('week', created_at)::date as week, count(*) as total")->groupBy('week')->pluck('total', 'week');
         [$users, $workspaces] = [$perWeek('users'), $perWeek('workspaces')];
