@@ -4,14 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Workspace;
-use App\Models\WorkspaceMember;
-use App\Models\WorkspaceSetting;
-use App\Models\Role;
+use App\Services\WorkspaceProvisioner;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 
 class WorkspaceController extends Controller
 {
@@ -35,6 +31,7 @@ class WorkspaceController extends Controller
                     'slug' => $workspace->slug,
                     'logo' => $workspace->logo,
                     'status' => $workspace->status,
+                    'trial_ends_at' => $workspace->trial_ends_at,
                     'role' => $membership?->role?->name,
                     'is_owner' => $workspace->owner_id === $user->id,
                     'default_currency' => $workspace->default_currency,
@@ -51,7 +48,7 @@ class WorkspaceController extends Controller
     /**
      * Create a new workspace.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, WorkspaceProvisioner $provisioner): JsonResponse
     {
         $user = $request->user();
 
@@ -61,50 +58,17 @@ class WorkspaceController extends Controller
             'description' => ['sometimes', 'nullable', 'string'],
             'logo' => ['sometimes', 'nullable', 'string', 'max:255'],
             'default_currency' => ['sometimes', 'string', 'size:3', 'exists:currencies,code'],
-            'default_locale' => ['sometimes', 'string', 'size:5', 'in:fr,ar,en'],
+            'default_locale' => ['sometimes', 'string', 'in:fr,ar,en'],
             'timezone' => ['sometimes', 'string', 'max:50'],
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'error' => [
-                    'code' => 'VALIDATION_ERROR',
-                    'message' => 'The given data was invalid.',
-                    'details' => $validator->errors(),
-                ]
-            ], 422);
+            return $this->validationError($validator->errors()->toArray());
         }
 
-        $slug = $request->slug ?? Str::slug($request->name) . '-' . Str::random(6);
-
-        $workspace = Workspace::create([
-            'name' => $request->name,
-            'slug' => $slug,
-            'description' => $request->description,
-            'logo' => $request->logo,
-            'default_currency' => $request->default_currency ?? 'DZD',
-            'default_locale' => $request->default_locale ?? 'fr',
-            'timezone' => $request->timezone ?? 'Africa/Algiers',
-            'owner_id' => $user->id,
-            'status' => 'trial',
-            'trial_ends_at' => now()->addDays(14),
-        ]);
-
-        // Add user as owner
-        $ownerRole = Role::where('name', 'owner')->whereNull('workspace_id')->first();
-
-        WorkspaceMember::create([
-            'workspace_id' => $workspace->id,
-            'user_id' => $user->id,
-            'role_id' => $ownerRole->id,
-            'status' => 'active',
-            'joined_at' => now(),
-        ]);
-
-        // Create workspace settings
-        WorkspaceSetting::create([
-            'workspace_id' => $workspace->id,
-        ]);
+        $workspace = $provisioner->create($user, $request->only([
+            'name', 'slug', 'description', 'logo', 'default_currency', 'default_locale', 'timezone',
+        ]));
 
         return response()->json([
             'message' => 'Workspace created successfully.',
@@ -196,18 +160,12 @@ class WorkspaceController extends Controller
             'description' => ['sometimes', 'nullable', 'string'],
             'logo' => ['sometimes', 'nullable', 'string', 'max:255'],
             'default_currency' => ['sometimes', 'string', 'size:3', 'exists:currencies,code'],
-            'default_locale' => ['sometimes', 'string', 'size:5', 'in:fr,ar,en'],
+            'default_locale' => ['sometimes', 'string', 'in:fr,ar,en'],
             'timezone' => ['sometimes', 'string', 'max:50'],
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'error' => [
-                    'code' => 'VALIDATION_ERROR',
-                    'message' => 'The given data was invalid.',
-                    'details' => $validator->errors(),
-                ]
-            ], 422);
+            return $this->validationError($validator->errors()->toArray());
         }
 
         $workspace->update($request->only([
@@ -266,8 +224,7 @@ class WorkspaceController extends Controller
             ], 403);
         }
 
-        $request->session()->put('workspace_id', $workspace->id);
-
+        // L'API est sans etat : le client envoie ensuite l'en-tete X-Workspace-ID
         return response()->json([
             'message' => 'Workspace switched successfully.',
             'workspace' => [

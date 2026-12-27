@@ -117,10 +117,17 @@ class EventServiceProvider extends ServiceProvider
     ];
 
     /**
-     * Determine if events and listeners should be automatically discovered.
+     * Les listeners sont declares dans $listen : la decouverte automatique les enregistrerait deux fois.
      */
     public function shouldDiscoverEvents(): bool
     {
-        return true;
+        return false;
+    }
+
+    /**
+     * Laravel ajoute son propre envoi d'e-mail de verification : il doublerait le notre.
+     */
+    protected function configureEmailVerification(): void
+    {
     }
 }

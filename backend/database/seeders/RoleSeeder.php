@@ -2,12 +2,14 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\UpsertsReferenceData;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class RoleSeeder extends Seeder
 {
+    use UpsertsReferenceData;
+
     /**
      * Run the database seeds.
      */
@@ -77,7 +79,8 @@ class RoleSeeder extends Seeder
         ];
 
         foreach ($roles as $role) {
-            DB::table('roles')->updateOrInsert(
+            $this->upsertReference(
+                'roles',
                 ['name' => $role['name'], 'guard_name' => $role['guard_name'], 'workspace_id' => null],
                 $role
             );

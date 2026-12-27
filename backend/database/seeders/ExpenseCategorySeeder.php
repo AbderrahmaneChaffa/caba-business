@@ -2,12 +2,14 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\UpsertsReferenceData;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class ExpenseCategorySeeder extends Seeder
 {
+    use UpsertsReferenceData;
+
     /**
      * Run the database seeds.
      */
@@ -209,7 +211,8 @@ class ExpenseCategorySeeder extends Seeder
         ];
 
         foreach ($categories as $category) {
-            DB::table('expense_categories')->updateOrInsert(
+            $this->upsertReference(
+                'expense_categories',
                 ['slug' => $category['slug'], 'workspace_id' => null],
                 $category
             );

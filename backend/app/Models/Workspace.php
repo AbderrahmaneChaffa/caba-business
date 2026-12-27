@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -25,7 +26,7 @@ class Workspace extends Model
      *
      * @var string
      */
-    protected $keyType = 'uuid';
+    protected $keyType = 'string';
 
     protected $fillable = [
         'name',
@@ -81,9 +82,14 @@ class Workspace extends Model
         return $this->hasMany(Subscription::class);
     }
 
-    public function currentSubscription()
+    /**
+     * Dernier abonnement en cours, essai compris.
+     */
+    public function currentSubscription(): HasOne
     {
-        return $this->subscriptions()->where('status', 'active')->latest()->first();
+        return $this->hasOne(Subscription::class)
+            ->whereIn('status', ['active', 'trial'])
+            ->latest('starts_at');
     }
 
     public function plan()
@@ -104,5 +110,13 @@ class Workspace extends Model
     public function isActive(): bool
     {
         return $this->status === 'active' && !$this->deleted_at;
+    }
+
+    /**
+     * Un workspace est utilisable s'il est actif ou en periode d'essai non expiree.
+     */
+    public function isUsable(): bool
+    {
+        return $this->isActive() || ($this->isTrial() && !$this->deleted_at);
     }
 }

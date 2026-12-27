@@ -40,6 +40,7 @@ class Kernel extends HttpKernel
 
         'api' => [
             // \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
+            \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\ApiRateLimiter::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ],
@@ -71,9 +72,10 @@ class Kernel extends HttpKernel
         'precognitive' => \Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests::class,
         'signed' => \Illuminate\Routing\Middleware\ValidateSignature::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
-        'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
+        'verified' => \App\Http\Middleware\EnsureEmailIsVerified::class,
 
         // Custom middleware
+        'active' => \App\Http\Middleware\EnsureUserIsActive::class,
         'tenant' => \App\Http\Middleware\ResolveTenant::class,
         'workspace' => \App\Http\Middleware\ValidateWorkspaceAccess::class,
         'role' => \App\Http\Middleware\CheckRole::class,
@@ -94,6 +96,8 @@ class Kernel extends HttpKernel
         \Illuminate\Session\Middleware\StartSession::class,
         \Illuminate\View\Middleware\ShareErrorsFromSession::class,
         \Illuminate\Auth\Middleware\Authenticate::class,
+        \App\Http\Middleware\EnsureUserIsActive::class,
+        \App\Http\Middleware\EnsureEmailIsVerified::class,
         \Illuminate\Routing\Middleware\SubstituteBindings::class,
         \App\Http\Middleware\ResolveTenant::class,
         \App\Http\Middleware\ValidateWorkspaceAccess::class,

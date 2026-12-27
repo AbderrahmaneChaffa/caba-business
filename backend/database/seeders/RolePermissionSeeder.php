@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\PermissionRegistrar;
 
 class RolePermissionSeeder extends Seeder
 {
@@ -86,6 +87,9 @@ class RolePermissionSeeder extends Seeder
             'view_dashboard', 'view_reports', 'export_reports',
         ];
         $this->assignPermissionsByName($accountant->id, $accountantPermissions, $permissions);
+
+        // Le cache des permissions vit 24 h : sans cela l'API ignorerait celles qui viennent d'etre creees
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
     private function assignPermissions($roleId, array $permissionIds): void

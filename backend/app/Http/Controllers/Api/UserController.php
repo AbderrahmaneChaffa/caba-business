@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class UserController extends Controller
@@ -22,10 +23,9 @@ class UserController extends Controller
     public function show(Request $request): JsonResponse
     {
         $user = $request->user();
-        $workspace = app('current_workspace');
 
         return response()->json([
-            'user' => $this->formatUser($user, $workspace),
+            'user' => $this->formatUser($user, $user->currentWorkspace),
         ]);
     }
 
@@ -45,20 +45,14 @@ class UserController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'error' => [
-                    'code' => 'VALIDATION_ERROR',
-                    'message' => 'The given data was invalid.',
-                    'details' => $validator->errors(),
-                ]
-            ], 422);
+            return $this->validationError($validator->errors()->toArray());
         }
 
         $user->update($request->only(['name', 'phone', 'avatar', 'locale', 'timezone']));
 
         return response()->json([
             'message' => 'Profile updated successfully.',
-            'user' => $this->formatUser($user),
+            'user' => $this->formatUser($user, $user->currentWorkspace),
         ]);
     }
 
@@ -75,13 +69,7 @@ class UserController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'error' => [
-                    'code' => 'VALIDATION_ERROR',
-                    'message' => 'The given data was invalid.',
-                    'details' => $validator->errors(),
-                ]
-            ], 422);
+            return $this->validationError($validator->errors()->toArray());
         }
 
         if (!Hash::check($request->current_password, $user->password)) {
@@ -164,13 +152,7 @@ class UserController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'error' => [
-                    'code' => 'VALIDATION_ERROR',
-                    'message' => 'The given data was invalid.',
-                    'details' => $validator->errors(),
-                ]
-            ], 422);
+            return $this->validationError($validator->errors()->toArray());
         }
 
         $google2fa = new \PragmaRX\Google2FA\Google2FA();

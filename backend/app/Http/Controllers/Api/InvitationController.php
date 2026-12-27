@@ -2,16 +2,18 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Models\WorkspaceMember;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use App\Notifications\WorkspaceInvitation as WorkspaceInvitationNotification;
 
 class InvitationController extends Controller
@@ -45,13 +47,7 @@ class InvitationController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'error' => [
-                    'code' => 'VALIDATION_ERROR',
-                    'message' => 'The given data was invalid.',
-                    'details' => $validator->errors(),
-                ]
-            ], 422);
+            return $this->validationError($validator->errors()->toArray());
         }
 
         // Check if role is workspace-scoped or global
@@ -63,6 +59,10 @@ class InvitationController extends Controller
                     'message' => 'The selected role does not belong to this workspace.',
                 ]
             ], 400);
+        }
+
+        if (!$membership->outranks($role)) {
+            throw new ApiException(403, 'ACCESS_DENIED', 'You cannot assign a role higher than your own.');
         }
 
         // Check if user already exists and is a member
@@ -107,7 +107,7 @@ class InvitationController extends Controller
         $invitation->load(['role', 'invitedBy']);
 
         // Send invitation email
-        Mail::to($request->email)->send(new WorkspaceInvitationNotification($invitation));
+        Notification::route('mail', $request->email)->notify(new WorkspaceInvitationNotification($invitation));
 
         return response()->json([
             'message' => 'Invitation sent successfully.',
@@ -218,7 +218,7 @@ class InvitationController extends Controller
         ]);
 
         // Send invitation email
-        Mail::to($invitation->email)->send(new WorkspaceInvitationNotification($invitation));
+        Notification::route('mail', $invitation->email)->notify(new WorkspaceInvitationNotification($invitation));
 
         return response()->json([
             'message' => 'Invitation resent successfully.',

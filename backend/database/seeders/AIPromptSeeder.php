@@ -2,12 +2,14 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\UpsertsReferenceData;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class AIPromptSeeder extends Seeder
 {
+    use UpsertsReferenceData;
+
     /**
      * Run the database seeds.
      */
@@ -224,7 +226,8 @@ class AIPromptSeeder extends Seeder
         ];
 
         foreach ($prompts as $prompt) {
-            DB::table('ai_prompts')->updateOrInsert(
+            $this->upsertReference(
+                'ai_prompts',
                 ['slug' => $prompt['slug'], 'workspace_id' => null],
                 $prompt
             );

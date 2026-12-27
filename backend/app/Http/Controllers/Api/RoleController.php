@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Models\Workspace;
 use App\Models\Role;
 use App\Models\Permission;
+use App\Models\WorkspaceMember;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
@@ -73,20 +75,18 @@ class RoleController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'error' => [
-                    'code' => 'VALIDATION_ERROR',
-                    'message' => 'The given data was invalid.',
-                    'details' => $validator->errors(),
-                ]
-            ], 422);
+            return $this->validationError($validator->errors()->toArray());
         }
 
-        $role = Role::create([
+        $this->ensureWithinOwnRights($membership, $request);
+
+        // query()->create : le create() de Spatie refuse un nom deja pris dans un autre workspace
+        $role = Role::query()->create([
             'workspace_id' => $workspace->id,
             'name' => $request->name,
+            'guard_name' => 'web',
             'description' => $request->description,
-            'level' => $request->level ?? 10,
+            'level' => (int) $request->input('level', 10),
             'is_system' => false,
             'is_default' => false,
         ]);
@@ -180,8 +180,8 @@ class RoleController extends Controller
             ], 404);
         }
 
-        // Cannot modify system roles
-        if ($role->is_system) {
+        // Un role global est partage par tous les workspaces
+        if ($role->is_system || !$role->workspace_id) {
             return response()->json([
                 'error' => [
                     'code' => 'CANNOT_MODIFY_SYSTEM_ROLE',
@@ -199,14 +199,10 @@ class RoleController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'error' => [
-                    'code' => 'VALIDATION_ERROR',
-                    'message' => 'The given data was invalid.',
-                    'details' => $validator->errors(),
-                ]
-            ], 422);
+            return $this->validationError($validator->errors()->toArray());
         }
+
+        $this->ensureWithinOwnRights($membership, $request, $role);
 
         $role->update($request->only(['name', 'description', 'level']));
 
@@ -263,8 +259,8 @@ class RoleController extends Controller
             ], 404);
         }
 
-        // Cannot delete system roles
-        if ($role->is_system) {
+        // Un role global est partage par tous les workspaces
+        if ($role->is_system || !$role->workspace_id) {
             return response()->json([
                 'error' => [
                     'code' => 'CANNOT_DELETE_SYSTEM_ROLE',
@@ -311,5 +307,22 @@ class RoleController extends Controller
         return response()->json([
             'permissions' => $permissions,
         ]);
+    }
+
+    /**
+     * Nul ne peut accorder plus de droits qu'il n'en a, sinon « manage_roles » suffirait
+     * pour se fabriquer un role de proprietaire.
+     */
+    private function ensureWithinOwnRights(WorkspaceMember $membership, Request $request, ?Role $target = null): void
+    {
+        if ((int) $request->input('level', 0) > $membership->role->level || !$membership->outranks($target)) {
+            throw new ApiException(403, 'ACCESS_DENIED', 'You cannot manage a role higher than your own.');
+        }
+
+        $own = $membership->role->permissions->pluck('id');
+
+        if (collect($request->input('permissions', []))->diff($own)->isNotEmpty()) {
+            throw new ApiException(403, 'ACCESS_DENIED', 'You cannot grant permissions you do not have.');
+        }
     }
 }

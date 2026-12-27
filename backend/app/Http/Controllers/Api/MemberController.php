@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
@@ -60,19 +61,13 @@ class MemberController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'user_id' => ['sometimes', 'required', 'uuid', 'exists:users,id'],
-            'email' => ['sometimes', 'required', 'email'],
+            'user_id' => ['required_without:email', 'uuid', 'exists:users,id'],
+            'email' => ['required_without:user_id', 'email'],
             'role_id' => ['required', 'uuid', 'exists:roles,id'],
-        ])->sometimes('user_id', 'required_without:email');
+        ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'error' => [
-                    'code' => 'VALIDATION_ERROR',
-                    'message' => 'The given data was invalid.',
-                    'details' => $validator->errors(),
-                ]
-            ], 422);
+            return $this->validationError($validator->errors()->toArray());
         }
 
         // Check if role is workspace-scoped or global
@@ -84,6 +79,10 @@ class MemberController extends Controller
                     'message' => 'The selected role does not belong to this workspace.',
                 ]
             ], 400);
+        }
+
+        if (!$membership->outranks($role)) {
+            throw new ApiException(403, 'ACCESS_DENIED', 'You cannot assign a role higher than your own.');
         }
 
         // Find or create user
@@ -199,6 +198,10 @@ class MemberController extends Controller
             ], 404);
         }
 
+        if (!$membership->outranks($member->role)) {
+            throw new ApiException(403, 'ACCESS_DENIED', 'You cannot modify a member whose role is higher than your own.');
+        }
+
         // Prevent removing owner role from owner
         if ($member->user_id === $workspace->owner_id) {
             return response()->json([
@@ -215,13 +218,7 @@ class MemberController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'error' => [
-                    'code' => 'VALIDATION_ERROR',
-                    'message' => 'The given data was invalid.',
-                    'details' => $validator->errors(),
-                ]
-            ], 422);
+            return $this->validationError($validator->errors()->toArray());
         }
 
         if ($request->has('role_id')) {
@@ -234,6 +231,11 @@ class MemberController extends Controller
                     ]
                 ], 400);
             }
+
+            if (!$membership->outranks($role)) {
+                throw new ApiException(403, 'ACCESS_DENIED', 'You cannot assign a role higher than your own.');
+            }
+
             $member->role_id = $request->role_id;
         }
 
@@ -286,6 +288,10 @@ class MemberController extends Controller
                     'message' => 'Member not found.',
                 ]
             ], 404);
+        }
+
+        if (!$membership->outranks($member->role)) {
+            throw new ApiException(403, 'ACCESS_DENIED', 'You cannot modify a member whose role is higher than your own.');
         }
 
         // Prevent removing owner

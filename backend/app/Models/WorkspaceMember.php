@@ -37,6 +37,14 @@ class WorkspaceMember extends Model
         return $this->belongsTo(Role::class);
     }
 
+    /**
+     * Un membre n'attribue ni ne modifie un role superieur au sien.
+     */
+    public function outranks(?Role $role): bool
+    {
+        return $this->role !== null && ($role === null || $role->level <= $this->role->level);
+    }
+
     public function isActive(): bool
     {
         return $this->status === 'active';

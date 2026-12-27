@@ -6,12 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Spatie\Permission\Models\Role as SpatieRole;
-use Spatie\Permission\Traits\HasPermissions;
-use Spatie\Permission\Traits\RefreshesPermissionCache;
 
 class Role extends SpatieRole
 {
-    use HasFactory, HasPermissions, RefreshesPermissionCache, \App\Models\Concerns\HasUuid;
+    // HasPermissions est deja sur la classe parente : le reimporter ecrase ses redefinitions
+    use HasFactory, \App\Models\Concerns\HasUuid;
 
     /**
      * Indicates if the IDs are auto-incrementing.
@@ -25,7 +24,7 @@ class Role extends SpatieRole
      *
      * @var string
      */
-    protected $keyType = 'uuid';
+    protected $keyType = 'string';
 
     protected $fillable = [
         'workspace_id',

@@ -2,12 +2,15 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\UpsertsReferenceData;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class UnitConversionSeeder extends Seeder
 {
+    use UpsertsReferenceData;
+
     /**
      * Run the database seeds.
      */
@@ -71,7 +74,8 @@ class UnitConversionSeeder extends Seeder
         ];
 
         foreach ($conversions as $conversion) {
-            DB::table('unit_conversions')->updateOrInsert(
+            $this->upsertReference(
+                'unit_conversions',
                 [
                     'workspace_id' => null,
                     'from_unit_id' => $conversion['from_unit_id'],

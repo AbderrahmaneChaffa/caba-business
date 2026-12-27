@@ -29,6 +29,9 @@ return [
     */
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Adresse de l'application React, utilisee dans les liens des e-mails
+    'frontend_url' => env('FRONTEND_URL', env('APP_URL', 'http://localhost')),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

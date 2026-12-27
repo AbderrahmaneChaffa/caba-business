@@ -2,12 +2,14 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\UpsertsReferenceData;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class PlanSeeder extends Seeder
 {
+    use UpsertsReferenceData;
+
     /**
      * Run the database seeds.
      */
@@ -172,7 +174,8 @@ class PlanSeeder extends Seeder
         ];
 
         foreach ($plans as $plan) {
-            DB::table('plans')->updateOrInsert(
+            $this->upsertReference(
+                'plans',
                 ['slug' => $plan['slug']],
                 $plan
             );

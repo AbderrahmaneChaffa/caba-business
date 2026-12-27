@@ -7,47 +7,46 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Carbon;
 
 class VerifyEmail extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    /**
-     * Get the notification's delivery channels.
-     */
+    public const EXPIRES_IN_MINUTES = 60;
+
     public function via(object $notifiable): array
     {
         return ['mail'];
     }
 
-    /**
-     * Get the mail representation of the notification.
-     */
     public function toMail(object $notifiable): MailMessage
     {
-        $verificationUrl = $this->verificationUrl($notifiable);
-
         return (new MailMessage)
-            ->subject('Verify your email address')
-            ->line('Please click the button below to verify your email address.')
-            ->action('Verify Email Address', $verificationUrl)
-            ->line('If you did not create an account, no further action is required.')
-            ->line('This link will expire in 60 minutes.');
+            ->subject(__('mail.verify.subject'))
+            ->greeting(__('mail.greeting', ['name' => $notifiable->name]))
+            ->line(__('mail.verify.intro'))
+            ->action(__('mail.verify.action'), $this->verificationUrl($notifiable))
+            ->line(__('mail.verify.expires', ['minutes' => self::EXPIRES_IN_MINUTES]))
+            ->line(__('mail.verify.ignore'));
     }
 
     /**
-     * Get the verification URL for the given notifiable.
+     * Page de l'application React, qui transmet la signature a l'API.
+     *
+     * La signature est relative (sans le nom d'hote) : le worker qui envoie l'e-mail et le
+     * navigateur n'atteignent pas l'API par la meme adresse.
      */
-    protected function verificationUrl($notifiable): string
+    public function verificationUrl(object $notifiable): string
     {
-        return URL::temporarySignedRoute(
+        $signed = URL::temporarySignedRoute(
             'auth.verify-email',
-            Carbon::now()->addMinutes(60),
-            [
-                'id' => $notifiable->getKey(),
-                'hash' => sha1($notifiable->getEmailForVerification()),
-            ]
+            now()->addMinutes(self::EXPIRES_IN_MINUTES),
+            ['id' => $notifiable->getKey(), 'hash' => sha1($notifiable->getEmailForVerification())],
+            absolute: false,
         );
+
+        parse_str((string) parse_url($signed, PHP_URL_QUERY), $query);
+
+        return rtrim(config('app.frontend_url'), '/') . '/verify-email?' . http_build_query(['id' => $notifiable->getKey(), ...$query]);
     }
 }

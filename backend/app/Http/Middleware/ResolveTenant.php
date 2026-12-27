@@ -2,64 +2,53 @@
 
 namespace App\Http\Middleware;
 
+use App\Exceptions\ApiException;
+use App\Models\Workspace;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Auth;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Illuminate\Support\Str;
 
+/**
+ * Determine le workspace de la requete et verifie que l'utilisateur en est membre actif.
+ *
+ * Aucune route n'est exemptee ici : une route sans contexte de workspace ne doit pas porter ce middleware.
+ * « tenant:optional » n'accepte que l'absence de workspace ; un workspace fourni est toujours verifie.
+ */
 class ResolveTenant
 {
-    /**
-     * Handle an incoming request.
-     */
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next, string $mode = 'required')
     {
-        // Skip tenant resolution for certain routes
-        if ($this->shouldSkipTenantResolution($request)) {
-            return $next($request);
-        }
+        $workspace = $this->resolveWorkspace($request);
 
-        // Extract workspace ID from request
-        $workspaceId = $this->extractWorkspaceId($request);
-
-        if (!$workspaceId) {
-            // For web routes, try to get from session (only if session is available)
-            if ($request->hasSession() && $request->session()->has('workspace_id')) {
-                $workspaceId = $request->session()->get('workspace_id');
+        if (!$workspace) {
+            if ($mode === 'optional') {
+                return $next($request);
             }
+
+            throw new ApiException(400, 'WORKSPACE_REQUIRED', 'Workspace context is required. Please provide X-Workspace-ID header or select a workspace.');
         }
 
-        if (!$workspaceId) {
-            return $this->workspaceRequiredResponse($request);
-        }
-
-        // Validate workspace exists and is active
-        $workspace = $this->validateWorkspace($workspaceId);
-
-        // Validate user membership
         $user = $request->user();
 
-        if ($user) {
-            $membership = $this->validateMembership($workspace, $user);
+        // L'appartenance est verifiee avant l'etat du workspace : un non-membre n'apprend rien sur celui-ci
+        $membership = $user
+            ? $workspace->members()->where('user_id', $user->id)->where('status', 'active')->with('role')->first()
+            : null;
 
-            // Attach membership to user for policies
-            $user->currentWorkspaceMembership = $membership;
-            $user->currentWorkspace = $workspace;
+        if (!$membership) {
+            throw new ApiException(403, 'ACCESS_DENIED', 'You are not a member of this workspace.');
         }
 
-        // Set workspace context for global scopes
+        $this->ensureUsable($workspace);
+
+        $user->currentWorkspaceMembership = $membership;
+        $user->currentWorkspace = $workspace;
+
         App::instance('current_workspace_id', $workspace->id);
         App::instance('current_workspace', $workspace);
         config(['workspace.id' => $workspace->id]);
 
-        // Store in session for subsequent requests (only if session is available)
-        if ($request->hasSession()) {
-            $request->session()->put('workspace_id', $workspace->id);
-        }
-
-        // Add workspace header to response for debugging
         $response = $next($request);
         $response->headers->set('X-Workspace-ID', $workspace->id);
 
@@ -67,114 +56,40 @@ class ResolveTenant
     }
 
     /**
-     * Determine if tenant resolution should be skipped for this request.
+     * L'URL fait autorite. Un en-tete qui designe un autre workspace est une erreur du client, jamais ignoree.
      */
-    protected function shouldSkipTenantResolution(Request $request): bool
+    protected function resolveWorkspace(Request $request): ?Workspace
     {
-        $skipPaths = [
-            'health',
-            'fpm-status',
-            'api/sanctum/csrf-cookie',
-            'api/auth/register',
-            'api/auth/login',
-            'api/auth/forgot-password',
-            'api/auth/reset-password',
-            'api/auth/verify-email',
-            'api/auth/resend-verification',
-            'api/v1/workspaces', // List user's workspaces
-        ];
+        $fromRoute = $request->route('workspace');
+        $fromHeader = $request->header('X-Workspace-ID');
 
-        $path = $request->path();
-
-        foreach ($skipPaths as $skipPath) {
-            if (str_starts_with($path, $skipPath)) {
-                return true;
+        if ($fromRoute instanceof Workspace) {
+            if ($fromHeader && $fromHeader !== $fromRoute->id) {
+                throw new ApiException(400, 'WORKSPACE_MISMATCH', 'X-Workspace-ID header does not match the requested workspace.');
             }
+
+            return $fromRoute;
         }
 
-        return false;
+        if (!$fromHeader) {
+            return null;
+        }
+
+        $workspace = Str::isUuid($fromHeader) ? Workspace::find($fromHeader) : null;
+
+        return $workspace ?? throw new ApiException(404, 'NOT_FOUND', 'Workspace not found.');
     }
 
-    /**
-     * Extract workspace ID from request.
-     */
-    protected function extractWorkspaceId(Request $request): ?string
+    protected function ensureUsable(Workspace $workspace): void
     {
-        // Priority 1: Header (API requests)
-        if ($request->hasHeader('X-Workspace-ID')) {
-            return $request->header('X-Workspace-ID');
+        if ($workspace->isUsable()) {
+            return;
         }
 
-        // Priority 2: Route parameter
-        $workspace = $request->route('workspace');
-        if ($workspace) {
-            if ($workspace instanceof \App\Models\Workspace) {
-                return $workspace->id;
-            }
-            return $workspace;
-        }
-
-        // Priority 3: Subdomain (future)
-        // $host = $request->getHost();
-        // if (str_contains($host, '.caba.business')) {
-        //     return explode('.', $host)[0];
-        // }
-
-        return null;
-    }
-
-    /**
-     * Validate workspace exists and is active.
-     */
-    protected function validateWorkspace(string $workspaceId): \App\Models\Workspace
-    {
-        $workspace = \App\Models\Workspace::where('id', $workspaceId)
-            ->where('status', '!=', 'cancelled')
-            ->first();
-
-        if (!$workspace) {
-            throw new NotFoundHttpException('Workspace not found.');
-        }
-
-        if ($workspace->status !== 'active') {
-            throw new AccessDeniedHttpException('Workspace is not active.');
-        }
-
-        return $workspace;
-    }
-
-    /**
-     * Validate user membership in workspace.
-     */
-    protected function validateMembership(\App\Models\Workspace $workspace, \App\Models\User $user): \App\Models\WorkspaceMember
-    {
-        $membership = $workspace->members()
-            ->where('user_id', $user->id)
-            ->where('status', 'active')
-            ->first();
-
-        if (!$membership) {
-            throw new AccessDeniedHttpException('You are not a member of this workspace.');
-        }
-
-        return $membership;
-    }
-
-    /**
-     * Return response when workspace is required but not provided.
-     */
-    protected function workspaceRequiredResponse(Request $request)
-    {
-        if ($request->expectsJson() || $request->is('api/*')) {
-            return response()->json([
-                'error' => [
-                    'code' => 'WORKSPACE_REQUIRED',
-                    'message' => 'Workspace context is required. Please provide X-Workspace-ID header or select a workspace.',
-                ]
-            ], 400);
-        }
-
-        // For web routes, redirect to workspace selection
-        return redirect()->route('workspace.select');
+        throw match ($workspace->status) {
+            'trial' => new ApiException(403, 'TRIAL_EXPIRED', 'The trial period of this workspace has ended.'),
+            'suspended' => new ApiException(403, 'WORKSPACE_SUSPENDED', 'This workspace is suspended.'),
+            default => new ApiException(403, 'WORKSPACE_INACTIVE', 'Workspace is not active.'),
+        };
     }
 }

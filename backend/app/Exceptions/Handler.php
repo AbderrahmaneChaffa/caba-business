@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Database\QueryException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Throwable;
@@ -60,6 +60,8 @@ class Handler extends ExceptionHandler
         $this->renderable(function (ValidationException $e, Request $request) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
+                    'message' => 'The given data was invalid.',
+                    'errors' => $e->errors(),
                     'error' => [
                         'code' => 'VALIDATION_ERROR',
                         'message' => 'The given data was invalid.',
@@ -124,48 +126,42 @@ class Handler extends ExceptionHandler
                     'error' => [
                         'code' => 'RATE_LIMITED',
                         'message' => 'Too many requests. Please try again later.',
-                        'retry_after' => $e->getHeaders()['Retry-After'][0] ?? 60,
+                        'retry_after' => (int) ($e->getHeaders()['Retry-After'] ?? 60),
                     ]
-                ], 429);
+                ], 429, $e->getHeaders());
             }
         });
 
-        // Database query exceptions
-        $this->renderable(function (QueryException $e, Request $request) {
+        // Refus HTTP explicites (abort, middlewares)
+        $this->renderable(function (HttpExceptionInterface $e, Request $request) {
             if ($request->expectsJson() || $request->is('api/*')) {
-                // Don't expose SQL errors in production
-                if (app()->environment('production')) {
-                    return response()->json([
-                        'error' => [
-                            'code' => 'INTERNAL_ERROR',
-                            'message' => 'A database error occurred.',
-                        ]
-                    ], 500);
-                }
-
                 return response()->json([
                     'error' => [
-                        'code' => 'DATABASE_ERROR',
-                        'message' => $e->getMessage(),
+                        'code' => match ($e->getStatusCode()) {
+                            400 => 'BAD_REQUEST',
+                            401 => 'UNAUTHENTICATED',
+                            403 => 'ACCESS_DENIED',
+                            404 => 'NOT_FOUND',
+                            405 => 'METHOD_NOT_ALLOWED',
+                            503 => 'SERVICE_UNAVAILABLE',
+                            default => 'HTTP_ERROR',
+                        },
+                        'message' => $e->getMessage() ?: 'Request refused.',
                     ]
-                ], 500);
+                ], $e->getStatusCode(), $e->getHeaders());
             }
         });
 
-        // General API exceptions
+        // Pannes : le detail va dans les journaux. Le message (SQL compris) n'est renvoye qu'en mode debug,
+        // et jamais la pile d'appels, dont les arguments peuvent contenir un mot de passe.
         $this->renderable(function (Throwable $e, Request $request) {
             if ($request->expectsJson() || $request->is('api/*')) {
-                $status = method_exists($e, 'getStatusCode') ? $e->getStatusCode() : 500;
-
                 return response()->json([
                     'error' => [
                         'code' => 'INTERNAL_ERROR',
-                        'message' => app()->environment('production')
-                            ? 'An internal error occurred.'
-                            : $e->getMessage(),
-                        'trace' => app()->environment('production') ? [] : $e->getTrace(),
+                        'message' => config('app.debug') ? $e->getMessage() : 'An internal error occurred.',
                     ]
-                ], $status);
+                ], 500);
             }
         });
     }

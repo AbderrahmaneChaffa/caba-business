@@ -51,7 +51,8 @@ class UsageTracking extends Model
         return min(100, round(($this->current_value / $this->limit_value) * 100, 2));
     }
 
-    public static function increment(string $workspaceId, string $metric, int $amount = 1): void
+    // Pas « increment » : Eloquent definit deja cette methode, non statique, et PHP refuse la classe
+    public static function recordUsage(string $workspaceId, string $metric, int $amount = 1): void
     {
         $today = now()->startOfMonth();
         $periodEnd = now()->endOfMonth();
@@ -69,7 +70,7 @@ class UsageTracking extends Model
         );
     }
 
-    public static function decrement(string $workspaceId, string $metric, int $amount = 1): void
+    public static function releaseUsage(string $workspaceId, string $metric, int $amount = 1): void
     {
         $today = now()->startOfMonth();
         $periodEnd = now()->endOfMonth();

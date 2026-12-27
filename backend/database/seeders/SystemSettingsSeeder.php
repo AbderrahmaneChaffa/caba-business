@@ -2,12 +2,14 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\UpsertsReferenceData;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class SystemSettingsSeeder extends Seeder
 {
+    use UpsertsReferenceData;
+
     /**
      * Run the database seeds.
      */
@@ -53,7 +55,8 @@ class SystemSettingsSeeder extends Seeder
         ];
 
         foreach ($settings as $setting) {
-            DB::table('system_settings')->updateOrInsert(
+            $this->upsertReference(
+                'system_settings',
                 ['key' => $setting['key']],
                 array_merge($setting, [
                     'id' => Str::uuid(),

@@ -2,12 +2,15 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\UpsertsReferenceData;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
+use Spatie\Permission\PermissionRegistrar;
 use Illuminate\Support\Str;
 
 class PermissionSeeder extends Seeder
 {
+    use UpsertsReferenceData;
+
     /**
      * Run the database seeds.
      */
@@ -111,7 +114,8 @@ class PermissionSeeder extends Seeder
         ];
 
         foreach ($permissions as $permission) {
-            DB::table('permissions')->updateOrInsert(
+            $this->upsertReference(
+                'permissions',
                 ['name' => $permission['name'], 'guard_name' => 'web'],
                 array_merge($permission, [
                     'id' => Str::uuid(),
@@ -120,5 +124,8 @@ class PermissionSeeder extends Seeder
                 ])
             );
         }
+
+        // Le cache des permissions vit 24 h : sans cela l'API ignorerait celles qui viennent d'etre creees
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

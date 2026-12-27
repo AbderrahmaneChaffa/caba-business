@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use App\Notifications\ResetPassword;
+use App\Notifications\VerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail, HasLocalePreference
 {
     use HasApiTokens, HasFactory, Notifiable, HasRoles, \App\Models\Concerns\HasUuid;
 
@@ -24,7 +28,15 @@ class User extends Authenticatable
      *
      * @var string
      */
-    protected $keyType = 'uuid';
+    protected $keyType = 'string';
+
+    /**
+     * Contexte de la requete, pose par ResolveTenant. Proprietes PHP et non attributs Eloquent :
+     * un attribut serait ecrit en base au prochain save().
+     */
+    public ?Workspace $currentWorkspace = null;
+
+    public ?WorkspaceMember $currentWorkspaceMembership = null;
 
     /**
      * The attributes that are mass assignable.
@@ -137,23 +149,20 @@ class User extends Authenticatable
      */
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new \App\Notifications\VerifyEmail);
+        $this->notify(new VerifyEmail);
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPassword($token));
     }
 
     /**
-     * Get the user's current workspace membership (set by middleware).
+     * Langue des e-mails envoyes a cet utilisateur.
      */
-    public function getCurrentWorkspaceMembershipAttribute()
+    public function preferredLocale(): string
     {
-        return $this->attributes['currentWorkspaceMembership'] ?? null;
-    }
-
-    /**
-     * Get the user's current workspace (set by middleware).
-     */
-    public function getCurrentWorkspaceAttribute()
-    {
-        return $this->attributes['currentWorkspace'] ?? null;
+        return $this->locale ?? config('app.locale');
     }
 
     /**

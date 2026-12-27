@@ -5,90 +5,89 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Models\WorkspaceMember;
-use App\Models\Role;
+use App\Services\WorkspaceProvisioner;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\Str;
 use Illuminate\Auth\Events\Registered;
+use Throwable;
 
 class AuthController extends Controller
 {
+    public function __construct(private readonly WorkspaceProvisioner $provisioner)
+    {
+    }
+
     /**
      * Register a new user.
      */
     public function register(Request $request): JsonResponse
     {
+        $this->normalizeEmail($request);
+
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:255'],
+            'workspace_name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'locale' => ['sometimes', 'string', 'in:fr,ar,en'],
-            'timezone' => ['sometimes', 'string', 'max:50'],
+            'timezone' => ['sometimes', 'string', 'max:50', 'timezone'],
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'message' => 'The given data was invalid.',
-                'errors' => $validator->errors(),
-            ], 422);
+            return $this->validationError($validator->errors()->toArray());
         }
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'locale' => $request->locale ?? 'fr',
-            'timezone' => $request->timezone ?? 'Africa/Algiers',
-            'email_verified_at' => null,
-        ]);
+        try {
+            // Tout ou rien : un compte sans workspace ne pourrait rien faire et bloquerait l'adresse e-mail
+            [$user, $workspace] = DB::transaction(function () use ($request) {
+                $user = User::create([
+                    'name' => $request->name,
+                    'email' => $request->email,
+                    'password' => Hash::make($request->password),
+                    'locale' => $request->locale ?? 'fr',
+                    'timezone' => $request->timezone ?? 'Africa/Algiers',
+                ]);
 
-        // Dispatch Registered event
-        event(new Registered($user));
+                $workspace = $this->provisioner->create($user, [
+                    'name' => $request->workspace_name ?: __('workspace.default_name', ['name' => $user->name], $user->locale),
+                ]);
 
-        // Create default workspace for the user
-        $workspace = Workspace::create([
-            'name' => $user->name . '\'s Workspace',
-            'slug' => Str::slug($user->name . '-workspace') . '-' . Str::random(6),
-            'owner_id' => $user->id,
-            'default_currency' => 'DZD',
-            'default_locale' => $request->locale ?? 'fr',
-            'timezone' => $request->timezone ?? 'Africa/Algiers',
-            'status' => 'trial',
-            'trial_ends_at' => now()->addDays(14),
-        ]);
+                return [$user, $workspace];
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Deux envois simultanes du meme formulaire passent tous deux la validation
+            return $this->validationError(['email' => [__('validation.custom.email.unique')]]);
+        }
 
-        // Get owner role
-        $ownerRole = Role::where('name', 'owner')->whereNull('workspace_id')->first();
+        // Valeurs par defaut posees par la base (is_active)
+        $user->refresh();
 
-        // Add user as owner of workspace
-        WorkspaceMember::create([
-            'workspace_id' => $workspace->id,
-            'user_id' => $user->id,
-            'role_id' => $ownerRole->id,
-            'status' => 'active',
-            'joined_at' => now(),
-        ]);
-
-        // Create workspace settings
-        \App\Models\WorkspaceSetting::create([
-            'workspace_id' => $workspace->id,
-        ]);
-
-        // Send email verification
-        $user->sendEmailVerificationNotification();
-
-        $token = $user->createToken('auth-token')->plainTextToken;
+        // L'envoi est mis en file d'attente par le listener. Le compte existe deja : une panne de la
+        // file est journalisee et signalee au client, qui peut demander un nouvel envoi.
+        $emailQueued = true;
+        try {
+            event(new Registered($user));
+        } catch (Throwable $e) {
+            report($e);
+            $emailQueued = false;
+        }
 
         return response()->json([
             'message' => 'Registration successful. Please verify your email.',
             'user' => $this->formatUser($user, $workspace),
             'workspace' => $workspace,
-            'token' => $token,
+            'verification_email_queued' => $emailQueued,
+            'token' => $this->issueToken($user, remember: false),
             'token_type' => 'Bearer',
         ], 201);
     }
@@ -98,6 +97,8 @@ class AuthController extends Controller
      */
     public function login(Request $request): JsonResponse
     {
+        $this->normalizeEmail($request);
+
         $validator = Validator::make($request->all(), [
             'email' => ['required', 'email'],
             'password' => ['required'],
@@ -106,13 +107,16 @@ class AuthController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'message' => 'The given data was invalid.',
-                'errors' => $validator->errors(),
-            ], 422);
+            return $this->validationError($validator->errors()->toArray());
         }
 
-        if (!Auth::attempt($request->only('email', 'password'), $request->boolean('remember'))) {
+        // Verification seule : l'API est authentifiee par jeton, aucune session web n'est ouverte
+        $credentials = $request->only('email', 'password');
+        $guard = Auth::guard('web');
+
+        if (!$guard->validate($credentials)) {
+            event(new Failed('sanctum', $guard->getLastAttempted(), $credentials));
+
             return response()->json([
                 'error' => [
                     'code' => 'INVALID_CREDENTIALS',
@@ -121,10 +125,9 @@ class AuthController extends Controller
             ], 401);
         }
 
-        $user = Auth::user();
+        $user = $guard->getLastAttempted();
 
         if (!$user->is_active) {
-            Auth::logout();
             return response()->json([
                 'error' => [
                     'code' => 'ACCOUNT_DEACTIVATED',
@@ -166,7 +169,8 @@ class AuthController extends Controller
 
         $user->update(['last_login_at' => now()]);
 
-        $token = $user->createToken('auth-token')->plainTextToken;
+        $token = $this->issueToken($user, $request->boolean('remember'));
+        event(new Login('sanctum', $user, $request->boolean('remember')));
 
         return response()->json([
             'message' => 'Login successful.',
@@ -195,15 +199,14 @@ class AuthController extends Controller
      */
     public function forgotPassword(Request $request): JsonResponse
     {
+        $this->normalizeEmail($request);
+
         $validator = Validator::make($request->all(), [
             'email' => ['required', 'email'],
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'message' => 'The given data was invalid.',
-                'errors' => $validator->errors(),
-            ], 422);
+            return $this->validationError($validator->errors()->toArray());
         }
 
         // Always return success to prevent email enumeration
@@ -221,6 +224,8 @@ class AuthController extends Controller
      */
     public function resetPassword(Request $request): JsonResponse
     {
+        $this->normalizeEmail($request);
+
         $validator = Validator::make($request->all(), [
             'token' => ['required'],
             'email' => ['required', 'email'],
@@ -228,10 +233,7 @@ class AuthController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'message' => 'The given data was invalid.',
-                'errors' => $validator->errors(),
-            ], 422);
+            return $this->validationError($validator->errors()->toArray());
         }
 
         $status = \Illuminate\Support\Facades\Password::reset(
@@ -241,6 +243,10 @@ class AuthController extends Controller
                     'password' => Hash::make($password),
                 ])->setRememberToken(Str::random(60));
                 $user->save();
+
+                // Un mot de passe reinitialise ferme toutes les sessions ouvertes
+                $user->tokens()->delete();
+                event(new PasswordReset($user));
             }
         );
 
@@ -264,7 +270,8 @@ class AuthController extends Controller
     public function verifyEmail(Request $request, string $id): JsonResponse
     {
         // Validate signature (includes expiration check)
-        if (!$request->hasValidSignature()) {
+        // Les liens envoyes par e-mail portent une signature relative (voir VerifyEmail)
+        if (!$request->hasValidSignature() && !$request->hasValidRelativeSignature()) {
             return response()->json([
                 'error' => [
                     'code' => 'SIGNATURE_EXPIRED',
@@ -280,10 +287,7 @@ class AuthController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'message' => 'The given data was invalid.',
-                'errors' => $validator->errors(),
-            ], 422);
+            return $this->validationError($validator->errors()->toArray());
         }
 
         $user = User::findOrFail($id);
@@ -327,6 +331,25 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'Verification email sent.',
         ]);
+    }
+
+    /**
+     * L'unicite est sensible a la casse sous PostgreSQL : une seule ecriture par adresse.
+     */
+    protected function normalizeEmail(Request $request): void
+    {
+        if (is_string($request->email)) {
+            $request->merge(['email' => Str::lower(trim($request->email))]);
+        }
+    }
+
+    /**
+     * Sans « Se souvenir de moi », le jeton expire apres 12 heures. Avec, la duree est celle
+     * de SANCTUM_EXPIRATION.
+     */
+    protected function issueToken(User $user, bool $remember): string
+    {
+        return $user->createToken('auth-token', ['*'], $remember ? null : now()->addHours(12))->plainTextToken;
     }
 
     /**

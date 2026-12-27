@@ -2,37 +2,21 @@
 
 namespace App\Http\Middleware;
 
+use App\Exceptions\ApiException;
 use Closure;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
+/**
+ * Second verrou apres ResolveTenant : refuse toute requete sans appartenance verifiee.
+ */
 class ValidateWorkspaceAccess
 {
-    /**
-     * Handle an incoming request.
-     */
     public function handle(Request $request, Closure $next)
     {
-        $user = $request->user();
+        $membership = $request->user()?->currentWorkspaceMembership;
 
-        if (!$user) {
-            return $next($request);
-        }
-
-        $workspaceId = app('current_workspace_id');
-
-        if (!$workspaceId) {
-            return $next($request);
-        }
-
-        // Check if user has access to this workspace
-        $hasAccess = $user->workspaces()
-            ->where('workspaces.id', $workspaceId)
-            ->where('workspace_members.status', 'active')
-            ->exists();
-
-        if (!$hasAccess) {
-            throw new AccessDeniedHttpException('Access denied to this workspace.');
+        if (!$membership || $membership->workspace_id !== app('current_workspace_id')) {
+            throw new ApiException(403, 'ACCESS_DENIED', 'Access denied to this workspace.');
         }
 
         return $next($request);
