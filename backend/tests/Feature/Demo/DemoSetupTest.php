@@ -23,7 +23,7 @@ function demoPasswords(): array
 /** @return array<string, int> nombre de lignes par table */
 function demoCounts(): array
 {
-    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'roles', 'audit_logs'];
+    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'roles', 'audit_logs', 'platform_logs', 'announcements', 'support_accesses', 'subscriptions'];
 
     return array_combine($tables, array_map(fn (string $table) => DB::table($table)->count(), $tables));
 }
@@ -32,7 +32,7 @@ it('creates one verified account per role with its own strong password', functio
     expect(Artisan::call('demo:setup'))->toBe(0);
     $passwords = demoPasswords();
 
-    expect(array_unique($passwords))->toHaveCount(count(DemoAccounts::MEMBERS));
+    expect(array_unique($passwords))->toHaveCount(1 + count(DemoAccounts::MEMBERS));
     foreach (DemoAccounts::MEMBERS as $role => [, $email]) {
         $user = User::where('email', $email)->sole();
         expect($email)->toEndWith('.test')
@@ -43,6 +43,27 @@ it('creates one verified account per role with its own strong password', functio
         $this->postJson('/api/v1/auth/login', ['email' => $email, 'password' => $passwords[$email]])->assertOk();
     }
     expect(Artisan::output())->not->toContain(reset($passwords));
+});
+
+it('creates a platform administrator outside every workspace, with two-factor set up at first login', function () {
+    expect(Artisan::call('demo:code'))->toBe(1);
+    Artisan::call('demo:setup');
+    [$name, $email] = DemoAccounts::SUPER_ADMIN;
+    $admin = User::where('email', $email)->sole();
+    expect($admin->is_super_admin)->toBeTrue()->and($admin->hasTwoFactor())->toBeFalse()
+        ->and($admin->workspaceMemberships()->count())->toBe(0)
+        ->and(User::where('is_super_admin', true)->count())->toBe(1);
+
+    $token = $this->postJson('/api/v1/auth/login', ['email' => $email, 'password' => demoPasswords()[$email]])->assertOk()->json('token');
+    $this->withToken($token)->getJson('/api/v1/admin/overview')->assertForbidden()->assertJsonPath('error.code', 'TWO_FACTOR_REQUIRED');
+    $this->withToken($token)->postJson('/api/v1/user/two-factor', ['password' => demoPasswords()[$email]])->assertOk();
+    Artisan::call('demo:code');
+    $this->withToken($token)->postJson('/api/v1/user/two-factor/confirm', ['code' => trim(Artisan::output())])->assertOk();
+    app('auth')->forgetGuards();
+    $this->withToken($token)->getJson('/api/v1/admin/overview')->assertOk()->assertJsonPath('data.workspaces.by_status.suspended', 1);
+
+    Artisan::call('demo:setup', ['--reset-passwords' => true]);
+    expect($admin->refresh()->hasTwoFactor())->toBeFalse();
 });
 
 it('changes nothing when run again, not even the passwords', function () {

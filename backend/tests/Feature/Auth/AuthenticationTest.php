@@ -194,6 +194,7 @@ test('login returns 2FA requirement when enabled', function () {
         'password' => Hash::make('password123'),
         'email_verified_at' => now(),
         'two_factor_secret' => encrypt('testsecret'),
+        'two_factor_confirmed_at' => now(),
     ]);
 
     $response = $this->postJson('/api/v1/auth/login', [

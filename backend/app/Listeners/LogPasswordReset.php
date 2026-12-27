@@ -2,25 +2,13 @@
 
 namespace App\Listeners;
 
+use App\Models\PlatformLog;
 use Illuminate\Auth\Events\PasswordReset;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Queue\InteractsWithQueue;
 
 class LogPasswordReset
 {
-    /**
-     * Create the event listener.
-     */
-    public function __construct()
-    {
-        //
-    }
-
-    /**
-     * Handle the event.
-     */
     public function handle(PasswordReset $event): void
     {
-        // Log password reset - can be implemented with actual logging
+        PlatformLog::record(PlatformLog::SECURITY, 'password_reset', $event->user, by: $event->user);
     }
 }

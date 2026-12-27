@@ -53,8 +53,6 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
         'locale',
         'timezone',
         'email_verified_at',
-        'two_factor_secret',
-        'two_factor_recovery_codes',
         'is_active',
         'last_login_at',
     ];
@@ -79,6 +77,8 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
     protected $casts = [
         'email_verified_at' => 'datetime',
         'two_factor_recovery_codes' => 'array',
+        'two_factor_confirmed_at' => 'datetime',
+        'is_super_admin' => 'boolean',
         'is_active' => 'boolean',
         'last_login_at' => 'datetime',
         'password' => 'hashed',
@@ -165,13 +165,9 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
         return $this->locale ?? config('app.locale');
     }
 
-    /**
-     * Check if user is super admin (owner of any workspace).
-     */
-    public function isSuperAdmin(): bool
+    /** Un secret prepare mais jamais confirme par un code n'est pas encore exige. */
+    public function hasTwoFactor(): bool
     {
-        return $this->workspaceMemberships()
-            ->where('role_id', fn($q) => $q->select('id')->from('roles')->where('name', 'owner'))
-            ->exists();
+        return $this->two_factor_secret !== null && $this->two_factor_confirmed_at !== null;
     }
 }

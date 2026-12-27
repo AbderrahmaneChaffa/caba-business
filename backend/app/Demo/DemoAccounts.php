@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
+use App\Services\TwoFactor;
 use App\Services\WorkspaceProvisioner;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -24,6 +25,11 @@ class DemoAccounts
 
     public const WORKSPACE = 'Caba Démo (données fictives)';
 
+    public const DOMAIN = 'demo.caba.test';
+
+    /** Administre la plateforme et n'appartient a aucun espace. [nom, adresse] */
+    public const SUPER_ADMIN = ['SuperAdmin Demo', 'superadmin@' . self::DOMAIN];
+
     /** role => [nom, adresse] */
     public const MEMBERS = [
         'owner' => ['Owner Demo', 'owner@demo.caba.test'],
@@ -36,12 +42,12 @@ class DemoAccounts
     /** @var array<string, string> adresse => mot de passe, repris du fichier local */
     private array $passwords = [];
 
-    public function __construct(private readonly WorkspaceProvisioner $provisioner)
+    public function __construct(private readonly WorkspaceProvisioner $provisioner, private readonly TwoFactor $twoFactor)
     {
     }
 
     /**
-     * @return array{Workspace, array<string, User>}
+     * @return array{Workspace, array<string, User>, User}
      */
     public function prepare(bool $resetPasswords): array
     {
@@ -53,12 +59,26 @@ class DemoAccounts
                 $users[$role] = $this->account($name, $email, $resetPasswords);
             }
 
-            return [$this->workspace($users), $users];
+            return [$this->workspace($users), $users, $this->superAdmin($resetPasswords)];
         });
 
         $this->writePasswords();
 
         return $prepared;
+    }
+
+    /** Sa double authentification s'active a sa premiere connexion, comme pour un vrai SuperAdmin. */
+    private function superAdmin(bool $reset): User
+    {
+        $user = $this->account(...[...self::SUPER_ADMIN, $reset]);
+        if (!$user->is_super_admin) {
+            $user->forceFill(['is_super_admin' => true])->save();
+        }
+        if ($reset) {
+            $this->twoFactor->disable($user);
+        }
+
+        return $user;
     }
 
     private function account(string $name, string $email, bool $reset): User
@@ -142,7 +162,7 @@ class DemoAccounts
     {
         $lines = ['Comptes de demonstration de Caba Business. Usage local seulement, ne pas partager.', ''];
 
-        foreach (self::MEMBERS as [$name, $email]) {
+        foreach ([self::SUPER_ADMIN, ...array_values(self::MEMBERS)] as [$name, $email]) {
             $lines[] = sprintf('%-16s | %-28s | %s', $name, $email, $this->passwords[$email]);
         }
 

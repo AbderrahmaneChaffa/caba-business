@@ -217,7 +217,7 @@ test('toute route d\'un espace exige connexion, appartenance et permission decla
         'workspaces.show', 'workspaces.destroy', 'workspaces.switch',
     ];
 
-    $routes = collect(Route::getRoutes())->filter(fn ($route) => str_contains($route->uri(), 'workspaces/{workspace}'));
+    $routes = collect(Route::getRoutes())->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/workspaces/{workspace}'));
     expect($routes->count())->toBeGreaterThan(40);
 
     foreach ($routes as $route) {
@@ -228,6 +228,13 @@ test('toute route d\'un espace exige connexion, appartenance et permission decla
             expect(collect($middleware)->contains(fn ($m) => str_starts_with($m, 'permission:')))->toBeTrue($route->getName());
         }
     }
+
+    // Hors d'un espace, un identifiant d'espace n'est accepte que par l'administration de la plateforme
+    $elsewhere = collect(Route::getRoutes())->filter(fn ($route) => preg_match('~^api/v1/(?!workspaces/).*\{workspace\}~', $route->uri()));
+    foreach ($elsewhere as $route) {
+        expect($route->uri())->toStartWith('api/v1/admin/')
+            ->and($route->gatherMiddleware())->toContain('auth:sanctum', 'active', 'verified', 'superadmin');
+    }
 });
 
 test('tout modele portant workspace_id est cloisonne, ou explicitement en attente de son module', function () {
@@ -235,6 +242,9 @@ test('tout modele portant workspace_id est cloisonne, ou explicitement en attent
     $pending = ['Customer', 'ExchangeRateNotebook', 'InventoryBatch', 'Sale', 'UsageTracking', 'Warehouse'];
     // Lus avant que l'espace soit etabli, ou toujours a travers l'espace lui-meme
     $throughWorkspace = ['Role', 'Subscription', 'User', 'WorkspaceInvitation', 'WorkspaceMember', 'WorkspaceSetting'];
+
+    // Ecrits par l'administration ; le commercant n'atteint que les demandes de son espace, filtrees par le controleur
+    $platform = ['PlatformLog', 'SupportAccess'];
 
     $unscoped = collect(glob(app_path('Models/*.php')))
         ->map(fn (string $file) => basename($file, '.php'))
@@ -245,5 +255,5 @@ test('tout modele portant workspace_id est cloisonne, ou explicitement en attent
                 && !$model->hasGlobalScope('workspace');
         });
 
-    expect($unscoped->values()->all())->toEqualCanonicalizing([...$pending, ...$throughWorkspace]);
+    expect($unscoped->values()->all())->toEqualCanonicalizing([...$pending, ...$throughWorkspace, ...$platform]);
 });

@@ -15,6 +15,8 @@ class ApiException extends Exception implements ShouldntReport
         public readonly int $status,
         public readonly string $errorCode,
         string $message,
+        /** @var array<string, mixed> */
+        public readonly array $details = [],
     ) {
         parent::__construct($message);
     }
@@ -25,6 +27,7 @@ class ApiException extends Exception implements ShouldntReport
             'error' => [
                 'code' => $this->errorCode,
                 'message' => $this->getMessage(),
+                ...$this->details,
             ],
         ], $this->status);
     }

@@ -2,17 +2,17 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsureSuperAdmin;
+use App\Models\PlatformLog;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Models\WorkspaceMember;
-use App\Models\Role;
-use Illuminate\Http\Request;
+use App\Services\TwoFactor;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class UserController extends Controller
@@ -87,6 +87,7 @@ class UserController extends Controller
 
         // Revoke all tokens except current
         $user->tokens()->where('id', '!=', $request->user()->currentAccessToken()->id)->delete();
+        PlatformLog::record(PlatformLog::SECURITY, 'password_changed', $user);
 
         return response()->json([
             'message' => 'Password updated successfully. You have been logged out from other devices.',
@@ -94,132 +95,71 @@ class UserController extends Controller
     }
 
     /**
-     * Enable two-factor authentication.
+     * Prepare la double authentification : secret a lire avec le telephone et codes de secours, montres
+     * cette seule fois. Elle n'est exigee qu'apres confirmTwoFactor.
      */
-    public function enableTwoFactor(Request $request): JsonResponse
+    public function enableTwoFactor(Request $request, TwoFactor $twoFactor): JsonResponse
     {
         $user = $request->user();
-
-        if ($user->two_factor_secret) {
-            return response()->json([
-                'error' => [
-                    'code' => 'ALREADY_ENABLED',
-                    'message' => 'Two-factor authentication is already enabled.',
-                ]
-            ], 400);
+        if ($user->hasTwoFactor()) {
+            throw new ApiException(400, 'ALREADY_ENABLED', 'Two-factor authentication is already enabled.');
         }
-
-        $secret = \PragmaRX\Google2FA\Google2FA::generateSecretKey();
-        $recoveryCodes = collect(range(1, 10))->map(fn() => Str::random(8))->toArray();
-
-        $user->update([
-            'two_factor_secret' => encrypt($secret),
-            'two_factor_recovery_codes' => $recoveryCodes,
-        ]);
-
-        $qrCodeUrl = \PragmaRX\Google2FA\Google2FA::getQRCodeUrl(
-            config('app.name'),
-            $user->email,
-            $secret
-        );
+        // Une session laissee ouverte ne doit pas suffire pour fermer le compte a son proprietaire
+        $request->validate(['password' => ['required', 'string']]);
+        if (!Hash::check($request->password, $user->password)) {
+            throw new ApiException(400, 'INVALID_PASSWORD', 'Current password is incorrect.');
+        }
+        ['secret' => $secret, 'uri' => $uri, 'recovery_codes' => $codes] = $twoFactor->prepare($user);
 
         return response()->json([
-            'message' => 'Two-factor authentication enabled. Save your recovery codes.',
+            'message' => 'Two-factor authentication prepared. Save your recovery codes, then confirm with a code.',
             'secret' => $secret,
-            'qr_code' => $qrCodeUrl,
-            'recovery_codes' => $recoveryCodes,
+            'qr_code' => $uri,
+            'recovery_codes' => $codes,
         ]);
+    }
+
+    public function confirmTwoFactor(Request $request, TwoFactor $twoFactor): JsonResponse
+    {
+        $user = $request->user();
+        $code = $request->validate(['code' => ['required', 'string', 'max:10']])['code'];
+        if ($user->hasTwoFactor()) {
+            throw new ApiException(400, 'ALREADY_ENABLED', 'Two-factor authentication is already enabled.');
+        }
+        if (!$twoFactor->confirm($user, $code)) {
+            throw new ApiException(400, 'INVALID_CODE', 'Invalid two-factor authentication code.');
+        }
+
+        // Cette session vient de prouver le second facteur ; les autres devront le faire
+        $token = $user->currentAccessToken();
+        $user->tokens()->whereKeyNot($token->getKey())->delete();
+        $token->forceFill(['abilities' => ['*', EnsureSuperAdmin::ABILITY]])->save();
+        PlatformLog::record(PlatformLog::SECURITY, 'two_factor_enabled', $user);
+
+        return response()->json(['user' => $this->formatUser($user, $user->currentWorkspace)]);
     }
 
     /**
      * Disable two-factor authentication.
      */
-    public function disableTwoFactor(Request $request): JsonResponse
+    public function disableTwoFactor(Request $request, TwoFactor $twoFactor): JsonResponse
     {
         $user = $request->user();
-
-        if (!$user->two_factor_secret) {
-            return response()->json([
-                'error' => [
-                    'code' => 'NOT_ENABLED',
-                    'message' => 'Two-factor authentication is not enabled.',
-                ]
-            ], 400);
+        if (!$user->hasTwoFactor()) {
+            throw new ApiException(400, 'NOT_ENABLED', 'Two-factor authentication is not enabled.');
+        }
+        $code = $request->validate(['code' => ['required', 'string', 'max:20']])['code'];
+        if (!$twoFactor->verify($user, $code)) {
+            throw new ApiException(400, 'INVALID_CODE', 'Invalid two-factor authentication code.');
         }
 
-        $validator = Validator::make($request->all(), [
-            'code' => ['required', 'string', 'size:6'],
-        ]);
-
-        if ($validator->fails()) {
-            return $this->validationError($validator->errors()->toArray());
-        }
-
-        $google2fa = new \PragmaRX\Google2FA\Google2FA();
-        $secret = decrypt($user->two_factor_secret);
-
-        if (!$google2fa->verifyKey($secret, $request->code)) {
-            return response()->json([
-                'error' => [
-                    'code' => 'INVALID_CODE',
-                    'message' => 'Invalid two-factor authentication code.',
-                ]
-            ], 400);
-        }
-
-        $user->update([
-            'two_factor_secret' => null,
-            'two_factor_recovery_codes' => null,
-        ]);
+        $twoFactor->disable($user);
+        $user->currentAccessToken()->forceFill(['abilities' => ['*']])->save();
+        PlatformLog::record(PlatformLog::SECURITY, 'two_factor_disabled', $user);
 
         return response()->json([
             'message' => 'Two-factor authentication disabled.',
-        ]);
-    }
-
-    /**
-     * Get user settings.
-     */
-    public function settings(Request $request): JsonResponse
-    {
-        $user = $request->user();
-
-        return response()->json([
-            'settings' => $user->settings ?? [],
-        ]);
-    }
-
-    /**
-     * Update user settings.
-     */
-    public function updateSettings(Request $request): JsonResponse
-    {
-        $user = $request->user();
-
-        $settings = array_merge($user->settings ?? [], $request->all());
-
-        $user->update(['settings' => $settings]);
-
-        return response()->json([
-            'message' => 'Settings updated successfully.',
-            'settings' => $settings,
-        ]);
-    }
-
-    /**
-     * Update user preferences.
-     */
-    public function updatePreferences(Request $request): JsonResponse
-    {
-        $user = $request->user();
-
-        $preferences = array_merge($user->preferences ?? [], $request->all());
-
-        $user->update(['preferences' => $preferences]);
-
-        return response()->json([
-            'message' => 'Preferences updated successfully.',
-            'preferences' => $preferences,
+            'user' => $this->formatUser($user, $user->currentWorkspace),
         ]);
     }
 
@@ -237,7 +177,8 @@ class UserController extends Controller
             'locale' => $user->locale,
             'timezone' => $user->timezone,
             'email_verified_at' => $user->email_verified_at,
-            'two_factor_enabled' => !is_null($user->two_factor_secret),
+            'two_factor_enabled' => $user->hasTwoFactor(),
+            'is_super_admin' => (bool) $user->is_super_admin,
             'is_active' => $user->is_active,
             'last_login_at' => $user->last_login_at,
             'current_workspace' => $workspace ? [

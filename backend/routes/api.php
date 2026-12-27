@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -39,6 +40,7 @@ Route::prefix('auth')->group(function () {
 Route::get('/invitations/{token}', [\App\Http\Controllers\Api\InvitationAcceptanceController::class, 'show'])->name('invitations.show');
 
 // Offres publiques (page d'accueil)
+Route::get('/platform', [\App\Http\Controllers\Api\PlatformController::class, 'show'])->name('platform.show');
 Route::get('/plans', [\App\Http\Controllers\Api\PlanController::class, 'index'])->name('plans.index');
 
 // ========================================================================
@@ -61,10 +63,55 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
     Route::put('/user', [\App\Http\Controllers\Api\UserController::class, 'update'])->name('user.update');
     Route::put('/user/password', [\App\Http\Controllers\Api\UserController::class, 'updatePassword'])->name('user.password');
     Route::post('/user/two-factor', [\App\Http\Controllers\Api\UserController::class, 'enableTwoFactor'])->name('user.two-factor.enable');
+    Route::post('/user/two-factor/confirm', [\App\Http\Controllers\Api\UserController::class, 'confirmTwoFactor'])->name('user.two-factor.confirm');
     Route::delete('/user/two-factor', [\App\Http\Controllers\Api\UserController::class, 'disableTwoFactor'])->name('user.two-factor.disable');
+
+    Route::get('/announcements', [\App\Http\Controllers\Api\PlatformController::class, 'announcements'])->name('announcements.index');
 
     Route::get('/workspaces', [\App\Http\Controllers\Api\WorkspaceController::class, 'index'])->name('workspaces.index');
     Route::post('/workspaces', [\App\Http\Controllers\Api\WorkspaceController::class, 'store'])->name('workspaces.store');
+});
+
+// ========================================================================
+// ADMINISTRATION DE LA PLATEFORME (SuperAdmin, double authentification exigee)
+// ========================================================================
+Route::middleware(['auth:sanctum', 'active', 'verified', 'superadmin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/overview', Admin\OverviewController::class)->name('overview');
+    Route::get('/logs', Admin\LogController::class)->name('logs');
+
+    Route::controller(Admin\UserController::class)->prefix('users')->name('users.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{user}', 'show')->name('show');
+        Route::put('/{user}/status', 'updateStatus')->name('status');
+        Route::post('/{user}/verification', 'sendVerification')->name('verification');
+        Route::post('/{user}/password-link', 'sendPasswordLink')->name('password-link');
+        Route::delete('/{user}/sessions', 'closeSessions')->name('sessions');
+        Route::delete('/{user}/two-factor', 'resetTwoFactor')->name('two-factor');
+    });
+
+    Route::controller(Admin\WorkspaceController::class)->prefix('workspaces')->name('workspaces.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{workspace}', 'show')->name('show');
+        Route::put('/{workspace}/status', 'updateStatus')->name('status');
+    });
+    Route::controller(Admin\SupportController::class)->prefix('workspaces/{workspace}/support')->name('support.')->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::post('/', 'store')->name('store');
+        Route::delete('/', 'destroy')->name('destroy');
+    });
+
+    Route::get('/subscriptions', [Admin\SubscriptionController::class, 'index'])->name('subscriptions.index');
+    Route::put('/subscriptions/{subscription}', [Admin\SubscriptionController::class, 'update'])->name('subscriptions.update');
+    Route::get('/plans', [Admin\PlanController::class, 'index'])->name('plans.index');
+    Route::put('/plans/{plan}', [Admin\PlanController::class, 'update'])->name('plans.update');
+    Route::apiResource('announcements', Admin\AnnouncementController::class)->except('show');
+
+    Route::controller(Admin\SystemController::class)->group(function () {
+        Route::get('/system', 'show')->name('system');
+        Route::post('/system/failed-jobs/{job}/retry', 'retry')->name('system.retry');
+        Route::get('/settings', 'settings')->name('settings.show');
+        Route::put('/settings', 'updateSettings')->name('settings.update');
+    });
 });
 
 // ========================================================================
@@ -78,6 +125,13 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     Route::post('/workspaces/{workspace}/switch', [\App\Http\Controllers\Api\WorkspaceController::class, 'switch'])->name('workspaces.switch');
 
     Route::get('/workspaces/{workspace}/dashboard', [\App\Http\Controllers\Api\DashboardController::class, 'show'])->middleware('permission:view_dashboard')->name('workspaces.dashboard');
+
+    // Lecture des donnees par le support : accordee ou refusee ici
+    Route::controller(\App\Http\Controllers\Api\SupportAccessController::class)->prefix('/workspaces/{workspace}/support-accesses')->name('workspaces.support-accesses.')
+        ->middleware('permission:manage_workspace')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::put('/{access}', 'update')->name('update');
+        });
 
     // Equipe : membres, invitations, roles, journal (phase 5 bis)
     Route::prefix('/workspaces/{workspace}')->name('workspaces.')->group(function () {

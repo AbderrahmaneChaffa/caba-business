@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Demo\DemoAccounts;
 use App\Demo\DemoClient;
+use App\Demo\DemoPlatform;
 use App\Demo\DemoScenario;
 use Illuminate\Console\Command;
 
@@ -13,7 +14,7 @@ class DemoSetup extends Command
 
     protected $description = 'Cree ou complete les comptes et les donnees de demonstration (local et test seulement)';
 
-    public function handle(DemoAccounts $accounts): int
+    public function handle(DemoAccounts $accounts, DemoPlatform $platform): int
     {
         // Liste fermee : un environnement inconnu est traite comme la production
         if (!$this->laravel->environment('local', 'testing')) {
@@ -23,12 +24,15 @@ class DemoSetup extends Command
         }
 
         DemoClient::forgetContext();
-        [$workspace, $users] = $accounts->prepare((bool) $this->option('reset-passwords'));
+        [$workspace, $users, $superAdmin] = $accounts->prepare((bool) $this->option('reset-passwords'));
         $created = (new DemoScenario($workspace, new DemoClient($workspace, $users)))->run();
+        $created += $platform->run($superAdmin, $workspace);
 
         $this->info("Espace « {$workspace->name} » : {$created} element(s) ajoute(s).");
-        $this->table(['Compte', 'Adresse'], array_values(DemoAccounts::MEMBERS));
+        $this->table(['Compte', 'Adresse'], [DemoAccounts::SUPER_ADMIN, ...array_values(DemoAccounts::MEMBERS)]);
         $this->line('Mots de passe : backend/storage/app/' . DemoAccounts::FILE);
+
+        $this->line('Code de double authentification de SuperAdmin Demo, sans telephone : php artisan demo:code');
 
         return self::SUCCESS;
     }

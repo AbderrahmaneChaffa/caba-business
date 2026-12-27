@@ -77,8 +77,14 @@ class PlanLimits
 
     private function read(Workspace $workspace, string $limit): ?int
     {
+        return $this->of($workspace)[$limit] ?? null;
+    }
+
+    /** @return array<string, int> */
+    public function of(Workspace $workspace): array
+    {
         $plan = $workspace->currentSubscription?->plan ?? Plan::where('slug', 'free')->first();
 
-        return $plan?->limits[$limit] ?? null;
+        return $plan->limits ?? [];
     }
 }

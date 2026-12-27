@@ -14,6 +14,28 @@ class AuditLog extends Model
 {
     use BelongsToWorkspace, Concerns\HasUuid;
 
+    /** Fiches suivies. Leurs lignes (articles, parts, conditionnements) sont enregistrees mais pas listees ici. */
+    public const TYPES = [
+        'trip' => 'trip',
+        'purchase' => 'purchase',
+        PurchasePayment::class => 'payment',
+        'expense' => 'expense',
+        'currency_exchange' => 'exchange',
+        ExchangeRate::class => 'rate',
+        'supplier' => 'supplier',
+        'product' => 'product',
+        Document::class => 'document',
+        ProductCategory::class => 'category',
+        ExpenseCategory::class => 'category',
+        Unit::class => 'unit',
+        Currency::class => 'currency',
+        PaymentMethod::class => 'paymentMethod',
+        WorkspaceMember::class => 'member',
+        WorkspaceInvitation::class => 'invitation',
+        Role::class => 'role',
+        'workspace' => 'workspace',
+    ];
+
     // L'ordre des evenements d'une meme seconde compte
     protected $dateFormat = 'Y-m-d H:i:s.u';
 

@@ -14,28 +14,6 @@ use Illuminate\Support\Arr;
 /** Journal de l'espace : qui a ajoute, modifie ou supprime quoi. Lecture seule, par personne. */
 class ActivityController extends Controller
 {
-    /** Fiches suivies. Leurs lignes (articles, parts, conditionnements) sont enregistrees mais pas listees ici. */
-    private const TYPES = [
-        'trip' => 'trip',
-        'purchase' => 'purchase',
-        Models\PurchasePayment::class => 'payment',
-        'expense' => 'expense',
-        'currency_exchange' => 'exchange',
-        Models\ExchangeRate::class => 'rate',
-        'supplier' => 'supplier',
-        'product' => 'product',
-        Models\Document::class => 'document',
-        Models\ProductCategory::class => 'category',
-        Models\ExpenseCategory::class => 'category',
-        Models\Unit::class => 'unit',
-        Models\Currency::class => 'currency',
-        Models\PaymentMethod::class => 'paymentMethod',
-        Models\WorkspaceMember::class => 'member',
-        Models\WorkspaceInvitation::class => 'invitation',
-        Models\Role::class => 'role',
-        'workspace' => 'workspace',
-    ];
-
     /** Premiere valeur connue : la fiche elle-meme, sinon ce que le journal en a garde. */
     private const LABELS = ['code', 'file_name', 'email', 'name', 'symbol'];
 
@@ -44,7 +22,7 @@ class ActivityController extends Controller
         $request->validate(['user_id' => ['sometimes', 'uuid']]);
 
         $page = AuditLog::query()
-            ->whereIn('auditable_type', array_keys(self::TYPES))
+            ->whereIn('auditable_type', array_keys(AuditLog::TYPES))
             ->when($request->user_id, fn ($query, $user) => $query->where('user_id', $user))
             ->with(['user', 'auditable' => fn (MorphTo $morph) => $morph->withTrashed()->morphWith([
                 Models\WorkspaceMember::class => ['user'],
@@ -57,7 +35,7 @@ class ActivityController extends Controller
         return response()->json([
             'data' => $page->map(fn (AuditLog $log) => [
                 'id' => $log->id,
-                'type' => self::TYPES[$log->auditable_type],
+                'type' => AuditLog::TYPES[$log->auditable_type],
                 'event' => $log->event,
                 'label' => $this->label($log),
                 'user' => $log->user?->only(['id', 'name']),

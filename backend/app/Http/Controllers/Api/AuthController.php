@@ -4,13 +4,17 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Exceptions\ApiException;
+use App\Http\Middleware\EnsureSuperAdmin;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Services\TeamService;
+use App\Services\TwoFactor;
 use App\Services\WorkspaceProvisioner;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -26,8 +30,11 @@ use Throwable;
 
 class AuthController extends Controller
 {
-    public function __construct(private readonly WorkspaceProvisioner $provisioner, private readonly TeamService $team)
-    {
+    public function __construct(
+        private readonly WorkspaceProvisioner $provisioner,
+        private readonly TeamService $team,
+        private readonly TwoFactor $twoFactor,
+    ) {
     }
 
     /**
@@ -49,6 +56,11 @@ class AuthController extends Controller
 
         if ($validator->fails()) {
             return $this->validationError($validator->errors()->toArray());
+        }
+
+        // Une invitation reste valable : la place est deja prevue
+        if (!$request->filled('invitation_token') && !SystemSetting::current()['registrations_open']) {
+            throw new ApiException(403, 'REGISTRATION_CLOSED', 'New registrations are temporarily closed.');
         }
 
         // Une personne invitee rejoint l'espace de l'invitation : aucun autre n'est cree a son nom
@@ -121,6 +133,7 @@ class AuthController extends Controller
             'password' => ['required'],
             'remember' => ['sometimes', 'boolean'],
             'workspace_id' => ['sometimes', 'uuid', 'exists:workspaces,id'],
+            'code' => ['sometimes', 'nullable', 'string', 'max:20'],
         ]);
 
         if ($validator->fails()) {
@@ -153,13 +166,17 @@ class AuthController extends Controller
             ], 403);
         }
 
-        // Check 2FA
-        if ($user->two_factor_secret) {
+        // Le mot de passe est juste : rien d'autre n'est dit du compte avant le code
+        if ($user->hasTwoFactor() && !$request->filled('code')) {
             return response()->json([
                 'message' => 'Two-factor authentication required.',
                 'requires_two_factor' => true,
-                'user' => $this->formatUser($user),
-            ], 200);
+            ]);
+        }
+        if ($user->hasTwoFactor() && !$this->twoFactor->verify($user, $request->code)) {
+            event(new Failed('sanctum', $user, ['email' => $user->email]));
+
+            throw new ApiException(401, 'INVALID_CODE', 'Invalid two-factor authentication code.');
         }
 
         // Get user's workspaces
@@ -205,6 +222,7 @@ class AuthController extends Controller
     public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();
+        event(new Logout('sanctum', $request->user()));
 
         return response()->json([
             'message' => 'Logged out successfully.',
@@ -362,11 +380,19 @@ class AuthController extends Controller
 
     /**
      * Sans « Se souvenir de moi », le jeton expire apres 12 heures. Avec, la duree est celle
-     * de SANCTUM_EXPIRATION.
+     * de SANCTUM_EXPIRATION. Une session d'administration ne dure jamais plus de 4 heures.
      */
     protected function issueToken(User $user, bool $remember): string
     {
-        return $user->createToken('auth-token', ['*'], $remember ? null : now()->addHours(12))->plainTextToken;
+        return $user->createToken(
+            'auth-token',
+            $user->hasTwoFactor() ? ['*', EnsureSuperAdmin::ABILITY] : ['*'],
+            match (true) {
+                $user->is_super_admin => now()->addHours(4),
+                $remember => null,
+                default => now()->addHours(12),
+            },
+        )->plainTextToken;
     }
 
     /**
@@ -383,7 +409,8 @@ class AuthController extends Controller
             'locale' => $user->locale,
             'timezone' => $user->timezone,
             'email_verified_at' => $user->email_verified_at,
-            'two_factor_enabled' => !is_null($user->two_factor_secret),
+            'two_factor_enabled' => $user->hasTwoFactor(),
+            'is_super_admin' => (bool) $user->is_super_admin,
             'is_active' => $user->is_active,
             'last_login_at' => $user->last_login_at,
             'current_workspace' => $workspace ? [

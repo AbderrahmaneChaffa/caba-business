@@ -24,4 +24,13 @@ return [
         'expires' => 'Cette invitation est valable jusqu\'au :date.',
         'ignore' => 'Si vous ne connaissez pas cette personne, ignorez cet e-mail.',
     ],
+    'support' => [
+        'subject' => 'Le support demande à consulter « :workspace »',
+        'greeting' => 'Bonjour,',
+        'intro' => 'Notre support souhaite consulter votre espace « :workspace » pour vous aider.',
+        'reason' => 'Motif : :reason',
+        'limits' => 'Rien n\'est visible sans votre accord. Si vous acceptez, l\'accès est en lecture seule, dure :hours heures au plus, et vous pouvez l\'arrêter à tout moment.',
+        'action' => 'Répondre à la demande',
+        'ignore' => 'Sans réponse de votre part, l\'accès reste fermé.',
+    ],
 ];

@@ -9,4 +9,5 @@ return [
         'accountant' => 'Comptable',
         'staff' => 'Employé',
     ],
+    'plan_required' => 'Cette offre est nécessaire aux nouveaux comptes et ne peut pas être masquée.',
 ];

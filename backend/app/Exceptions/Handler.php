@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\Models\PlatformLog;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -10,6 +11,8 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -54,7 +57,7 @@ class Handler extends ExceptionHandler
     public function register(): void
     {
         $this->reportable(function (Throwable $e) {
-            // Custom reporting logic
+            $this->logFailure($e);
         });
 
         // Validation exceptions - return JSON for API
@@ -177,5 +180,25 @@ class Handler extends ExceptionHandler
                 ], 500);
             }
         });
+    }
+
+    /**
+     * Panne visible dans l'administration : ou et quoi, jamais le message, qui peut contenir des donnees
+     * d'un commercant. Une meme panne n'est notee qu'une fois par heure.
+     */
+    private function logFailure(Throwable $e): void
+    {
+        $where = Str::after($e->getFile(), base_path() . DIRECTORY_SEPARATOR) . ':' . $e->getLine();
+        try {
+            if (Cache::add('platform-failure:' . md5($e::class . $where), true, 3600)) {
+                PlatformLog::record(PlatformLog::SYSTEM, 'exception', details: [
+                    'class' => $e::class,
+                    'where' => $where,
+                    'route' => app()->runningInConsole() ? 'console' : request()->method() . ' ' . request()->route()?->uri(),
+                ]);
+            }
+        } catch (Throwable) {
+            // La base ou Redis est en panne : la trace complete reste dans storage/logs
+        }
     }
 }

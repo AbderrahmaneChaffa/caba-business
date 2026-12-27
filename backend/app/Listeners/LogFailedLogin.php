@@ -2,25 +2,14 @@
 
 namespace App\Listeners;
 
+use App\Models\PlatformLog;
 use Illuminate\Auth\Events\Failed;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Queue\InteractsWithQueue;
 
 class LogFailedLogin
 {
-    /**
-     * Create the event listener.
-     */
-    public function __construct()
-    {
-        //
-    }
-
-    /**
-     * Handle the event.
-     */
     public function handle(Failed $event): void
     {
-        // Log failed login - can be implemented with actual logging
+        // L'adresse essayee est utile pour reconnaitre une attaque ; le mot de passe n'est jamais note
+        PlatformLog::record(PlatformLog::SECURITY, 'login_failed', $event->user, ['email' => mb_substr((string) ($event->credentials['email'] ?? ''), 0, 191)]);
     }
 }

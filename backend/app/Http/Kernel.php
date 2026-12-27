@@ -75,6 +75,7 @@ class Kernel extends HttpKernel
         'verified' => \App\Http\Middleware\EnsureEmailIsVerified::class,
 
         // Custom middleware
+        'superadmin' => \App\Http\Middleware\EnsureSuperAdmin::class,
         'active' => \App\Http\Middleware\EnsureUserIsActive::class,
         'tenant' => \App\Http\Middleware\ResolveTenant::class,
         'workspace' => \App\Http\Middleware\ValidateWorkspaceAccess::class,
@@ -98,6 +99,8 @@ class Kernel extends HttpKernel
         \Illuminate\Auth\Middleware\Authenticate::class,
         \App\Http\Middleware\EnsureUserIsActive::class,
         \App\Http\Middleware\EnsureEmailIsVerified::class,
+        // Avant la recherche des identifiants : un refus ne dit pas si la fiche existe
+        \App\Http\Middleware\EnsureSuperAdmin::class,
         \Illuminate\Routing\Middleware\SubstituteBindings::class,
         \App\Http\Middleware\ResolveTenant::class,
         \App\Http\Middleware\ValidateWorkspaceAccess::class,
