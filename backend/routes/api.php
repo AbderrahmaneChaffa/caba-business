@@ -228,6 +228,13 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
             });
         });
 
+        // Cout de revient (phase 5) : calcule a chaque ecriture, consulte ici
+        Route::controller(\App\Http\Controllers\Api\LandedCostController::class)->middleware('permission:manage_landed_costs')->group(function () {
+            Route::get('/purchases/{purchase}/landed-cost', 'purchase')->name('purchases.landed-cost');
+            Route::get('/purchases/{purchase}/items/{item}/landed-costs', 'history')->name('purchases.items.landed-costs');
+            Route::get('/trips/{trip}/landed-cost', 'trip')->name('trips.landed-cost');
+        });
+
         // Depenses (phase 4) : seule une depense approuvee compte et se repartit
         Route::controller(\App\Http\Controllers\Api\ExpenseController::class)->prefix('expenses')->name('expenses.')->group(function () {
             Route::get('/', 'index')->middleware('permission:view_expenses')->name('index');
@@ -244,7 +251,7 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     });
 
     // ========================================================================
-    // MODULES A VENIR (phases 5 a 12)
+    // MODULES A VENIR (phases 6 a 12)
     // ========================================================================
 
     // Inventory

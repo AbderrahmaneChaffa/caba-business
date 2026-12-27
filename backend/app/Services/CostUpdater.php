@@ -15,7 +15,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Repartit les depenses entre les lignes d'achat (FINANCIAL_BUSINESS_RULES, section 3).
+ * Repartit les depenses entre les lignes d'achat (FINANCIAL_BUSINESS_RULES, section 3), puis fait
+ * recalculer leur cout de revient.
  *
  * Les parts suivent les achats : un article ajoute, modifie ou annule, et toutes les depenses concernees
  * sont repartagees dans la meme transaction. Une depense impossible a repartir garde la raison dans
@@ -23,6 +24,10 @@ use Illuminate\Support\Str;
  */
 class CostUpdater
 {
+    public function __construct(private readonly LandedCostRecorder $landedCosts)
+    {
+    }
+
     /**
      * A appeler dans la transaction qui modifie une depense ou un achat, une fois ceux-ci enregistres.
      *
@@ -42,6 +47,7 @@ class CostUpdater
             $scope = $expense->purchase_id ?? $expense->trip_id;
             $this->store($expense, $items[$scope] ??= $this->items($expense));
         }
+        $this->landedCosts->record(array_values(array_filter($trips)), array_values(array_filter($purchases)));
     }
 
     /**

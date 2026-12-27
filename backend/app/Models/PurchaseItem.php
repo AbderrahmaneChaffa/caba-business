@@ -7,6 +7,7 @@ use App\Concerns\RecordsAudit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Ligne d'achat. line_total est le prix net de la remise de ligne, dans la devise de l'achat ;
@@ -42,6 +43,8 @@ class PurchaseItem extends Model
         'line_total' => 'decimal:6',
         'charges_share' => 'decimal:6',
         'line_total_dzd' => 'decimal:6',
+        'landed_cost_per_unit' => 'decimal:6',
+        'landed_cost_per_unit_dzd' => 'decimal:6',
         'sort_order' => 'integer',
     ];
 
@@ -53,6 +56,12 @@ class PurchaseItem extends Model
     public function allocations(): HasMany
     {
         return $this->hasMany(ExpenseAllocation::class);
+    }
+
+    /** Version en vigueur ; absente pour un brouillon ou un achat annule. */
+    public function landedCost(): HasOne
+    {
+        return $this->hasOne(LandedCost::class)->where('is_current', true);
     }
 
     public function product(): BelongsTo

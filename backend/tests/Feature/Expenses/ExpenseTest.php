@@ -16,26 +16,6 @@ beforeEach(function () {
         ->assertCreated()->json('data.id');
 });
 
-/** Depense de 100 000 DZD ; chaque test ne precise que ce qui l'interesse. */
-function expense(Company $company, array $data = [], string $as = 'owner')
-{
-    return $company->post('expenses', [
-        'expense_category_id' => $data['expense_category_id'] ?? category('travel-accommodation'),
-        'expense_date' => '2026-12-21', 'currency_id' => currency('DZD'), 'amount' => '100000', ...$data,
-    ], $as);
-}
-
-function category(string $slug): string
-{
-    return DB::table('expense_categories')->whereNull('workspace_id')->where('slug', $slug)->value('id');
-}
-
-/** Ligne d'un seul produit a la piece. */
-function line(Company $company, string $name, string $quantity, string $price, array $product = []): array
-{
-    return ['product_id' => boxedProduct($company, ['name' => $name, ...$product]), 'unit_id' => unit('pcs'), 'quantity' => $quantity, 'unit_price' => $price];
-}
-
 /** Montants repartis, par produit. */
 function parts(array $expense): array
 {
