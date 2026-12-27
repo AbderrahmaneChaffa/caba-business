@@ -123,7 +123,7 @@ export const ar: Messages = {
 
   'auth.name': 'الاسم الكامل',
   'auth.workspaceName': 'اسم المؤسسة',
-  'auth.workspaceNameHint': 'اختياري. يمكنك تغييره لاحقا.',
+  'auth.workspaceNameHint': 'اختياري. وإلا ستحمل المساحة اسمك.',
   'auth.email': 'البريد الإلكتروني',
   'auth.password': 'كلمة المرور',
   'auth.passwordHint': '8 أحرف على الأقل.',

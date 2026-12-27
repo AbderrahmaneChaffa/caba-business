@@ -44,7 +44,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col bg-navy-950 text-white">
       <div className="flex h-16 shrink-0 items-center px-5">
-        <Link to="/dashboard" onClick={onNavigate}>
+        <Link to="/dashboard" onClick={onNavigate} className="flex rounded-lg">
           <Logo inverted />
         </Link>
       </div>

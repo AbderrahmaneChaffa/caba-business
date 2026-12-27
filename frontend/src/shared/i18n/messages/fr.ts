@@ -128,7 +128,7 @@ export const fr = {
 
   'auth.name': 'Nom complet',
   'auth.workspaceName': 'Nom de l’entreprise',
-  'auth.workspaceNameHint': 'Facultatif. Vous pourrez le changer plus tard.',
+  'auth.workspaceNameHint': 'Facultatif. À défaut, l’espace portera votre nom.',
   'auth.email': 'Adresse e-mail',
   'auth.password': 'Mot de passe',
   'auth.passwordHint': 'Au moins 8 caractères.',
@@ -206,7 +206,7 @@ export const fr = {
     'Session fermée sur cet appareil, mais le serveur n’a pas répondu. Changez votre mot de passe si l’appareil est partagé.',
 
   'dashboard.greeting': 'Bonjour {name}',
-  'dashboard.subtitle': 'Vue d’ensemble de {workspace}',
+  'dashboard.subtitle': 'Vue d’ensemble de l’espace {workspace}',
   'dashboard.trial':
     'Essai de l’offre {plan} : {days, plural, =0 {dernier jour} one {# jour restant} other {# jours restants}}.',
   'dashboard.revenue': 'Chiffre d’affaires',

@@ -508,7 +508,15 @@ export interface InventoryMovement {
   id: string;
   workspace_id: string;
   batch_id: string;
-  movement_type: 'purchase_receipt' | 'sale_issue' | 'return_receipt' | 'return_issue' | 'adjustment_in' | 'adjustment_out' | 'transfer_out' | 'transfer_in';
+  movement_type:
+    | 'purchase_receipt'
+    | 'sale_issue'
+    | 'return_receipt'
+    | 'return_issue'
+    | 'adjustment_in'
+    | 'adjustment_out'
+    | 'transfer_out'
+    | 'transfer_in';
   quantity: number;
   unit_cost: number | null;
   reference_type: string | null;
@@ -682,7 +690,16 @@ export interface ReturnItem {
 export interface FinancialTransaction {
   id: string;
   workspace_id: string;
-  transaction_type: 'purchase' | 'purchase_payment' | 'expense' | 'sale' | 'sale_payment' | 'return' | 'refund' | 'exchange' | 'adjustment';
+  transaction_type:
+    | 'purchase'
+    | 'purchase_payment'
+    | 'expense'
+    | 'sale'
+    | 'sale_payment'
+    | 'return'
+    | 'refund'
+    | 'exchange'
+    | 'adjustment';
   reference_type: string;
   reference_id: string;
   amount: number;

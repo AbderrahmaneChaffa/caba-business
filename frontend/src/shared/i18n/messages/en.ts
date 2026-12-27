@@ -127,7 +127,7 @@ export const en: Messages = {
 
   'auth.name': 'Full name',
   'auth.workspaceName': 'Company name',
-  'auth.workspaceNameHint': 'Optional. You can change it later.',
+  'auth.workspaceNameHint': 'Optional. Otherwise the workspace will carry your name.',
   'auth.email': 'Email address',
   'auth.password': 'Password',
   'auth.passwordHint': 'At least 8 characters.',

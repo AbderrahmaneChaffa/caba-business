@@ -115,7 +115,7 @@ export function Home() {
         <div className={`${CONTAINER} py-16 sm:py-24`}>
           <h2 className={HEADING}>{t('features.title')}</h2>
           <p className={`mt-4 max-w-2xl ${MUTED}`}>{t('features.subtitle')}</p>
-          <ul className="mt-12 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
             {FEATURES.map(({ icon: Icon, title, text, status }) => (
               <li key={title}>
                 <Icon

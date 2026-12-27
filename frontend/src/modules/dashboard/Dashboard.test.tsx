@@ -102,7 +102,7 @@ describe('tableau de bord', () => {
     });
     const { user } = renderApp('/dashboard');
     await user.click(await screen.findByRole('button', { name: /Second espace/ }));
-    expect(await screen.findByText('Vue d’ensemble de Second espace')).toBeInTheDocument();
+    expect(await screen.findByText('Vue d’ensemble de l’espace Second espace')).toBeInTheDocument();
   });
 });
 

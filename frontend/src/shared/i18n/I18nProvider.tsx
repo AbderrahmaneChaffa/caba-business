@@ -55,7 +55,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEY, locale);
   }, [locale, isRTL]);
 
-  const intl = useMemo(() => createIntl({ locale, messages: MESSAGES[locale] }, cache), [locale]);
+  const intl = useMemo(
+    () => createIntl({ locale: FORMAT_LOCALES[locale], messages: MESSAGES[locale] }, cache),
+    [locale]
+  );
   const t = useCallback<I18nContextType['t']>(
     (id, values) => intl.formatMessage({ id }, values),
     [intl]
@@ -72,7 +75,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       formatMoney: (n, currency = 'DZD') =>
         `${new Intl.NumberFormat(formatLocale, { maximumFractionDigits: 0 }).format(n)} ${currency === 'DZD' ? t('common.dzd') : currency}`,
       formatDate: (date, options = { dateStyle: 'long' }) =>
-        new Intl.DateTimeFormat(formatLocale, options).format(new Date(date)),
+        new Intl.DateTimeFormat(formatLocale, { hourCycle: 'h23', ...options }).format(
+          new Date(date)
+        ),
     };
   }, [locale, isRTL, t]);
 

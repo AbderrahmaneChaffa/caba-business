@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { I18nProvider, LOCALES, useI18n, type Locale } from './I18nProvider';
+import { ar } from './messages/ar';
+import { en } from './messages/en';
+import { fr, type MessageId } from './messages/fr';
+
+function useLocale(locale: Locale) {
+  localStorage.setItem('locale', locale);
+  return renderHook(useI18n, { wrapper: I18nProvider }).result.current;
+}
+
+const placeholders = (text: string) =>
+  [...new Set([...text.matchAll(/\{(\w+)[,}]/g)].map(([, name]) => name))].sort();
+
+describe('traductions', () => {
+  it('emploie les mêmes variables dans les trois langues', () => {
+    for (const id of Object.keys(fr) as MessageId[]) {
+      expect(placeholders(en[id]), id).toEqual(placeholders(fr[id]));
+      expect(placeholders(ar[id]), id).toEqual(placeholders(fr[id]));
+    }
+  });
+
+  it.each(LOCALES.map(({ code }) => code))('interprète tous les textes : %s', (code) => {
+    const { t } = useLocale(code);
+    const values = {
+      seconds: 3,
+      count: 1000,
+      days: 3,
+      email: 'a@b.dz',
+      name: 'A',
+      workspace: 'B',
+      plan: 'C',
+      label: 'D',
+      year: '2026',
+    };
+    for (const id of Object.keys(fr) as MessageId[]) {
+      const text = t(id, values);
+      expect(text, id).not.toBe(id);
+      expect(text, id).not.toMatch(/[{}]/);
+    }
+  });
+
+  it('écrit les dates sur 24 heures', () => {
+    const { formatDate } = useLocale('fr');
+    const text = formatDate('2026-12-27T14:05:00', { dateStyle: 'medium', timeStyle: 'short' });
+    expect(text).toContain('14:05');
+    expect(text).not.toMatch(/PM/i);
+  });
+
+  it('écrit les nombres de la même façon dans un texte et dans un montant', () => {
+    const { t, formatMoney } = useLocale('ar');
+    const inText = t('pricing.products', { count: 5000 }).split(' ')[0];
+    expect(formatMoney(5000)).toContain(inText);
+  });
+});

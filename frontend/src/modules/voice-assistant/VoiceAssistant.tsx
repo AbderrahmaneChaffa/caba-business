@@ -6,14 +6,14 @@ export function VoiceAssistant() {
     <ComingSoon
       title="module.voice"
       description="Enregistrez vos notes vocales, dictez vos dépenses et achats, l'IA extrait les données structurées."
-      icon={<Mic2 className="w-8 h-8" />}
+      icon={<Mic2 className="h-8 w-8" />}
       features={[
         'Enregistrement vocal multilingue (FR, AR, EN)',
         'Transcription automatique (Whisper/IA)',
         'Extraction intelligente : montant, devise, catégorie, fournisseur',
         'Confirmation vocale avant validation',
         'Historique des interactions',
-        'Mode hors-ligne avec synchronisation'
+        'Mode hors-ligne avec synchronisation',
       ]}
     />
   );

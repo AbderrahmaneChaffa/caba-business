@@ -188,7 +188,7 @@ export default function App() {
           </I18nProvider>
         </ThemeProvider>
         {import.meta.env.DEV && (
-          <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
+          <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
         )}
       </QueryClientProvider>
     </ErrorBoundary>

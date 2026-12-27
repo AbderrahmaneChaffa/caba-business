@@ -9,7 +9,7 @@ export function AuthLayout() {
   return (
     <div className="grid min-h-screen bg-white dark:bg-neutral-950 lg:grid-cols-[5fr_7fr]">
       <aside className="hidden flex-col justify-between bg-navy-950 p-10 text-white lg:flex xl:p-14">
-        <Link to="/" className="self-start rounded-lg">
+        <Link to="/" className="flex self-start rounded-lg">
           <Logo inverted />
         </Link>
         <div className="max-w-md">
@@ -25,7 +25,7 @@ export function AuthLayout() {
 
       <div className="flex flex-col">
         <header className="flex h-16 items-center justify-between px-4 sm:px-8 lg:justify-end">
-          <Link to="/" className="rounded-lg lg:hidden">
+          <Link to="/" className="flex rounded-lg lg:hidden">
             <Logo />
           </Link>
           <LanguageSwitcher />

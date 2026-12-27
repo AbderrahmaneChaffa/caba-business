@@ -6,14 +6,14 @@ export function Products() {
     <ComingSoon
       title="module.products"
       description="Cataloguez vos produits, gérez les variantes, codes-barres, unités de mesure et suivez les stocks en temps réel."
-      icon={<Package className="w-8 h-8" />}
+      icon={<Package className="h-8 w-8" />}
       features={[
         'Catalogue produits avec catégories hiérarchiques',
         'Gestion des variantes (tailles, couleurs, etc.)',
         'Codes-barres et SKU uniques',
         'Unités de mesure et conversions',
-        'Prix d\'achat et de vente multi-devises',
-        'Seuils d\'alerte de stock bas'
+        "Prix d'achat et de vente multi-devises",
+        "Seuils d'alerte de stock bas",
       ]}
     />
   );

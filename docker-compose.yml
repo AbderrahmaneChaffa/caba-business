@@ -160,6 +160,10 @@ services:
     environment:
       # Les appels a /api passent par le proxy de Vite (vite.config.ts)
       NODE_ENV: development
+      # Docker Desktop (Windows, macOS) ne transmet pas les evenements de modification des fichiers
+      # montes : sans interrogation periodique, Vite servirait l'ancien code jusqu'a son redemarrage.
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "1000"
     volumes:
       - ./frontend:/app
       # Rempli depuis l'image a sa creation. Apres un changement de package-lock.json :

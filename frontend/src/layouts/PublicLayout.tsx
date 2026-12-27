@@ -68,10 +68,10 @@ export function PublicLayout() {
       <PWAUpdateBanner />
       <header className="sticky top-0 z-40 border-b border-white/10 bg-navy-950 text-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6">
-          <Link to="/#accueil" onClick={close} className="me-auto rounded-lg lg:me-6">
+          <Link to="/#accueil" onClick={close} className="me-auto flex rounded-lg lg:me-6">
             <Logo inverted />
           </Link>
-          <nav aria-label={t('nav.main')} className="me-auto hidden lg:block">
+          <nav aria-label={t('nav.main')} className="me-auto hidden items-center lg:flex">
             {SECTIONS.map(({ id, href }) => (
               <Link key={id} to={href} className={linkClass}>
                 {t(id)}
