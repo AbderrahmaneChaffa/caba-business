@@ -83,7 +83,7 @@ function ProfileForm({ user }: { user: User }) {
         <label htmlFor="profile-locale" className="label">
           {t('profile.locale')}
         </label>
-        <select id="profile-locale" className="input min-h-11" {...register('locale')}>
+        <select id="profile-locale" className="input h-11 py-0" {...register('locale')}>
           {LOCALES.map(({ code, name }) => (
             <option key={code} value={code}>
               {name}

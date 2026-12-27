@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   Boxes,
   CreditCard,
+  Database,
   FileText,
   LineChart,
   MapPin,
@@ -24,14 +25,34 @@ export interface ModuleLink {
   icon: LucideIcon;
 }
 
+export interface OpenModule extends ModuleLink {
+  /** Une de ces permissions suffit. Absent : ouvert à tout membre. */
+  permissions?: string[];
+}
+
+/** Modules utilisables, affichés selon les permissions du membre. */
+export const OPEN_MODULES: OpenModule[] = [
+  {
+    label: 'module.suppliers',
+    href: '/suppliers',
+    icon: Truck,
+    permissions: ['view_suppliers'],
+  },
+  { label: 'module.products', href: '/products', icon: Package, permissions: ['view_products'] },
+  {
+    label: 'module.exchangeRates',
+    href: '/exchange-rates',
+    icon: LineChart,
+    permissions: ['manage_exchange_rates', 'view_purchases', 'view_expenses'],
+  },
+  { label: 'module.reference', href: '/reference', icon: Database },
+];
+
 /** Modules prévus mais non développés. En retirer un d'ici quand il devient utilisable. */
 export const UPCOMING_MODULES: ModuleLink[] = [
   { label: 'module.trips', href: '/trips', icon: MapPin },
-  { label: 'module.suppliers', href: '/suppliers', icon: Truck },
-  { label: 'module.products', href: '/products', icon: Package },
   { label: 'module.purchases', href: '/purchases', icon: ShoppingBag },
   { label: 'module.expenses', href: '/expenses', icon: Receipt },
-  { label: 'module.exchangeRates', href: '/exchange-rates', icon: LineChart },
   { label: 'module.currencyExchange', href: '/currency-exchange', icon: ArrowLeftRight },
   { label: 'module.inventory', href: '/inventory', icon: Boxes },
   { label: 'module.sales', href: '/sales', icon: ShoppingCart },

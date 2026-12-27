@@ -59,6 +59,8 @@
   }
 
   .dark {
+    /* Calendriers, listes et barres de défilement natifs en sombre */
+    color-scheme: dark;
     --color-navy-50: #0c1e33;
     --color-navy-100: #102a43;
     --color-navy-200: #243b53;
@@ -111,15 +113,15 @@
   }
 
   /* RTL Support */
-  [dir="rtl"] {
+  [dir='rtl'] {
     direction: rtl;
   }
 
-  [dir="rtl"] body {
+  [dir='rtl'] body {
     font-family: 'Noto Sans Arabic', Inter, system-ui, sans-serif;
   }
 
-  [dir="rtl"] .rtl\:space-x-reverse > :not([hidden]) ~ :not([hidden]) {
+  [dir='rtl'] .rtl\:space-x-reverse > :not([hidden]) ~ :not([hidden]) {
     --tw-space-x-reverse: 1;
   }
 
@@ -135,7 +137,7 @@
 
   /* Scrollbar */
   ::-webkit-scrollbar {
-    @apply w-2 h-2;
+    @apply h-2 w-2;
   }
 
   ::-webkit-scrollbar-track {
@@ -143,7 +145,7 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    @apply bg-neutral-300 dark:bg-neutral-600 rounded-full;
+    @apply rounded-full bg-neutral-300 dark:bg-neutral-600;
   }
 
   ::-webkit-scrollbar-thumb:hover {
@@ -158,7 +160,7 @@
 @layer components {
   /* Buttons */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
   }
 
   .btn-primary {
@@ -199,7 +201,7 @@
 
   /* Inputs */
   .input {
-    @apply w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-50 dark:placeholder:text-neutral-500;
+    @apply w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm text-neutral-900 transition-colors placeholder:text-neutral-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-50 dark:placeholder:text-neutral-500;
   }
 
   .input-error {
@@ -207,7 +209,7 @@
   }
 
   .label {
-    @apply block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1.5;
+    @apply mb-1.5 block text-sm font-medium text-neutral-700 dark:text-neutral-300;
   }
 
   .input-group {
@@ -216,7 +218,7 @@
 
   /* Cards */
   .card {
-    @apply bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-700 shadow-card;
+    @apply rounded-xl border border-neutral-200 bg-white shadow-card dark:border-neutral-700 dark:bg-neutral-900;
   }
 
   .card-hover {
@@ -224,7 +226,7 @@
   }
 
   .card-header {
-    @apply px-6 py-4 border-b border-neutral-200 dark:border-neutral-700;
+    @apply border-b border-neutral-200 px-6 py-4 dark:border-neutral-700;
   }
 
   .card-title {
@@ -232,7 +234,7 @@
   }
 
   .card-description {
-    @apply text-sm text-neutral-500 dark:text-neutral-400 mt-0.5;
+    @apply mt-0.5 text-sm text-neutral-500 dark:text-neutral-400;
   }
 
   .card-content {
@@ -240,7 +242,7 @@
   }
 
   .card-footer {
-    @apply px-6 py-4 border-t border-neutral-200 dark:border-neutral-700 flex items-center justify-end gap-3;
+    @apply flex items-center justify-end gap-3 border-t border-neutral-200 px-6 py-4 dark:border-neutral-700;
   }
 
   /* Badges */
@@ -286,14 +288,15 @@
   }
 
   .table-row {
-    @apply border-b border-neutral-200 dark:border-neutral-700 transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800/50;
+    @apply border-b border-neutral-200 transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800/50;
   }
 
   .table-head {
-    @apply h-12 px-4 text-left align-middle font-medium text-neutral-500 dark:text-neutral-400;
+    @apply h-12 px-4 text-start align-middle font-medium text-neutral-500 dark:text-neutral-400;
   }
 
-  .table-cell {
+  /* Pas « table-cell » : ce nom est déjà l'utilitaire Tailwind utilisé par « md:table-cell » */
+  .table-data {
     @apply p-4 align-middle text-neutral-900 dark:text-neutral-50;
   }
 
@@ -312,21 +315,21 @@
 
   /* Dropdown Menu */
   .dropdown-menu {
-    @apply absolute right-0 z-50 mt-2 w-56 origin-top-right rounded-md bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 shadow-lg focus:outline-none;
+    @apply absolute right-0 z-50 mt-2 w-56 origin-top-right rounded-md border border-neutral-200 bg-white shadow-lg focus:outline-none dark:border-neutral-700 dark:bg-neutral-900;
   }
 
   .dropdown-item {
-    @apply flex w-full items-center px-4 py-2 text-sm text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800;
+    @apply flex w-full items-center px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800;
   }
 
   /* Tooltip */
   .tooltip {
-    @apply absolute z-50 px-3 py-2 text-sm text-white bg-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 rounded-lg shadow-lg;
+    @apply absolute z-50 rounded-lg bg-neutral-900 px-3 py-2 text-sm text-white shadow-lg dark:bg-neutral-100 dark:text-neutral-900;
   }
 
   /* Loading States */
   .skeleton {
-    @apply animate-pulse bg-neutral-200 dark:bg-neutral-700 rounded;
+    @apply animate-pulse rounded bg-neutral-200 dark:bg-neutral-700;
   }
 
   .skeleton-text {
@@ -384,27 +387,27 @@
   }
 
   /* RTL utilities */
-  [dir="rtl"] .rtl\:float-right {
+  [dir='rtl'] .rtl\:float-right {
     float: right;
   }
 
-  [dir="rtl"] .rtl\:float-left {
+  [dir='rtl'] .rtl\:float-left {
     float: left;
   }
 
-  [dir="rtl"] .rtl\:mr-auto {
+  [dir='rtl'] .rtl\:mr-auto {
     margin-right: auto;
   }
 
-  [dir="rtl"] .rtl\:ml-auto {
+  [dir='rtl'] .rtl\:ml-auto {
     margin-left: auto;
   }
 
-  [dir="rtl"] .rtl\:text-right {
+  [dir='rtl'] .rtl\:text-right {
     text-align: right;
   }
 
-  [dir="rtl"] .rtl\:text-left {
+  [dir='rtl'] .rtl\:text-left {
     text-align: left;
   }
 }

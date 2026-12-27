@@ -1,0 +1,45 @@
+import type { ReactNode } from 'react';
+import { useErrorMessage } from '../hooks/useErrorMessage';
+import { useI18n } from '../i18n/I18nProvider';
+import { Alert } from './Alert';
+import { Button } from './Button';
+
+interface QueryViewProps<T> {
+  query: { data: T | undefined; error: unknown; isFetching: boolean; refetch: () => unknown };
+  children: (data: T) => ReactNode;
+}
+
+/** Chargement, échec avec nouvelle tentative, puis contenu. */
+export function QueryView<T>({ query, children }: QueryViewProps<T>) {
+  const { t } = useI18n();
+  const errorMessage = useErrorMessage();
+
+  if (query.data !== undefined) return <>{children(query.data)}</>;
+  if (query.error) {
+    return (
+      <Alert
+        tone="error"
+        action={
+          <Button
+            size="sm"
+            variant="outline"
+            loading={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            {t('common.retry')}
+          </Button>
+        }
+      >
+        {errorMessage(query.error)}
+      </Alert>
+    );
+  }
+  return (
+    <div role="status" className="space-y-3">
+      <span className="sr-only">{t('common.loading')}</span>
+      <div className="skeleton h-12" />
+      <div className="skeleton h-12" />
+      <div className="skeleton h-12" />
+    </div>
+  );
+}

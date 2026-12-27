@@ -23,6 +23,8 @@ export default defineConfig({
     ...(process.env.E2E_CHANNEL && { channel: process.env.E2E_CHANNEL }),
     locale: 'fr-FR',
     timezoneId: 'Africa/Algiers',
+    // Un élément introuvable échoue vite, sans attendre la fin du parcours
+    actionTimeout: 10_000,
     trace: 'retain-on-failure',
   },
 });

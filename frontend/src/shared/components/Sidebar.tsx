@@ -2,8 +2,9 @@ import { Link, NavLink } from 'react-router-dom';
 import { clsx } from 'clsx';
 import { ChevronsUpDown, LayoutDashboard, UserRound, type LucideIcon } from 'lucide-react';
 import { useWorkspace } from '../../services/workspace/WorkspaceContext';
+import { usePermissions } from '../hooks/usePermissions';
 import { useI18n } from '../i18n/I18nProvider';
-import { UPCOMING_MODULES } from '../navigation';
+import { OPEN_MODULES, UPCOMING_MODULES } from '../navigation';
 import { Logo } from './Logo';
 
 interface SidebarLinkProps {
@@ -40,6 +41,7 @@ function SidebarLink({ href, icon: Icon, label, muted = false, onNavigate }: Sid
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useI18n();
   const { currentWorkspace } = useWorkspace();
+  const can = usePermissions();
 
   return (
     <div className="flex h-full flex-col bg-navy-950 text-white">
@@ -68,6 +70,17 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           label={t('nav.dashboard')}
           onNavigate={onNavigate}
         />
+        {OPEN_MODULES.filter(({ permissions }) => !permissions || can(...permissions)).map(
+          ({ href, icon, label }) => (
+            <SidebarLink
+              key={href}
+              href={href}
+              icon={icon}
+              label={t(label)}
+              onNavigate={onNavigate}
+            />
+          )
+        )}
         <SidebarLink
           href="/profile"
           icon={UserRound}

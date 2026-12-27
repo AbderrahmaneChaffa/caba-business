@@ -33,6 +33,18 @@ describe('traductions', () => {
       plan: 'C',
       label: 'D',
       year: '2026',
+      page: 1,
+      pages: 3,
+      total: 60,
+      number: 1,
+      decimals: 6,
+      unit: 'pcs',
+      currency: 'EUR',
+      rate: '250',
+      official: '240',
+      gap: '4',
+      type: 'E',
+      date: 'F',
     };
     for (const id of Object.keys(fr) as MessageId[]) {
       const text = t(id, values);

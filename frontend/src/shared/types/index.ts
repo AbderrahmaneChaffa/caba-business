@@ -1,3 +1,5 @@
+export * from './catalog';
+
 // ========================================================================
 // COMMON TYPES
 // ========================================================================
@@ -21,18 +23,6 @@ export interface ApiError {
     code: string;
     message: string;
     details?: Record<string, string[]>;
-  };
-}
-
-export interface PaginatedResponse<T> {
-  data: T[];
-  meta: {
-    pagination: {
-      current_page: number;
-      per_page: number;
-      total: number;
-      last_page: number;
-    };
   };
 }
 
@@ -87,6 +77,8 @@ export interface WorkspaceSummary {
   trial_ends_at: string | null;
   role: string | null;
   is_owner: boolean;
+  /** Pour n'afficher que les actions possibles. L'API vérifie chaque requête. */
+  permissions: string[];
   default_currency: string;
   default_locale: string;
   timezone: string;
@@ -141,26 +133,6 @@ export interface Invitation {
 }
 
 // ========================================================================
-// CURRENCY TYPES
-// ========================================================================
-
-export interface Currency {
-  id: string;
-  code: string;
-  name: string;
-  symbol: string;
-  symbol_position: 'before' | 'after';
-  decimal_places: number;
-  thousands_separator: string;
-  decimal_separator: string;
-  is_base: boolean;
-  is_active: boolean;
-  sort_order: number;
-  created_at: string;
-  updated_at: string;
-}
-
-// ========================================================================
 // TRIP TYPES
 // ========================================================================
 
@@ -201,108 +173,8 @@ export interface TripSummary {
 }
 
 // ========================================================================
-// SUPPLIER TYPES
-// ========================================================================
-
-export interface Supplier {
-  id: string;
-  workspace_id: string;
-  name: string;
-  country: string | null;
-  city: string | null;
-  address: string | null;
-  website: string | null;
-  notes: string | null;
-  is_active: boolean;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
-  deleted_at: string | null;
-}
-
-export interface SupplierContact {
-  id: string;
-  supplier_id: string;
-  name: string;
-  role: string | null;
-  email: string | null;
-  phone: string | null;
-  whatsapp: string | null;
-  is_primary: boolean;
-  notes: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-// ========================================================================
 // PRODUCT TYPES
 // ========================================================================
-
-export interface ProductCategory {
-  id: string;
-  workspace_id: string;
-  name: string;
-  parent_id: string | null;
-  description: string | null;
-  sort_order: number;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface Unit {
-  id: string;
-  workspace_id: string | null;
-  code: string;
-  name: string;
-  type: 'count' | 'weight' | 'volume' | 'length';
-  base_unit_id: string | null;
-  conversion_factor: number | null;
-  is_system: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface Product {
-  id: string;
-  workspace_id: string;
-  category_id: string | null;
-  supplier_id: string | null;
-  sku: string;
-  barcode: string | null;
-  name: string;
-  description: string | null;
-  brand: string | null;
-  origin_country: string | null;
-  purchase_unit_id: string;
-  sales_unit_id: string;
-  conversion_factor: number;
-  weight: number | null;
-  volume: number | null;
-  minimum_stock: number;
-  costing_method: 'fifo' | 'weighted_average';
-  is_active: boolean;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
-  deleted_at: string | null;
-}
-
-export interface ProductVariant {
-  id: string;
-  product_id: string;
-  sku: string;
-  barcode: string | null;
-  name: string | null;
-  attributes: Record<string, unknown>;
-  purchase_price: number | null;
-  sales_price: number | null;
-  weight: number | null;
-  volume: number | null;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-  deleted_at: string | null;
-}
 
 export interface ProductImage {
   id: string;
@@ -384,18 +256,6 @@ export interface PurchasePayment {
 // EXPENSE TYPES
 // ========================================================================
 
-export interface ExpenseCategory {
-  id: string;
-  workspace_id: string | null;
-  name: string;
-  code: string;
-  description: string | null;
-  is_system: boolean;
-  sort_order: number;
-  created_at: string;
-  updated_at: string;
-}
-
 export interface Expense {
   id: string;
   workspace_id: string;
@@ -434,21 +294,6 @@ export interface ExpenseAllocation {
 // ========================================================================
 // EXCHANGE RATE TYPES
 // ========================================================================
-
-export interface ExchangeRate {
-  id: string;
-  workspace_id: string;
-  base_currency_id: string;
-  target_currency_id: string;
-  rate: number;
-  rate_type: 'official' | 'actual' | 'custom' | 'transaction';
-  source: string | null;
-  effective_date: string;
-  expires_at: string | null;
-  notes: string | null;
-  created_by: string;
-  created_at: string;
-}
 
 export interface CurrencyExchange {
   id: string;

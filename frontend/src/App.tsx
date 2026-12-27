@@ -7,7 +7,13 @@ import { AuthLayout } from './layouts/AuthLayout';
 import Layout from './layouts/Layout';
 import { PublicLayout } from './layouts/PublicLayout';
 import { Home } from './modules/public/Home';
-import { GuestOnly, RequireAuth, RequireVerified, RequireWorkspace } from './routes/guards';
+import {
+  GuestOnly,
+  RequireAuth,
+  RequireModule,
+  RequireVerified,
+  RequireWorkspace,
+} from './routes/guards';
 import { queryClient } from './services/api';
 import { AuthProvider } from './services/auth/AuthContext';
 import { PWAProvider } from './services/pwa/PWAContext';
@@ -28,8 +34,17 @@ const Trips = lazy(() => import('./modules/trips/Trips').then((m) => ({ default:
 const Suppliers = lazy(() =>
   import('./modules/suppliers/Suppliers').then((m) => ({ default: m.Suppliers }))
 );
+const SupplierPage = lazy(() =>
+  import('./modules/suppliers/SupplierPage').then((m) => ({ default: m.SupplierPage }))
+);
 const Products = lazy(() =>
   import('./modules/products/Products').then((m) => ({ default: m.Products }))
+);
+const ProductPage = lazy(() =>
+  import('./modules/products/ProductPage').then((m) => ({ default: m.ProductPage }))
+);
+const Reference = lazy(() =>
+  import('./modules/reference/Reference').then((m) => ({ default: m.Reference }))
 );
 const Purchases = lazy(() =>
   import('./modules/purchases/Purchases').then((m) => ({ default: m.Purchases }))
@@ -137,13 +152,25 @@ export function AppRoutes() {
                 <Route path="dashboard" element={<Dashboard />} />
                 <Route path="profile" element={<Profile />} />
 
+                <Route element={<RequireModule href="/suppliers" />}>
+                  <Route path="suppliers" element={<Suppliers />} />
+                  <Route path="suppliers/new" element={<SupplierPage />} />
+                  <Route path="suppliers/:id" element={<SupplierPage />} />
+                </Route>
+                <Route element={<RequireModule href="/products" />}>
+                  <Route path="products" element={<Products />} />
+                  <Route path="products/new" element={<ProductPage />} />
+                  <Route path="products/:id" element={<ProductPage />} />
+                </Route>
+                <Route element={<RequireModule href="/exchange-rates" />}>
+                  <Route path="exchange-rates" element={<ExchangeRates />} />
+                </Route>
+                <Route path="reference" element={<Reference />} />
+
                 {/* Modules métier non développés */}
                 <Route path="trips" element={<Trips />} />
-                <Route path="suppliers" element={<Suppliers />} />
-                <Route path="products" element={<Products />} />
                 <Route path="purchases" element={<Purchases />} />
                 <Route path="expenses" element={<Expenses />} />
-                <Route path="exchange-rates" element={<ExchangeRates />} />
                 <Route path="currency-exchange" element={<CurrencyExchange />} />
                 <Route path="inventory" element={<Inventory />} />
                 <Route path="sales" element={<Sales />} />
@@ -187,7 +214,7 @@ export default function App() {
             </PWAProvider>
           </I18nProvider>
         </ThemeProvider>
-        {import.meta.env.DEV && (
+        {import.meta.env.DEV && import.meta.env.VITE_QUERY_DEVTOOLS === 'true' && (
           <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
         )}
       </QueryClientProvider>

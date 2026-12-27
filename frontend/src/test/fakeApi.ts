@@ -6,6 +6,7 @@ export interface FakeRequest {
   method: string;
   url: string;
   body: Record<string, unknown>;
+  params: Record<string, unknown>;
   authorization: string | undefined;
   language: string | undefined;
 }
@@ -25,6 +26,7 @@ export function fakeApi(routes: Record<string, Handler>) {
       method: (config.method ?? 'get').toUpperCase(),
       url: config.url ?? '',
       body: config.data ? (JSON.parse(config.data as string) as Record<string, unknown>) : {},
+      params: (config.params ?? {}) as Record<string, unknown>,
       authorization: config.headers.get('Authorization')?.toString(),
       language: config.headers.get('Accept-Language')?.toString(),
     };
@@ -90,6 +92,7 @@ export const makeWorkspace = (overrides: Partial<WorkspaceSummary> = {}): Worksp
   trial_ends_at: null,
   role: 'owner',
   is_owner: true,
+  permissions: ['view_suppliers', 'view_products', 'view_expenses'],
   default_currency: 'DZD',
   default_locale: 'fr',
   timezone: 'Africa/Algiers',

@@ -14,6 +14,14 @@ const BY_CODE: Record<string, MessageId> = {
   INVALID_PASSWORD: 'profile.passwordWrong',
   INVALID_TOKEN: 'reset.invalid',
   VALIDATION_ERROR: 'error.validation',
+  NOT_FOUND: 'error.notFound',
+  IN_USE: 'error.inUse',
+  CONFLICT: 'error.conflict',
+  QUOTA_EXCEEDED: 'error.quotaExceeded',
+  READ_ONLY_REFERENCE: 'error.readOnlyReference',
+  RATE_MISSING: 'error.rateMissing',
+  PACKAGING_REQUIRED: 'error.packagingRequired',
+  FRACTIONAL_QUANTITY: 'error.fractionalQuantity',
   NETWORK: 'error.network',
 };
 
