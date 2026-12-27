@@ -21,10 +21,12 @@ import {
 
 interface RateFormProps {
   currencyId: string;
+  /** Aujourd'hui par défaut. */
+  date?: string;
   onClose: () => void;
 }
 
-export function RateForm({ currencyId, onClose }: RateFormProps) {
+export function RateForm({ currencyId, date, onClose }: RateFormProps) {
   const { t } = useI18n();
   const names = useReferenceNames();
   const { currentWorkspace } = useWorkspace();
@@ -44,7 +46,7 @@ export function RateForm({ currencyId, onClose }: RateFormProps) {
     currency_id: currencyId,
     rate: '',
     rate_type: 'actual' as (typeof MANUAL_RATE_TYPES)[number],
-    rate_date: today,
+    rate_date: date ?? today,
     source: '',
     notes: '',
   });

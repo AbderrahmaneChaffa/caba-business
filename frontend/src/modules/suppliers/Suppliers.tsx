@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { Button } from '../../shared/components/Button';
+import { CountryOptions } from '../../shared/components/CountrySelect';
 import { EmptyState } from '../../shared/components/EmptyState';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { Pagination } from '../../shared/components/Pagination';
@@ -22,7 +23,8 @@ export function Suppliers() {
   const { get, set, page } = useListParams();
   const search = get('search');
   const isActive = get('is_active');
-  const query = usePage('suppliers', { search, is_active: isActive, page });
+  const country = get('country');
+  const query = usePage('suppliers', { search, country, is_active: isActive, page });
   const onSearch = useCallback((value: string) => set({ search: value }), [set]);
   usePageTitle('module.suppliers');
 
@@ -40,12 +42,21 @@ export function Suppliers() {
       <PageHeader title={t('module.suppliers')} actions={add} />
       <div className="flex flex-wrap gap-3">
         <SearchField label={t('supplier.search')} value={search ?? ''} onSearch={onSearch} />
+        <select
+          aria-label={t('common.country')}
+          value={country ?? ''}
+          onChange={(event) => set({ country: event.target.value })}
+          className="input h-11 w-auto max-w-full py-0"
+        >
+          <option value="">{t('common.allCountries')}</option>
+          <CountryOptions />
+        </select>
         <StatusFilter value={isActive} onChange={(value) => set({ is_active: value })} />
       </div>
       <QueryView query={query}>
         {({ items, meta }) =>
           items.length === 0 ? (
-            search || isActive ? (
+            search || isActive || country ? (
               <EmptyState title={t('common.noResult')}>{t('common.noResultHint')}</EmptyState>
             ) : (
               <EmptyState title={t('supplier.empty')} action={add}>

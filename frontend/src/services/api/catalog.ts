@@ -9,6 +9,7 @@ import type {
   Product,
   ProductCategory,
   Supplier,
+  SupplierOption,
   Unit,
 } from '../../shared/types';
 import { apiClient } from './apiClient';
@@ -49,10 +50,17 @@ export const catalogApi = {
   suppliers: resource<Supplier>('suppliers'),
   products: resource<Product>('products'),
 
-  currentRates: async (workspaceId: string) =>
+  supplierOptions: async (workspaceId: string) =>
+    (
+      await apiClient.get<{ data: SupplierOption[] }>(
+        `/workspaces/${workspaceId}/suppliers/options`
+      )
+    ).data.data,
+  currentRates: async (workspaceId: string, date: string) =>
     (
       await apiClient.get<{ data: CurrentRate[]; meta: { date: string; base_currency: string } }>(
-        `/workspaces/${workspaceId}/exchange-rates/current`
+        `/workspaces/${workspaceId}/exchange-rates/current`,
+        { params: { date } }
       )
     ).data,
   convert: async (

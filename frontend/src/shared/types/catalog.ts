@@ -113,6 +113,9 @@ export interface Supplier {
   contacts: SupplierContact[];
 }
 
+/** Fournisseur dans une liste déroulante. */
+export type SupplierOption = Pick<Supplier, 'id' | 'code' | 'name' | 'is_active'>;
+
 export interface ProductPackaging {
   unit_id: string;
   unit: Unit;
@@ -139,6 +142,8 @@ export interface Product {
   origin_country: string | null;
   category_id: string | null;
   category?: ProductCategory | null;
+  supplier_id: string | null;
+  supplier?: SupplierOption | null;
   base_unit_id: string;
   base_unit: Unit;
   purchase_unit_id: string | null;

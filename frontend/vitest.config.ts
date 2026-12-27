@@ -3,10 +3,10 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 
 export default defineConfig({
+  define: { __APP_VERSION__: '"0.0.0"', __BUILT_AT__: '"2026-12-27T13:05:00Z"' },
   plugins: [react()],
   resolve: {
     alias: {
-      'virtual:pwa-register': path.resolve(__dirname, './src/test/pwaRegisterStub.ts'),
       '@': path.resolve(__dirname, './src'),
       '@modules': path.resolve(__dirname, './src/modules'),
       '@shared': path.resolve(__dirname, './src/shared'),

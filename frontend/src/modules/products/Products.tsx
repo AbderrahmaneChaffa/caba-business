@@ -8,7 +8,7 @@ import { Pagination } from '../../shared/components/Pagination';
 import { QueryView } from '../../shared/components/QueryView';
 import { SearchField } from '../../shared/components/SearchField';
 import { StatusBadge, StatusFilter } from '../../shared/components/StatusFilter';
-import { useAll, usePage } from '../../shared/hooks/useCatalog';
+import { useAll, usePage, useSupplierOptions } from '../../shared/hooks/useCatalog';
 import { useListParams } from '../../shared/hooks/useListParams';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
@@ -24,8 +24,16 @@ export function Products() {
   const search = get('search');
   const isActive = get('is_active');
   const category = get('category_id');
+  const supplier = get('supplier_id');
   const categories = useAll('categories');
-  const query = usePage('products', { search, is_active: isActive, category_id: category, page });
+  const suppliers = useSupplierOptions();
+  const query = usePage('products', {
+    search,
+    is_active: isActive,
+    category_id: category,
+    supplier_id: supplier,
+    page,
+  });
   const onSearch = useCallback((value: string) => set({ search: value }), [set]);
   usePageTitle('module.products');
 
@@ -48,7 +56,20 @@ export function Products() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('module.products')} actions={add} />
+      <PageHeader
+        title={t('module.products')}
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link to="/reference?tab=categories">{t('reference.categories')}</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/reference?tab=units">{t('reference.units')}</Link>
+            </Button>
+            {add}
+          </>
+        }
+      />
       <div className="flex flex-wrap gap-3">
         <SearchField label={t('product.search')} value={search ?? ''} onSearch={onSearch} />
         <select
@@ -64,12 +85,27 @@ export function Products() {
             </option>
           ))}
         </select>
+        {suppliers.data && suppliers.data.length > 0 && (
+          <select
+            aria-label={t('product.supplier')}
+            value={supplier ?? ''}
+            onChange={(event) => set({ supplier_id: event.target.value })}
+            className="input h-11 w-auto max-w-full py-0"
+          >
+            <option value="">{t('product.allSuppliers')}</option>
+            {suppliers.data.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        )}
         <StatusFilter value={isActive} onChange={(value) => set({ is_active: value })} />
       </div>
       <QueryView query={query}>
         {({ items, meta }) =>
           items.length === 0 ? (
-            search || isActive || category ? (
+            search || isActive || category || supplier ? (
               <EmptyState title={t('common.noResult')}>{t('common.noResultHint')}</EmptyState>
             ) : (
               <EmptyState title={t('product.empty')} action={add}>
@@ -84,6 +120,7 @@ export function Products() {
                     <tr>
                       <th className="table-head">{t('common.name')}</th>
                       <th className="table-head hidden md:table-cell">{t('product.category')}</th>
+                      <th className="table-head hidden lg:table-cell">{t('product.supplier')}</th>
                       <th className="table-head hidden lg:table-cell">{t('product.packagings')}</th>
                       <th className="table-head">{t('common.status')}</th>
                     </tr>
@@ -107,6 +144,9 @@ export function Products() {
                         </td>
                         <td className="table-data hidden md:table-cell">
                           {product.category?.name ?? '—'}
+                        </td>
+                        <td className="table-data hidden lg:table-cell">
+                          {product.supplier?.name ?? '—'}
                         </td>
                         <td className="table-data hidden lg:table-cell">
                           {packaging(product) || names.unit(product.base_unit)}

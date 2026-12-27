@@ -32,7 +32,15 @@ export async function register(page: Page, email: string) {
   await page.getByLabel('Adresse e-mail').fill(email);
   await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Confirmez le mot de passe').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  // 5 inscriptions par minute et par adresse IP : au-delà, attendre comme le demande l'API
+  for (let status = 429; status === 429;) {
+    const answered = page.waitForResponse((response) => response.url().endsWith('/auth/register'));
+    await page.getByRole('button', { name: 'Créer mon compte' }).click();
+    const response = await answered;
+    status = response.status();
+    if (status === 429)
+      await page.waitForTimeout(1000 * (Number(response.headers()['retry-after']) + 1));
+  }
   await expect(page.getByRole('heading', { name: 'Confirmez votre adresse e-mail' })).toBeVisible();
 }
 

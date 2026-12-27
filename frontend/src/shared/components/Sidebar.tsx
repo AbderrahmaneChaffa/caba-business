@@ -39,7 +39,7 @@ function SidebarLink({ href, icon: Icon, label, muted = false, onNavigate }: Sid
 
 /** Navigation de l'application, utilisée en colonne fixe (bureau) et dans le tiroir (mobile). */
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { t } = useI18n();
+  const { t, formatDate } = useI18n();
   const { currentWorkspace } = useWorkspace();
   const can = usePermissions();
 
@@ -98,6 +98,12 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             </li>
           ))}
         </ul>
+        <p className="mt-6 px-3 text-xs text-navy-300">
+          {t('common.version', {
+            number: __APP_VERSION__,
+            date: formatDate(__BUILT_AT__, { dateStyle: 'short', timeStyle: 'short' }),
+          })}
+        </p>
       </nav>
     </div>
   );

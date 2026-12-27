@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { catalogApi, queryKeys } from '../../services/api';
+import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Button } from '../../shared/components/Button';
 import { DeleteButton } from '../../shared/components/DeleteButton';
 import { EmptyState } from '../../shared/components/EmptyState';
@@ -15,14 +17,15 @@ import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { ExchangeRate } from '../../shared/types';
+import { todayIn } from '../../shared/utils/forms';
 import { Converter } from './Converter';
 import { RateForm } from './RateForm';
 
 export function ExchangeRates() {
   const { t } = useI18n();
   const can = usePermissions();
-  // Devise présélectionnée dans la fenêtre d'ajout ; null : fenêtre fermée
-  const [adding, setAdding] = useState<string | null>(null);
+  // Devise et date présélectionnées dans la fenêtre d'ajout ; null : fenêtre fermée
+  const [adding, setAdding] = useState<{ currencyId: string; date?: string } | null>(null);
   const canManage = can('manage_exchange_rates');
   usePageTitle('module.exchangeRates');
 
@@ -32,20 +35,27 @@ export function ExchangeRates() {
         title={t('module.exchangeRates')}
         subtitle={t('rate.subtitle')}
         actions={
-          canManage && (
-            <Button onClick={() => setAdding('')}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('rate.add')}
+          <>
+            <Button asChild variant="outline">
+              <Link to="/reference?tab=currencies">{t('reference.currencies')}</Link>
             </Button>
-          )
+            {canManage && (
+              <Button onClick={() => setAdding({ currencyId: '' })}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t('rate.add')}
+              </Button>
+            )}
+          </>
         }
       />
       <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <CurrentRates onAdd={canManage ? setAdding : undefined} />
+        <CurrentRates
+          onAdd={canManage ? (currencyId, date) => setAdding({ currencyId, date }) : undefined}
+        />
         <Converter />
       </div>
       <History canManage={canManage} />
-      {adding !== null && <RateForm currencyId={adding} onClose={() => setAdding(null)} />}
+      {adding && <RateForm {...adding} onClose={() => setAdding(null)} />}
     </div>
   );
 }
@@ -58,26 +68,54 @@ function useRateFormat() {
   };
 }
 
-function CurrentRates({ onAdd }: { onAdd: ((currencyId: string) => void) | undefined }) {
+function CurrentRates({
+  onAdd,
+}: {
+  onAdd: ((currencyId: string, date: string) => void) | undefined;
+}) {
   const { t, formatNumber } = useI18n();
   const names = useReferenceNames();
   const format = useRateFormat();
   const workspaceId = useWorkspaceId();
+  const today = todayIn(useWorkspace().currentWorkspace?.timezone);
+  const [chosen, setDate] = useState('');
+  const date = chosen || today;
   const query = useQuery({
-    queryKey: queryKeys.business(workspaceId, 'exchangeRates', 'current'),
-    queryFn: () => catalogApi.currentRates(workspaceId),
+    queryKey: queryKeys.business(workspaceId, 'exchangeRates', 'current', date),
+    queryFn: () => catalogApi.currentRates(workspaceId, date),
+    placeholderData: (previous, last) => (last?.queryKey[1] === workspaceId ? previous : undefined),
   });
 
   return (
     <section aria-labelledby="current-rates" className="card p-5 sm:p-6">
-      <h2 id="current-rates" className="font-semibold">
-        {t('rate.current')}
-      </h2>
-      <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">{t('rate.currentHint')}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 id="current-rates" className="font-semibold">
+            {t('rate.current')}
+          </h2>
+          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+            {t('rate.currentHint')}
+          </p>
+        </div>
+        <label className="text-sm font-medium">
+          <span className="mb-1.5 block">{t('rate.onDate')}</span>
+          <input
+            type="date"
+            max={today}
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+            className="input h-11 w-auto"
+          />
+        </label>
+      </div>
       <div className="mt-3">
         <QueryView query={query}>
           {({ data }) => (
-            <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+            <ul
+              // Taux de la date précédente, en attendant ceux de la date choisie
+              aria-busy={query.isPlaceholderData}
+              className="divide-y divide-neutral-200 aria-busy:opacity-50 dark:divide-neutral-800"
+            >
               {data.map(({ currency, rate, official, gap_percent }) => (
                 <li
                   key={currency.id}
@@ -110,7 +148,7 @@ function CurrentRates({ onAdd }: { onAdd: ((currencyId: string) => void) | undef
                       )}
                     </span>
                   ) : onAdd ? (
-                    <Button variant="outline" size="sm" onClick={() => onAdd(currency.id)}>
+                    <Button variant="outline" size="sm" onClick={() => onAdd(currency.id, date)}>
                       {t('rate.enter', { currency: currency.code })}
                     </Button>
                   ) : (
@@ -132,9 +170,18 @@ function History({ canManage }: { canManage: boolean }) {
   const { get, set, page } = useListParams();
   const currency = get('currency_id');
   const type = get('rate_type');
+  const from = get('from');
+  const to = get('to');
+  const filtered = [currency, type, from, to].some(Boolean);
   const currencies = useAll('currencies');
   const { remove } = useMutations('exchangeRates');
-  const query = usePage('exchangeRates', { currency_id: currency, rate_type: type, page });
+  const query = usePage('exchangeRates', {
+    currency_id: currency,
+    rate_type: type,
+    from,
+    to,
+    page,
+  });
 
   return (
     <section aria-labelledby="rate-history" className="space-y-4">
@@ -176,13 +223,24 @@ function History({ canManage }: { canManage: boolean }) {
               </option>
             ))}
           </select>
+          {(['from', 'to'] as const).map((bound) => (
+            <label key={bound} className="flex items-center gap-2 text-sm">
+              {t(`common.${bound}`)}
+              <input
+                type="date"
+                value={get(bound) ?? ''}
+                onChange={(event) => set({ [bound]: event.target.value })}
+                className="input h-11 w-auto"
+              />
+            </label>
+          ))}
         </div>
       </div>
       <QueryView query={query}>
         {({ items, meta }) =>
           items.length === 0 ? (
-            <EmptyState title={t(currency || type ? 'common.noResult' : 'rate.empty')}>
-              {t(currency || type ? 'common.noResultHint' : 'rate.emptyHint')}
+            <EmptyState title={t(filtered ? 'common.noResult' : 'rate.empty')}>
+              {t(filtered ? 'common.noResultHint' : 'rate.emptyHint')}
             </EmptyState>
           ) : (
             <>

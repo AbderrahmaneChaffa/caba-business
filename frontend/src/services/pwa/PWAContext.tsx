@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { registerSW } from 'virtual:pwa-register';
+import { watchUpdates } from './updates';
 
 /** Absent des types du DOM : proposé par Chromium uniquement. */
 interface BeforeInstallPromptEvent extends Event {
@@ -19,6 +19,8 @@ interface BeforeInstallPromptEvent extends Event {
 interface PWAContextType {
   needRefresh: boolean;
   updateApp: () => void;
+  /** À appeler à chaque changement de page. */
+  onNavigate: () => void;
   isInstallable: boolean;
   installApp: () => Promise<void>;
   isOnline: boolean;
@@ -30,13 +32,37 @@ export function PWAProvider({ children }: { children: ReactNode }) {
   const [needRefresh, setNeedRefresh] = useState(false);
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
-  const updateSW = useRef<ReturnType<typeof registerSW>>();
+  const updates = useRef<ReturnType<typeof watchUpdates>>();
+  const updateReady = useRef(false);
+  // Vrai dès qu'une valeur est saisie dans la page affichée : la recharger la ferait perdre
+  const hasInput = useRef(false);
 
   useEffect(() => {
-    updateSW.current ??= registerSW({
-      onNeedRefresh: () => setNeedRefresh(true),
-      onRegisterError: (error) => console.error('Service worker non enregistré :', error),
+    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+
+    updates.current ??= watchUpdates({
+      container: navigator.serviceWorker,
+      onAvailable: () => {
+        updateReady.current = true;
+        if (hasInput.current) setNeedRefresh(true);
+        else updates.current?.apply();
+      },
+      reload: () => window.location.reload(),
     });
+    const onInput = () => (hasInput.current = true);
+    const check = () => {
+      if (document.visibilityState === 'visible') updates.current?.check();
+    };
+    const timer = window.setInterval(check, 5 * 60_000);
+    document.addEventListener('input', onInput, true);
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('online', check);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('input', onInput, true);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('online', check);
+    };
   }, []);
 
   useEffect(() => {
@@ -59,7 +85,12 @@ export function PWAProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const updateApp = useCallback(() => void updateSW.current?.(true), []);
+  const updateApp = useCallback(() => updates.current?.apply(), []);
+  const onNavigate = useCallback(() => {
+    hasInput.current = false;
+    if (updateReady.current) updates.current?.apply();
+    else updates.current?.check();
+  }, []);
 
   const installApp = useCallback(async () => {
     if (!installEvent) return;
@@ -70,8 +101,15 @@ export function PWAProvider({ children }: { children: ReactNode }) {
   }, [installEvent]);
 
   const value = useMemo<PWAContextType>(
-    () => ({ needRefresh, updateApp, isInstallable: installEvent !== null, installApp, isOnline }),
-    [needRefresh, updateApp, installEvent, installApp, isOnline]
+    () => ({
+      needRefresh,
+      updateApp,
+      onNavigate,
+      isInstallable: installEvent !== null,
+      installApp,
+      isOnline,
+    }),
+    [needRefresh, updateApp, onNavigate, installEvent, installApp, isOnline]
   );
 
   return <PWAContext.Provider value={value}>{children}</PWAContext.Provider>;

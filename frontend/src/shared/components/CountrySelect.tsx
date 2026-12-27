@@ -5,15 +5,12 @@ import { useI18n } from '../i18n/I18nProvider';
 import type { FieldInfo } from './FieldShell';
 import { SelectField } from './SelectField';
 
-export const CountrySelect = forwardRef<
-  HTMLSelectElement,
-  SelectHTMLAttributes<HTMLSelectElement> & FieldInfo
->(function CountrySelect(props, ref) {
+/** Pays d'achat habituels en premier, puis tous les autres. */
+export function CountryOptions() {
   const { t } = useI18n();
   const names = useReferenceNames();
   return (
-    <SelectField ref={ref} {...props}>
-      <option value="">{t('common.notSpecified')}</option>
+    <>
       <optgroup label={t('country.frequent')}>
         {FREQUENT_COUNTRIES.map((code) => (
           <option key={code} value={code}>
@@ -30,6 +27,19 @@ export const CountrySelect = forwardRef<
             </option>
           ))}
       </optgroup>
+    </>
+  );
+}
+
+export const CountrySelect = forwardRef<
+  HTMLSelectElement,
+  SelectHTMLAttributes<HTMLSelectElement> & FieldInfo
+>(function CountrySelect(props, ref) {
+  const { t } = useI18n();
+  return (
+    <SelectField ref={ref} {...props}>
+      <option value="">{t('common.notSpecified')}</option>
+      <CountryOptions />
     </SelectField>
   );
 });

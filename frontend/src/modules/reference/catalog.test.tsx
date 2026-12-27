@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   CURRENCIES,
@@ -41,7 +41,29 @@ const routes = (permissions = ALL): Parameters<typeof fakeApi>[0] => ({
     body: { data: [{ id: 'cat-1', name: 'Bijoux', description: null }] },
   },
   [`GET ${WS}/expense-categories`]: { body: { data: [] } },
+  [`GET ${WS}/suppliers/options`]: {
+    body: {
+      data: [
+        { id: 'sup-1', code: 'SUP-0001', name: 'Yiwu Trading', is_active: true },
+        { id: 'sup-2', code: 'SUP-0002', name: 'Ancien atelier', is_active: false },
+      ],
+    },
+  },
+  [`GET ${WS}/products`]: { body: paginated([]) },
 });
+
+/** Permissions du rôle staff utiles aux écrans de la phase 1 (RolePermissionSeeder). */
+const STAFF = [
+  'view_suppliers',
+  'create_suppliers',
+  'edit_suppliers',
+  'view_products',
+  'create_products',
+  'edit_products',
+  'manage_product_variants',
+  'view_purchases',
+  'view_expenses',
+];
 
 beforeEach(() => {
   resetBrowser();
@@ -67,6 +89,14 @@ describe('fournisseurs', () => {
     await waitFor(() => expect(window.location.search).toBe('?search=yiwu'));
     await waitFor(() =>
       expect(api.to(`GET ${WS}/suppliers`).at(-1)?.params).toMatchObject({ search: 'yiwu' })
+    );
+
+    await user.selectOptions(screen.getByLabelText('Pays'), 'TR');
+    await waitFor(() =>
+      expect(api.to(`GET ${WS}/suppliers`).at(-1)?.params).toMatchObject({
+        search: 'yiwu',
+        country: 'TR',
+      })
     );
   });
 
@@ -128,6 +158,97 @@ describe('fournisseurs', () => {
     );
   });
 
+  it('la fiche donne les coordonnées, les conditions et les produits du fournisseur', async () => {
+    const api = fakeApi({
+      ...routes(),
+      [`GET ${WS}/suppliers/sup-1`]: {
+        body: {
+          data: supplier({
+            payment_terms: '30 % à la commande',
+            preferred_currency: currency('USD'),
+            contacts: [
+              {
+                id: 'c1',
+                name: 'Li Wei',
+                position: 'Vente',
+                phone: null,
+                mobile: null,
+                whatsapp: '+86 138 0000 0000',
+                email: 'li@example.test',
+                is_primary: true,
+                notes: null,
+              },
+            ],
+          }),
+        },
+      },
+      [`GET ${WS}/products`]: { body: paginated([product()]) },
+    });
+    renderApp('/suppliers/sup-1');
+
+    const contacts = await screen.findByRole('region', { name: 'Contacts' });
+    expect(within(contacts).getByRole('link', { name: '+86 138 0000 0000' })).toHaveAttribute(
+      'href',
+      'https://wa.me/8613800000000'
+    );
+    expect(within(contacts).getByRole('link', { name: 'li@example.test' })).toHaveAttribute(
+      'href',
+      'mailto:li@example.test'
+    );
+    const terms = screen.getByRole('region', { name: 'Conditions d’achat' });
+    expect(terms).toHaveTextContent('30 % à la commande');
+    expect(terms).toHaveTextContent(/1\s500,5 USD/);
+    expect(await screen.findByRole('link', { name: 'Montre' })).toHaveAttribute(
+      'href',
+      '/products/prd-1'
+    );
+    expect(api.to(`GET ${WS}/products`)[0]?.params).toMatchObject({ supplier_id: 'sup-1' });
+    expect(screen.getByRole('link', { name: 'Nouveau produit' })).toHaveAttribute(
+      'href',
+      '/products/new?supplier_id=sup-1'
+    );
+  });
+
+  it('modifie un fournisseur existant, puis revient à sa fiche', async () => {
+    const api = fakeApi({
+      ...routes(),
+      [`GET ${WS}/suppliers/sup-1`]: { body: { data: supplier() } },
+      [`PUT ${WS}/suppliers/sup-1`]: { body: { data: supplier() } },
+    });
+    const { user } = renderApp('/suppliers/sup-1');
+    await user.click(await screen.findByRole('link', { name: 'Modifier' }));
+    const name = await screen.findByLabelText('Nom');
+    await user.clear(name);
+    await user.type(name, 'Yiwu Export');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(currentPath()).toBe('/suppliers/sup-1'));
+    const body = api.to(`PUT ${WS}/suppliers/sup-1`)[0]?.body;
+    expect(body).toMatchObject({ name: 'Yiwu Export', credit_limit: '1500.5' });
+    // L'archivage a son propre bouton : modifier une fiche archivée ne la réactive pas
+    expect(body).not.toHaveProperty('is_active');
+  });
+
+  it('archive puis réactive, sans envoyer le reste de la fiche', async () => {
+    let active = true;
+    const api = fakeApi({
+      ...routes(),
+      [`GET ${WS}/suppliers/sup-1`]: () => ({ body: { data: supplier({ is_active: active }) } }),
+      [`PUT ${WS}/suppliers/sup-1`]: () => {
+        active = !active;
+        return { body: { data: supplier({ is_active: active }) } };
+      },
+    });
+    const { user } = renderApp('/suppliers/sup-1');
+    await user.click(await screen.findByRole('button', { name: 'Archiver' }));
+    await user.click(await screen.findByRole('button', { name: 'Réactiver' }));
+    expect(await screen.findByRole('button', { name: 'Archiver' })).toBeInTheDocument();
+    expect(api.to(`PUT ${WS}/suppliers/sup-1`).map(({ body }) => body)).toEqual([
+      { is_active: false },
+      { is_active: true },
+    ]);
+  });
+
   it('demande confirmation avant de supprimer, et explique un refus', async () => {
     const api = fakeApi({
       ...routes(),
@@ -145,15 +266,76 @@ describe('fournisseurs', () => {
     expect(currentPath()).toBe('/suppliers/sup-1');
   });
 
+  it('une fiche supprimée n’est pas redemandée, et n’est plus visible à son adresse', async () => {
+    let deleted = false;
+    const api = fakeApi({
+      ...routes(),
+      [`GET ${WS}/suppliers`]: () => ({ body: paginated(deleted ? [] : [supplier()]) }),
+      [`GET ${WS}/suppliers/sup-1`]: () =>
+        deleted ? apiError(404, 'NOT_FOUND') : { body: { data: supplier() } },
+      [`DELETE ${WS}/suppliers/sup-1`]: () => {
+        deleted = true;
+        return { status: 204 };
+      },
+    });
+    const { user } = renderApp('/suppliers');
+    await user.click(await screen.findByRole('link', { name: 'Yiwu Trading' }));
+    await user.click(await screen.findByRole('button', { name: 'Supprimer' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Supprimer' })
+    );
+    expect(await screen.findByText('Aucun fournisseur')).toBeInTheDocument();
+    expect(api.to(`GET ${WS}/suppliers/sup-1`)).toHaveLength(1);
+
+    act(() => {
+      window.history.pushState({}, '', '/suppliers/sup-1');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(
+      await screen.findByText('Cet élément n’existe pas ou a été supprimé.')
+    ).toBeInTheDocument();
+  });
+
   it('un rôle en lecture seule consulte sans pouvoir modifier', async () => {
     fakeApi({
       ...routes(['view_suppliers']),
       [`GET ${WS}/suppliers/sup-1`]: { body: { data: supplier() } },
     });
     renderApp('/suppliers/sup-1');
-    expect(await screen.findByLabelText('Nom')).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Enregistrer' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Yiwu Trading' })).toBeInTheDocument();
+    for (const name of ['Archiver', 'Supprimer'])
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Modifier' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /Produits/ })).not.toBeInTheDocument();
+  });
+
+  it.each(['/suppliers/new', '/suppliers/sup-1/edit'])(
+    'un rôle en lecture seule est refusé sur %s',
+    async (path) => {
+      fakeApi({
+        ...routes(['view_suppliers']),
+        [`GET ${WS}/suppliers/sup-1`]: { body: { data: supplier() } },
+      });
+      renderApp(path);
+      expect(
+        await screen.findByText('Votre rôle ne donne pas accès à cette page.')
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Enregistrer' })).not.toBeInTheDocument();
+    }
+  );
+
+  it('le rôle staff crée, modifie et archive, mais ne supprime pas', async () => {
+    fakeApi({
+      ...routes(STAFF),
+      [`GET ${WS}/suppliers/sup-1`]: { body: { data: supplier() } },
+      [`GET ${WS}/suppliers`]: { body: paginated([supplier()]) },
+    });
+    const { user } = renderApp('/suppliers/sup-1');
+    expect(await screen.findByRole('link', { name: 'Modifier' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Archiver' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Supprimer' })).not.toBeInTheDocument();
+    await user.click(screen.getAllByRole('link', { name: 'Fournisseurs' })[0] as HTMLElement);
+    expect(await screen.findByRole('link', { name: 'Nouveau fournisseur' })).toBeInTheDocument();
   });
 
   it('sans permission, le module est absent du menu et refusé par son adresse', async () => {
@@ -175,10 +357,14 @@ describe('produits', () => {
       [`POST ${WS}/products`]: { status: 201, body: { data: product() } },
       [`GET ${WS}/products/prd-1`]: { body: { data: product() } },
     });
-    const { user } = renderApp('/products/new');
+    const { user } = renderApp('/products/new?supplier_id=sup-1');
 
     await user.type(await screen.findByLabelText('Nom'), 'Montre');
     expect(screen.getByLabelText('Unité de base')).toHaveDisplayValue('Pièce (pcs)');
+    const supplierField = screen.getByLabelText('Fournisseur habituel');
+    expect(supplierField).toHaveDisplayValue('Yiwu Trading (SUP-0001)');
+    // Un fournisseur archivé ne se choisit plus
+    expect(within(supplierField).queryByText(/Ancien atelier/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Ajouter un conditionnement' }));
     const packaging = screen.getByLabelText('Conditionnement');
     // Une douzaine fait toujours 12 pièces : son contenu ne se définit pas
@@ -191,12 +377,69 @@ describe('produits', () => {
     await waitFor(() => expect(currentPath()).toBe('/products/prd-1'));
     expect(api.to(`POST ${WS}/products`)[0]?.body).toMatchObject({
       name: 'Montre',
+      supplier_id: 'sup-1',
       base_unit_id: 'unit-pcs',
       purchase_unit_id: 'unit-ctn',
       sale_unit_id: null,
       packagings: [{ unit_id: 'unit-ctn', quantity: '40' }],
       variants: [],
     });
+  });
+
+  it('la fiche montre le conditionnement, le fournisseur et les variantes', async () => {
+    fakeApi({
+      ...routes(),
+      [`GET ${WS}/products/prd-1`]: {
+        body: {
+          data: product({
+            supplier_id: 'sup-2',
+            supplier: { id: 'sup-2', code: 'SUP-0002', name: 'Ancien atelier', is_active: false },
+            variants: [
+              {
+                id: 'v1',
+                code: 'PRD-0001-1',
+                name: 'Rouge',
+                barcode: '613000',
+                is_active: true,
+              },
+            ],
+          }),
+        },
+      },
+    });
+    renderApp('/products/prd-1');
+    const units = await screen.findByRole('region', { name: 'Unités et conditionnements' });
+    expect(units).toHaveTextContent('1 Carton = 40 Pièce (pcs)');
+    expect(screen.getByRole('link', { name: 'Ancien atelier' })).toHaveAttribute(
+      'href',
+      '/suppliers/sup-2'
+    );
+    expect(screen.getByRole('region', { name: 'Variantes' })).toHaveTextContent(
+      'PRD-0001-1 · 613000'
+    );
+  });
+
+  it('filtre la liste par fournisseur', async () => {
+    const api = fakeApi(routes());
+    const { user } = renderApp('/products');
+    await user.selectOptions(await screen.findByLabelText('Fournisseur habituel'), 'sup-1');
+    await waitFor(() =>
+      expect(api.to(`GET ${WS}/products`).at(-1)?.params).toMatchObject({ supplier_id: 'sup-1' })
+    );
+    expect(await screen.findByText('Aucun résultat')).toBeInTheDocument();
+  });
+
+  it('sans accès aux fournisseurs, le produit garde le sien sans l’afficher à choisir', async () => {
+    const api = fakeApi({
+      ...routes(['view_products', 'edit_products']),
+      [`GET ${WS}/products/prd-1`]: { body: { data: product({ supplier_id: 'sup-1' }) } },
+      [`PUT ${WS}/products/prd-1`]: { body: { data: product() } },
+    });
+    const { user } = renderApp('/products/prd-1/edit');
+    await user.click(await screen.findByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(api.to(`PUT ${WS}/products/prd-1`)).toHaveLength(1));
+    expect(api.to(`PUT ${WS}/products/prd-1`)[0]?.body).not.toHaveProperty('supplier_id');
+    expect(api.to(`GET ${WS}/suppliers/options`)).toHaveLength(0);
   });
 
   it('affiche le prix par carton et par pièce calculé par l’API, avec le taux utilisé', async () => {
@@ -248,7 +491,7 @@ describe('produits', () => {
       [`GET ${WS}/products/prd-1`]: { body: { data: product() } },
       [`PUT ${WS}/products/prd-1`]: { body: { data: product() } },
     });
-    const { user } = renderApp('/products/prd-1');
+    const { user } = renderApp('/products/prd-1/edit');
     await user.click(await screen.findByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(api.to(`PUT ${WS}/products/prd-1`)).toHaveLength(1));
     expect(api.to(`PUT ${WS}/products/prd-1`)[0]?.body).not.toHaveProperty('variants');
@@ -295,6 +538,52 @@ describe('taux de change', () => {
     });
     // La liste et les taux en vigueur sont rechargés
     expect(api.to(`GET ${WS}/exchange-rates/current`).length).toBeGreaterThan(1);
+  });
+
+  it('retrouve les taux d’une date passée et filtre l’historique par période', async () => {
+    const api = fakeApi({
+      ...routes(),
+      [`GET ${WS}/exchange-rates`]: { body: paginated([]) },
+      [`GET ${WS}/exchange-rates/current`]: { body: current },
+    });
+    const { user } = renderApp('/exchange-rates');
+    await screen.findByText('Officiel : 240 DA, écart +4,17 %');
+
+    fireEvent.change(screen.getByLabelText('À la date du'), { target: { value: '2026-11-15' } });
+    await waitFor(() =>
+      expect(api.to(`GET ${WS}/exchange-rates/current`).at(-1)?.params).toEqual({
+        date: '2026-11-15',
+      })
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Saisir le taux USD' })).toBeEnabled()
+    );
+    await user.click(screen.getByRole('button', { name: 'Saisir le taux USD' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByLabelText('Date')).toHaveValue('2026-11-15');
+    await user.keyboard('{Escape}');
+
+    fireEvent.change(screen.getByLabelText('Du'), { target: { value: '2026-11-01' } });
+    fireEvent.change(screen.getByLabelText('Au'), { target: { value: '2026-11-30' } });
+    await waitFor(() =>
+      expect(api.to(`GET ${WS}/exchange-rates`).at(-1)?.params).toMatchObject({
+        from: '2026-11-01',
+        to: '2026-11-30',
+      })
+    );
+    expect(await screen.findByText('Aucun résultat')).toBeInTheDocument();
+  });
+
+  it('le rôle staff consulte les taux sans pouvoir en saisir', async () => {
+    fakeApi({
+      ...routes(STAFF),
+      [`GET ${WS}/exchange-rates`]: { body: paginated([rate()]) },
+      [`GET ${WS}/exchange-rates/current`]: { body: current },
+    });
+    renderApp('/exchange-rates');
+    expect(await screen.findByText('1 EUR = 250 DA')).toBeInTheDocument();
+    for (const name of [/Ajouter un taux/, /Saisir le taux/, /Supprimer/])
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
   });
 
   it('explique l’absence de taux au lieu d’afficher un montant', async () => {

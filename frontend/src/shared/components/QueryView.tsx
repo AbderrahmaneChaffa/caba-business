@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { toApiFailure } from '../../services/api';
 import { useErrorMessage } from '../hooks/useErrorMessage';
 import { useI18n } from '../i18n/I18nProvider';
 import { Alert } from './Alert';
@@ -14,7 +15,9 @@ export function QueryView<T>({ query, children }: QueryViewProps<T>) {
   const { t } = useI18n();
   const errorMessage = useErrorMessage();
 
-  if (query.data !== undefined) return <>{children(query.data)}</>;
+  // Une fiche supprimée entre-temps ne reste pas affichée depuis le cache
+  const deleted = query.error ? toApiFailure(query.error).status === 404 : false;
+  if (query.data !== undefined && !deleted) return <>{children(query.data)}</>;
   if (query.error) {
     return (
       <Alert

@@ -13,6 +13,16 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
     );
 }
 
+// Page d'une version remplacée sur le serveur : son fichier n'existe plus, la version actuelle le remplace.
+// Une seule fois par minute, pour ne pas tourner en boucle si le fichier manque vraiment.
+window.addEventListener('vite:preloadError', (event) => {
+  const last = Number(sessionStorage.getItem('reloaded-at') ?? 0);
+  if (Date.now() - last < 60_000) return;
+  sessionStorage.setItem('reloaded-at', String(Date.now()));
+  event.preventDefault();
+  window.location.reload();
+});
+
 const root = document.getElementById('root');
 if (!root) throw new Error('Élément #root absent de index.html');
 

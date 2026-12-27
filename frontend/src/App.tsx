@@ -17,6 +17,7 @@ import {
 import { queryClient } from './services/api';
 import { AuthProvider } from './services/auth/AuthContext';
 import { PWAProvider } from './services/pwa/PWAContext';
+import { UpdateOnNavigation } from './services/pwa/UpdateOnNavigation';
 import { WorkspaceProvider } from './services/workspace/WorkspaceContext';
 import ErrorBoundary from './shared/components/ErrorBoundary';
 import LoadingScreen from './shared/components/LoadingScreen';
@@ -37,11 +38,17 @@ const Suppliers = lazy(() =>
 const SupplierPage = lazy(() =>
   import('./modules/suppliers/SupplierPage').then((m) => ({ default: m.SupplierPage }))
 );
+const SupplierForm = lazy(() =>
+  import('./modules/suppliers/SupplierForm').then((m) => ({ default: m.SupplierForm }))
+);
 const Products = lazy(() =>
   import('./modules/products/Products').then((m) => ({ default: m.Products }))
 );
 const ProductPage = lazy(() =>
   import('./modules/products/ProductPage').then((m) => ({ default: m.ProductPage }))
+);
+const ProductForm = lazy(() =>
+  import('./modules/products/ProductForm').then((m) => ({ default: m.ProductForm }))
 );
 const Reference = lazy(() =>
   import('./modules/reference/Reference').then((m) => ({ default: m.Reference }))
@@ -116,7 +123,8 @@ const AccessDenied = lazy(() =>
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
-    if (!hash) window.scrollTo(0, 0);
+    // « instant » : sinon le défilement animé de la page d'accueil s'applique aussi ici
+    if (!hash) window.scrollTo({ top: 0, behavior: 'instant' });
   }, [pathname, hash]);
   return null;
 }
@@ -125,6 +133,7 @@ export function AppRoutes() {
   return (
     <Suspense fallback={<LoadingScreen />}>
       <ScrollToTop />
+      <UpdateOnNavigation />
       <Routes>
         <Route element={<PublicLayout />}>
           <Route index element={<Home />} />
@@ -154,13 +163,15 @@ export function AppRoutes() {
 
                 <Route element={<RequireModule href="/suppliers" />}>
                   <Route path="suppliers" element={<Suppliers />} />
-                  <Route path="suppliers/new" element={<SupplierPage />} />
+                  <Route path="suppliers/new" element={<SupplierForm />} />
                   <Route path="suppliers/:id" element={<SupplierPage />} />
+                  <Route path="suppliers/:id/edit" element={<SupplierForm />} />
                 </Route>
                 <Route element={<RequireModule href="/products" />}>
                   <Route path="products" element={<Products />} />
-                  <Route path="products/new" element={<ProductPage />} />
+                  <Route path="products/new" element={<ProductForm />} />
                   <Route path="products/:id" element={<ProductPage />} />
+                  <Route path="products/:id/edit" element={<ProductForm />} />
                 </Route>
                 <Route element={<RequireModule href="/exchange-rates" />}>
                   <Route path="exchange-rates" element={<ExchangeRates />} />

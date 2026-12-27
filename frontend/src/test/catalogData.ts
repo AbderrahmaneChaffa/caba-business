@@ -75,6 +75,8 @@ export const product = (overrides: Partial<Product> = {}): Product => ({
   origin_country: null,
   category_id: null,
   category: null,
+  supplier_id: null,
+  supplier: null,
   base_unit_id: 'unit-pcs',
   base_unit: unit('pcs', { base_factor: '1.00000000' }),
   purchase_unit_id: 'unit-ctn',
