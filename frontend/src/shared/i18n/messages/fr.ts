@@ -1,3 +1,4 @@
+import { expenses } from './modules/expenses';
 import { purchases } from './modules/purchases';
 import { trips } from './modules/trips';
 
@@ -521,6 +522,7 @@ export const fr = {
 
   ...trips.fr,
   ...purchases.fr,
+  ...expenses.fr,
 } as const;
 
 export type MessageId = keyof typeof fr;

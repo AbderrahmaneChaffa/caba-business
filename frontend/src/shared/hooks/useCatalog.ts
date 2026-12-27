@@ -10,6 +10,8 @@ import toast from 'react-hot-toast';
 import { catalogApi, queryKeys, toApiFailure, type ListParams } from '../../services/api';
 import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { useI18n } from '../i18n/I18nProvider';
+import type { AllocationMethod, Currency } from '../types';
+import { parseDecimal } from '../utils/decimal';
 import { useErrorMessage } from './useErrorMessage';
 import { usePermissions } from './usePermissions';
 
@@ -24,23 +26,26 @@ type Resource =
   | 'trips'
   | 'currencyExchanges'
   | 'paymentMethods'
-  | 'purchases';
+  | 'purchases'
+  | 'expenses';
 type Item<R extends Resource> = Awaited<ReturnType<(typeof catalogApi)[R]['get']>>;
 
 /** Ce que l'écriture d'une ressource peut changer ailleurs : noms affichés, nombre de produits… */
 const DEPENDENTS: Record<Resource, (Resource | 'suggestedRate' | 'dashboard')[]> = {
-  currencies: ['exchangeRates', 'suppliers', 'trips', 'currencyExchanges', 'purchases'],
+  currencies: ['exchangeRates', 'suppliers', 'trips', 'currencyExchanges', 'purchases', 'expenses'],
   units: ['products', 'purchases'],
   categories: ['products'],
-  expenseCategories: ['trips'],
+  expenseCategories: ['trips', 'expenses'],
   exchangeRates: ['suggestedRate'],
   suppliers: ['products', 'purchases'],
-  products: ['categories', 'purchases'],
-  trips: ['exchangeRates', 'currencyExchanges', 'purchases'],
+  // Un poids renseigné peut débloquer la répartition d'une dépense
+  products: ['categories', 'purchases', 'expenses', 'trips'],
+  trips: ['exchangeRates', 'currencyExchanges', 'purchases', 'expenses'],
   currencyExchanges: ['exchangeRates', 'suggestedRate'],
   paymentMethods: ['purchases'],
   // Bilan du voyage, historique de prix du produit, totaux du tableau de bord
-  purchases: ['trips', 'products', 'dashboard'],
+  purchases: ['trips', 'products', 'expenses', 'dashboard'],
+  expenses: ['trips', 'purchases', 'dashboard'],
 };
 
 /** Identifiant de l'espace courant ; RequireWorkspace garantit qu'il existe. */
@@ -107,6 +112,29 @@ export function useTripSummary(id: string) {
   });
 }
 
+/** L'aperçu porte sur ce montant ; chaque part affichée s'en déduit sans interroger l'API à chaque frappe. */
+export const PREVIEW_AMOUNT = '100000000';
+
+/** Partage qu'une méthode donnerait entre les lignes d'achat concernées. */
+export function useAllocationPreview(
+  scope: { trip_id: string; purchase_id: string },
+  method: AllocationMethod
+) {
+  const workspaceId = useWorkspaceId();
+  const allowed = usePermissions()('allocate_expenses');
+  return useQuery({
+    queryKey: queryKeys.business(workspaceId, 'expenses', 'preview', scope, method),
+    queryFn: () =>
+      catalogApi.previewAllocation(workspaceId, {
+        trip_id: scope.trip_id || null,
+        purchase_id: scope.purchase_id || null,
+        amount: PREVIEW_AMOUNT,
+        allocation_type: method,
+      }),
+    enabled: allowed && (scope.trip_id !== '' || scope.purchase_id !== ''),
+  });
+}
+
 /** Taux proposé pour une opération, à sa date et pour son voyage. */
 export function useSuggestedRate(currencyId: string, date: string, tripId: string) {
   const workspaceId = useWorkspaceId();
@@ -120,6 +148,35 @@ export function useSuggestedRate(currencyId: string, date: string, tripId: strin
       }),
     enabled: workspaceId !== '' && currencyId !== '' && date !== '',
   });
+}
+
+/**
+ * Taux d'une opération en cours de saisie : celui tapé, sinon celui déjà enregistré tant que la
+ * devise ne change pas, sinon celui proposé par l'API.
+ */
+export function useOperationRate(
+  currency: Currency | undefined,
+  { date, tripId, typed, saved }: OperationRateInput
+) {
+  const foreign = currency !== undefined && !currency.is_base;
+  const kept = saved && saved.currency_id === currency?.id ? saved.exchange_rate : null;
+  const suggested = useSuggestedRate(foreign && !kept ? currency.id : '', date, tripId);
+  const known = kept ?? suggested.data?.rate ?? null;
+  return {
+    foreign,
+    kept: kept !== null,
+    known,
+    /** Aucun taux connu à cette date : il faut le saisir. */
+    missing: foreign && !known && suggested.isFetched,
+    rate: foreign ? (parseDecimal(typed) ?? known) : currency ? '1' : null,
+  };
+}
+
+interface OperationRateInput {
+  date: string;
+  tripId: string;
+  typed: string;
+  saved: { currency_id: string; exchange_rate: string } | undefined;
 }
 
 export function usePage<R extends Resource>(name: R, params: ListParams) {

@@ -1,0 +1,420 @@
+import toast from 'react-hot-toast';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { z } from 'zod';
+import { useWorkspace } from '../../services/workspace/WorkspaceContext';
+import { Alert } from '../../shared/components/Alert';
+import { Button } from '../../shared/components/Button';
+import { CheckboxField } from '../../shared/components/CheckboxField';
+import { CurrencyOptions } from '../../shared/components/CurrencyOptions';
+import { DecimalField, Field } from '../../shared/components/Field';
+import { PageHeader } from '../../shared/components/PageHeader';
+import { QueryView } from '../../shared/components/QueryView';
+import { SelectField, TextareaField } from '../../shared/components/SelectField';
+import { TripSelect } from '../../shared/components/TripSelect';
+import { useAmounts } from '../../shared/hooks/useAmounts';
+import { useApiForm } from '../../shared/hooks/useApiForm';
+import {
+  useAll,
+  useAllocationPreview,
+  useItem,
+  useMutations,
+  useOperationRate,
+  usePage,
+  useTripOptions,
+} from '../../shared/hooks/useCatalog';
+import { usePageTitle } from '../../shared/hooks/usePageTitle';
+import { usePermissions } from '../../shared/hooks/usePermissions';
+import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
+import { useI18n } from '../../shared/i18n/I18nProvider';
+import {
+  ALLOCATION_METHODS,
+  type AllocationMethod,
+  type Currency,
+  type Expense,
+  type ExpenseCategory,
+  type Purchase,
+  type TripOption,
+} from '../../shared/types';
+import { multiply, parseDecimal, trimDecimal } from '../../shared/utils/decimal';
+import {
+  decimalOrNull,
+  optionalNumber,
+  optionalText,
+  positiveNumber,
+  textOrNull,
+  todayIn,
+} from '../../shared/utils/forms';
+import { allocationPayload } from './allocation';
+import { AllocationFields } from './AllocationFields';
+
+/** Création (sans identifiant) ou modification d'une dépense. */
+export function ExpenseForm() {
+  const { id } = useParams();
+  const [params] = useSearchParams();
+  const { t } = useI18n();
+  const can = usePermissions();
+  const expense = useItem('expenses', id);
+  const categories = useAll('expenseCategories');
+  const currencies = useAll('currencies');
+  const trips = useTripOptions();
+  const purchaseId = params.get('purchase_id') ?? undefined;
+  const purchase = useItem('purchases', purchaseId);
+  usePageTitle('module.expenses');
+
+  if (!can(id ? 'edit_expenses' : 'create_expenses'))
+    return <Alert tone="warning">{t('error.accessDenied')}</Alert>;
+
+  // Les listes préremplissent la saisie : le formulaire les attend
+  const lists = [categories, currencies, trips, ...(purchaseId ? [purchase] : [])];
+  const failed = lists.find((query) => query.error) ?? categories;
+  const data =
+    categories.data && currencies.data && trips.data && (!purchaseId || purchase.data)
+      ? { categories: categories.data, currencies: currencies.data, trips: trips.data }
+      : undefined;
+
+  return (
+    <QueryView query={{ ...failed, data }}>
+      {(options) =>
+        id ? (
+          <QueryView query={expense}>
+            {(item) =>
+              item.status === 'cancelled' ? (
+                <Alert tone="warning">{t('error.expenseLocked')}</Alert>
+              ) : (
+                <Form key={item.id} expense={item} {...options} />
+              )
+            }
+          </QueryView>
+        ) : (
+          <Form purchase={purchase.data} {...options} />
+        )
+      }
+    </QueryView>
+  );
+}
+
+interface FormProps {
+  expense?: Expense;
+  /** Achat depuis lequel la dépense est ajoutée. */
+  purchase?: Purchase | undefined;
+  categories: ExpenseCategory[];
+  currencies: Currency[];
+  trips: TripOption[];
+}
+
+const isMethod = (value: string | undefined): value is AllocationMethod =>
+  ALLOCATION_METHODS.some((method) => method === value);
+
+/** Premier message d'une erreur portant sur une valeur composée. */
+const messageIn = (error: unknown): string | undefined => {
+  if (typeof error !== 'object' || error === null) return undefined;
+  if ('message' in error && typeof error.message === 'string') return error.message;
+  return Object.values(error).map(messageIn).find(Boolean);
+};
+
+function Form({ expense, purchase, categories, currencies, trips }: FormProps) {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const can = usePermissions();
+  const names = useReferenceNames();
+  const [params] = useSearchParams();
+  const { amount: money, rate: rateText } = useAmounts();
+  const { currentWorkspace } = useWorkspace();
+  const { save } = useMutations('expenses');
+  const today = todayIn(currentWorkspace?.timezone);
+  const trip = expense?.trip_id ?? purchase?.trip_id ?? params.get('trip_id') ?? '';
+  const attached = Boolean(expense?.trip_id ?? expense?.purchase_id);
+
+  const required = z.string().min(1, t('validation.required'));
+  const schema = z.object({
+    expense_category_id: required,
+    expense_date: required,
+    amount: positiveNumber(t),
+    currency_id: required,
+    exchange_rate: optionalNumber(t),
+    vendor: optionalText(t, 191),
+    vendor_invoice_number: optionalText(t, 100),
+    trip_id: z.string(),
+    purchase_id: z.string(),
+    /** Vide tant que la méthode proposée convient. */
+    allocation_type: z.string(),
+    parts: z.record(z.string(), z.string()),
+    is_estimated: z.boolean(),
+    code: optionalText(t, 50),
+    notes: optionalText(t, 5000),
+  });
+  const { register, watch, setValue, clearErrors, submit, formError, formState } = useApiForm(
+    schema,
+    {
+      expense_category_id: expense?.expense_category_id ?? '',
+      expense_date: expense?.expense_date ?? today,
+      amount: trimDecimal(expense?.amount ?? null),
+      currency_id:
+        expense?.currency_id ??
+        purchase?.currency_id ??
+        trips.find(({ id }) => id === trip)?.currency_id ??
+        currencies.find(({ is_base }) => is_base)?.id ??
+        '',
+      exchange_rate: '',
+      vendor: expense?.vendor ?? '',
+      vendor_invoice_number: expense?.vendor_invoice_number ?? '',
+      trip_id: trip,
+      purchase_id: expense?.purchase_id ?? purchase?.id ?? '',
+      allocation_type: attached ? (expense?.allocation_type ?? '') : '',
+      parts: Object.fromEntries(
+        Object.entries(expense?.manual_parts ?? {}).map(([id, part]) => [id, trimDecimal(part)])
+      ),
+      is_estimated: expense?.is_estimated ?? false,
+      code: expense?.code ?? '',
+      notes: expense?.notes ?? '',
+    }
+  );
+  const { errors, isSubmitting } = formState;
+  const values = watch();
+
+  const currency = currencies.find(({ id }) => id === values.currency_id);
+  const code = currency?.code ?? '';
+  const { foreign, kept, known, missing, rate } = useOperationRate(currency, {
+    date: values.expense_date,
+    tripId: values.trip_id,
+    typed: values.exchange_rate,
+    saved: expense,
+  });
+  const amount = parseDecimal(values.amount);
+
+  const canSeePurchases = can('view_purchases');
+  const purchases = usePage('purchases', { trip_id: values.trip_id || undefined, per_page: 100 });
+  const selectable: Pick<Purchase, 'id' | 'code' | 'trip_id' | 'supplier'>[] = (
+    purchases.data?.items ?? []
+  ).filter(({ id, status }) => status !== 'cancelled' || id === expense?.purchase_id);
+
+  // Méthode habituelle de la catégorie, sauf si les fiches des produits ne la permettent pas
+  const scope = { trip_id: values.trip_id, purchase_id: values.purchase_id };
+  const usual = categories.find(({ id }) => id === values.expense_category_id)?.allocation_type;
+  const usualMethod = isMethod(usual) ? usual : 'proportional_value';
+  const probe = useAllocationPreview(scope, usualMethod);
+  const method = isMethod(values.allocation_type)
+    ? values.allocation_type
+    : probe.data?.issue?.startsWith('missing')
+      ? 'proportional_value'
+      : usualMethod;
+  const canAllocate =
+    can('allocate_expenses') && (scope.trip_id !== '' || scope.purchase_id !== '');
+  const approves = can('approve_expenses');
+
+  const onSubmit = submit(async (input) => {
+    const saved = await save(expense?.id, {
+      ...(input.code.trim() && { code: input.code.trim() }),
+      expense_category_id: input.expense_category_id,
+      expense_date: input.expense_date,
+      amount: decimalOrNull(input.amount),
+      currency_id: input.currency_id,
+      exchange_rate: foreign ? decimalOrNull(input.exchange_rate) : null,
+      vendor: textOrNull(input.vendor),
+      vendor_invoice_number: textOrNull(input.vendor_invoice_number),
+      trip_id: textOrNull(input.trip_id),
+      purchase_id: textOrNull(input.purchase_id),
+      is_estimated: input.is_estimated,
+      notes: textOrNull(input.notes),
+      ...(canAllocate && allocationPayload({ method, parts: input.parts })),
+    });
+    toast.success(t(saved.status === 'submitted' ? 'expense.sent' : 'common.saved'));
+    void navigate(`/expenses/${saved.id}`, { replace: true });
+  });
+
+  const back = expense
+    ? { to: `/expenses/${expense.id}`, label: expense.code }
+    : purchase
+      ? { to: `/purchases/${purchase.id}`, label: purchase.code }
+      : { to: '/expenses', label: t('module.expenses') };
+
+  return (
+    <div className="max-w-3xl space-y-6">
+      <PageHeader
+        title={expense ? t('common.editItem', { name: expense.code }) : t('expense.new')}
+        back={back}
+      />
+      {!approves && (
+        <Alert tone="info">
+          {t(expense?.status === 'approved' ? 'expense.backToPending' : 'expense.needsApproval')}
+        </Alert>
+      )}
+      <form onSubmit={(event) => void onSubmit(event)} noValidate className="space-y-6">
+        <section
+          aria-labelledby="expense-info"
+          className="card grid gap-5 p-5 sm:grid-cols-2 sm:p-6"
+        >
+          <h2 id="expense-info" className="font-semibold sm:col-span-2">
+            {t('expense.info')}
+          </h2>
+          <SelectField
+            label={t('expense.category')}
+            error={errors.expense_category_id?.message}
+            {...register('expense_category_id')}
+          >
+            <option value="">{t('common.choose')}</option>
+            {categories
+              .filter(({ id, is_active }) => is_active || id === expense?.expense_category_id)
+              .map((category) => (
+                <option key={category.id} value={category.id}>
+                  {names.expenseCategory(category)}
+                </option>
+              ))}
+          </SelectField>
+          <Field
+            label={t('expense.date')}
+            type="date"
+            max={today}
+            error={errors.expense_date?.message}
+            {...register('expense_date')}
+          />
+          <DecimalField
+            label={t('expense.amount')}
+            error={errors.amount?.message}
+            {...register('amount')}
+          />
+          <SelectField
+            label={t('common.currency')}
+            error={errors.currency_id?.message}
+            {...register('currency_id')}
+          >
+            <CurrencyOptions current={expense?.currency_id} />
+          </SelectField>
+          {foreign && (
+            <DecimalField
+              label={t('purchase.rate', { currency: code })}
+              hint={
+                known
+                  ? t(kept ? 'expense.rateKept' : 'purchase.rateKnown', { rate: rateText(known) })
+                  : missing
+                    ? t('purchase.rateUnknown')
+                    : undefined
+              }
+              error={errors.exchange_rate?.message}
+              {...register('exchange_rate')}
+            />
+          )}
+          {foreign && (
+            <p role="status" className="self-end pb-2 text-end sm:text-start">
+              {amount && rate && (
+                <>
+                  <span className="block text-sm text-neutral-600 dark:text-neutral-400">
+                    {t('expense.inDzd')}
+                  </span>
+                  <bdi className="text-xl font-semibold tabular-nums">
+                    {money(multiply(amount, rate))}
+                  </bdi>
+                </>
+              )}
+            </p>
+          )}
+          <Field
+            label={t('expense.vendor')}
+            hint={t('expense.vendorHint')}
+            error={errors.vendor?.message}
+            {...register('vendor')}
+          />
+          <Field
+            label={t('expense.receiptNumber')}
+            dir="ltr"
+            error={errors.vendor_invoice_number?.message}
+            {...register('vendor_invoice_number')}
+          />
+          <div className="sm:col-span-2">
+            <CheckboxField label={t('expense.isEstimated')} {...register('is_estimated')} />
+          </div>
+        </section>
+
+        <section aria-labelledby="expense-allocation" className="card space-y-5 p-5 sm:p-6">
+          <div>
+            <h2 id="expense-allocation" className="font-semibold">
+              {t('expense.allocation')}
+            </h2>
+            <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+              {t('expense.allocationHint')}
+            </p>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <TripSelect
+              current={expense?.trip_id}
+              error={errors.trip_id?.message}
+              {...register('trip_id', {
+                // Un achat d'un autre voyage ne peut pas rester choisi
+                onChange: () => setValue('purchase_id', ''),
+              })}
+            />
+            {canSeePurchases && (
+              <SelectField
+                key={purchases.data ? 'ready' : 'loading'}
+                label={t('expense.purchase')}
+                error={errors.purchase_id?.message}
+                {...register('purchase_id', {
+                  onChange: (event: { target: HTMLSelectElement }) => {
+                    const picked = selectable.find(({ id }) => id === event.target.value);
+                    if (picked) setValue('trip_id', picked.trip_id ?? '');
+                  },
+                })}
+              >
+                <option value="">
+                  {t(values.trip_id ? 'expense.wholeTrip' : 'expense.noPurchase')}
+                </option>
+                {selectable.map(({ id, code: purchaseCode, supplier }) => (
+                  <option key={id} value={id}>
+                    {purchaseCode} · {supplier.name}
+                  </option>
+                ))}
+              </SelectField>
+            )}
+          </div>
+          {canAllocate ? (
+            <AllocationFields
+              scope={scope}
+              amount={amount}
+              currency={code || 'DZD'}
+              value={{ method, parts: values.parts }}
+              onChange={(next) => {
+                clearErrors(['allocation_type', 'parts']);
+                if (next.method !== method) setValue('allocation_type', next.method);
+                setValue('parts', next.parts);
+              }}
+              error={errors.allocation_type?.message ?? messageIn(errors.parts)}
+            />
+          ) : (
+            !values.trip_id &&
+            !values.purchase_id && (
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">
+                {t('expense.overhead')}
+              </p>
+            )
+          )}
+        </section>
+
+        <section className="card grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
+          <TextareaField
+            label={t('common.notes')}
+            className="sm:col-span-2"
+            error={errors.notes?.message}
+            {...register('notes')}
+          />
+          <Field
+            label={t('common.code')}
+            hint={expense ? undefined : t('common.codeHint')}
+            dir="ltr"
+            error={errors.code?.message}
+            {...register('code')}
+          />
+        </section>
+
+        {formError && <Alert tone="error">{formError}</Alert>}
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" loading={isSubmitting}>
+            {t(approves ? 'common.save' : 'expense.send')}
+          </Button>
+          <Button asChild variant="ghost">
+            <Link to={back.to}>{t('common.cancel')}</Link>
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

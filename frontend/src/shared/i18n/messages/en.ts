@@ -1,4 +1,5 @@
 import type { Messages } from './fr';
+import { expenses } from './modules/expenses';
 import { purchases } from './modules/purchases';
 import { trips } from './modules/trips';
 
@@ -509,4 +510,5 @@ export const en: Messages = {
 
   ...trips.en,
   ...purchases.en,
+  ...expenses.en,
 };

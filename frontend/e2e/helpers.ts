@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://127.0.0.1:8025';
@@ -8,6 +9,19 @@ export const newEmail = () => `e2e-${Date.now()}-${Math.floor(Math.random() * 1e
 export const shot = async (page: Page, name: string, fullPage = false) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage });
 };
+
+/**
+ * Mots de passe des comptes créés par « php artisan demo:setup », par rôle. E2E_DEMO_FILE désigne le
+ * fichier local qui les contient ; sans lui, les parcours qui en ont besoin sont ignorés.
+ */
+const DEMO_FILE = process.env.E2E_DEMO_FILE ?? '';
+export const demoAccounts = new Map(
+  existsSync(DEMO_FILE)
+    ? [...readFileSync(DEMO_FILE, 'utf8').matchAll(/(\S+)@demo\.caba\.test\s+\| (.+)/g)].map(
+        ([, role, password]) => [role as string, (password as string).trim()]
+      )
+    : []
+);
 
 /** Requêtes encore permises dans la minute, d'après la dernière réponse de l'API. */
 const budgets = new WeakMap<Page, { remaining: number; reset: number }>();
@@ -96,6 +110,18 @@ export async function login(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel('Adresse e-mail').fill(email);
   await page.getByLabel('Mot de passe', { exact: true }).fill(password);
   await submitWithinLimit(page, 'Se connecter', '/auth/login');
+}
+
+export async function loginAs(page: Page, role: string) {
+  await page.goto('/login');
+  await login(page, `${role}@demo.caba.test`, demoAccounts.get(role));
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Bonjour');
+}
+
+/** Une page est prête quand son titre est là et qu'aucun bloc n'est encore en chargement. */
+export async function ready(page: Page) {
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.locator('.skeleton')).toHaveCount(0);
 }
 
 export async function expectNoOverflow(page: Page) {

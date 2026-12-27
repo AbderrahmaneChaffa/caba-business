@@ -18,8 +18,7 @@ export function WorkspaceSelect() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { leaving, leave } = useLogout();
-  const { workspaces, isLoading, error, retry, switchWorkspace, createWorkspace } =
-    useWorkspace();
+  const { workspaces, isLoading, error, retry, switchWorkspace, createWorkspace } = useWorkspace();
   usePageTitle('workspace.selectTitle');
 
   const { register, submit, formError, formState } = useApiForm(z.object({ name: nameField(t) }), {

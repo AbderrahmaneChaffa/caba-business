@@ -4,7 +4,13 @@ export interface Paginated<T> {
   data: T[];
   meta: { current_page: number; last_page: number; per_page: number; total: number };
   /** Totaux en dinars de tout ce que désignent les filtres, pas seulement de la page. */
-  totals?: { count: number; total_amount_dzd: string; balance_due_dzd: string };
+  /** Totaux en dinars des lignes que désignent les filtres, selon la liste. */
+  totals?: { count: number } & Partial<
+    Record<
+      'total_amount_dzd' | 'balance_due_dzd' | 'total_dzd' | 'pending_dzd' | 'unallocated_dzd',
+      string
+    >
+  >;
 }
 
 export interface Currency {
@@ -45,6 +51,8 @@ export interface ExpenseCategory {
   name: string;
   slug: string;
   description: string | null;
+  /** Répartition habituelle ; « direct » ou une méthode de dépense. */
+  allocation_type?: string;
   is_active: boolean;
   is_shared: boolean;
 }
@@ -221,6 +229,14 @@ export interface Trip {
 export interface TripSummary {
   budget_dzd: string;
   purchases: { count: number; total_dzd: string; balance_due_dzd: string };
+  /** Approuvées seulement, sauf « pending_dzd ». */
+  expenses: {
+    count: number;
+    total_dzd: string;
+    pending_dzd: string;
+    unallocated_dzd: string;
+    by_category: { expense_category_id: string; total_dzd: string }[];
+  };
   spent_dzd: string;
   remaining_dzd: string;
   /** Null sans budget. */
@@ -334,6 +350,83 @@ export interface Purchase {
   notes: string | null;
   created_by?: string | null;
   cancelled_at: string | null;
+  cancelled_by?: string | null;
+  cancel_reason: string | null;
+}
+
+export const EXPENSE_STATUSES = ['submitted', 'approved', 'rejected', 'cancelled'] as const;
+export type ExpenseStatus = (typeof EXPENSE_STATUSES)[number];
+
+export const ALLOCATION_METHODS = [
+  'proportional_value',
+  'proportional_quantity',
+  'proportional_weight',
+  'proportional_volume',
+  'manual',
+  'none',
+] as const;
+export type AllocationMethod = (typeof ALLOCATION_METHODS)[number];
+
+/** Pourquoi une dépense approuvée n'est pas encore répartie. */
+export type AllocationIssue =
+  'no_purchase' | 'missing_weight' | 'missing_volume' | 'manual_outdated';
+
+/** Ligne d'achat qui porte une part de dépense. */
+export interface AllocationLine {
+  purchase_item_id: string;
+  purchase: { id: string; code: string };
+  product: Pick<Product, 'id' | 'name' | 'name_fr' | 'name_ar'>;
+  variant: string | null;
+  quantity_base: string;
+  base_unit: string;
+}
+
+export interface ExpenseAllocation extends AllocationLine {
+  /** Valeur, quantité, poids ou volume qui a servi au partage. */
+  basis: string;
+  amount_dzd: string;
+  percentage: string;
+}
+
+export interface AllocationPreview {
+  issue: AllocationIssue | null;
+  /** Produits dont le poids ou le volume manque. */
+  products: string[];
+  items: (AllocationLine & { amount: string | null })[];
+}
+
+export interface Expense {
+  id: string;
+  code: string;
+  status: ExpenseStatus;
+  trip_id: string | null;
+  trip?: TripReference | null;
+  /** Dépense propre à un achat ; sinon partagée par tous ceux du voyage. */
+  purchase_id: string | null;
+  purchase?: { id: string; code: string } | null;
+  expense_category_id: string;
+  category: ExpenseCategory;
+  vendor: string | null;
+  vendor_invoice_number: string | null;
+  expense_date: string;
+  currency_id: string;
+  currency: Currency;
+  amount: string;
+  exchange_rate: string;
+  rate_origin: Purchase['rate_origin'];
+  amount_dzd: string;
+  is_estimated: boolean;
+  allocation_type: AllocationMethod;
+  allocation_issue: AllocationIssue | null;
+  /** Parts saisies, dans la devise de la dépense, par ligne d'achat. */
+  manual_parts: Record<string, string> | null;
+  /** Absentes des listes. */
+  allocations?: ExpenseAllocation[];
+  notes: string | null;
+  created_by?: string | null;
+  approved_by?: string | null;
+  rejected_by?: string | null;
+  rejection_reason: string | null;
   cancelled_by?: string | null;
   cancel_reason: string | null;
 }

@@ -1,6 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CURRENCIES, currency, exchange, paginated, trip } from '../../test/catalogData';
+import {
+  CURRENCIES,
+  currency,
+  exchange,
+  paginated,
+  trip,
+  tripSummary,
+} from '../../test/catalogData';
 import { apiError, connectedRoutes, fakeApi, makeWorkspace } from '../../test/fakeApi';
 import { currentPath, openSession, renderApp, resetBrowser } from '../../test/renderApp';
 
@@ -54,6 +61,8 @@ const routes = (permissions = MANAGER): Parameters<typeof fakeApi>[0] => ({
   },
   [`GET ${WS}/trips/trip-1`]: { body: { data: trip() } },
   [`GET ${WS}/trips/trip-1/documents`]: { body: { data: [] } },
+  [`GET ${WS}/trips/trip-1/summary`]: { body: { data: tripSummary() } },
+  [`GET ${WS}/expenses`]: { body: paginated([]) },
   [`GET ${WS}/exchange-rates`]: { body: paginated([]) },
   [`GET ${WS}/exchange-rates/suggest`]: {
     body: { data: { rate: '250.00000000', origin: 'workspace', official_rate: '240.00000000' } },
@@ -120,8 +129,10 @@ describe('voyages', () => {
     const { user } = renderApp('/trips/trip-1');
 
     const budget = await screen.findByRole('region', { name: 'Budget' });
-    expect(budget).toHaveTextContent(/Transport et expédition80\s000 DA/);
-    expect(budget).toHaveTextContent(/Disponible pour la marchandise820\s000 DA/);
+    await waitFor(() =>
+      expect(budget).toHaveTextContent(/Transport et expédition0 DA sur 80\s000 DA/)
+    );
+    expect(budget).toHaveTextContent(/Marchandise et autres frais0 DA sur 820\s000 DA/);
 
     await user.click(screen.getByRole('button', { name: 'Démarrer' }));
     expect(await screen.findByRole('button', { name: 'Terminer' })).toBeInTheDocument();

@@ -20,7 +20,7 @@ import {
   useAll,
   useItem,
   useMutations,
-  useSuggestedRate,
+  useOperationRate,
   useSupplierOptions,
   useTripOptions,
 } from '../../shared/hooks/useCatalog';
@@ -229,16 +229,12 @@ function Form({ purchase, currencies, units, suppliers, trips }: FormProps) {
 
   const currency = currencies.find(({ id }) => id === values.currency_id);
   const code = currency?.code ?? '';
-  const foreign = currency !== undefined && !currency.is_base;
-  // À la modification, l'achat garde son taux tant que sa devise ne change pas
-  const kept = purchase?.currency_id === values.currency_id ? purchase.exchange_rate : null;
-  const suggested = useSuggestedRate(
-    foreign && !kept ? values.currency_id : '',
-    values.order_date,
-    values.trip_id
-  );
-  const known = kept ?? suggested.data?.rate ?? null;
-  const rate = foreign ? (parseDecimal(values.exchange_rate) ?? known) : currency ? '1' : null;
+  const { foreign, kept, known, missing, rate } = useOperationRate(currency, {
+    date: values.order_date,
+    tripId: values.trip_id,
+    typed: values.exchange_rate,
+    saved: purchase,
+  });
 
   const unitById = (id: string) => units.find((unit) => unit.id === id);
   const previews = values.items.map((line) => {
@@ -361,7 +357,7 @@ function Form({ purchase, currencies, units, suppliers, trips }: FormProps) {
               hint={
                 known
                   ? t(kept ? 'purchase.rateKept' : 'purchase.rateKnown', { rate: rateText(known) })
-                  : suggested.isFetched
+                  : missing
                     ? t('purchase.rateUnknown')
                     : undefined
               }

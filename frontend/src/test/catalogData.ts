@@ -1,4 +1,8 @@
 import type {
+  AllocationLine,
+  Expense,
+  ExpenseCategory,
+  TripSummary,
   Currency,
   CurrencyExchange,
   ExchangeRate,
@@ -252,5 +256,83 @@ export const purchase = (overrides: Partial<Purchase> = {}): Purchase => ({
   cancelled_at: null,
   cancelled_by: null,
   cancel_reason: null,
+  ...overrides,
+});
+
+export const expenseCategory = (overrides: Partial<ExpenseCategory> = {}): ExpenseCategory => ({
+  id: 'cat-travel',
+  name: 'Travel & Accommodation',
+  slug: 'travel-accommodation',
+  description: null,
+  allocation_type: 'direct',
+  is_active: true,
+  is_shared: true,
+  ...overrides,
+});
+
+export const expense = (overrides: Partial<Expense> = {}): Expense => ({
+  id: 'exp-1',
+  code: 'EXP-0001',
+  status: 'approved',
+  trip_id: 'trip-1',
+  trip: { id: 'trip-1', code: 'TRP-0001', name: 'Istanbul' },
+  purchase_id: null,
+  purchase: null,
+  expense_category_id: 'cat-travel',
+  category: expenseCategory(),
+  vendor: 'Hôtel Pera',
+  vendor_invoice_number: null,
+  expense_date: '2026-12-10',
+  currency_id: 'cur-EUR',
+  currency: currency('EUR'),
+  amount: '120.000000',
+  exchange_rate: '250.00000000',
+  rate_origin: 'trip_exchanges',
+  amount_dzd: '30000.000000',
+  is_estimated: false,
+  allocation_type: 'proportional_value',
+  allocation_issue: null,
+  manual_parts: null,
+  allocations: [
+    {
+      ...allocationLine(),
+      basis: '25000.000000',
+      amount_dzd: '30000.000000',
+      percentage: '100.000000',
+    },
+  ],
+  notes: null,
+  created_by: 'Amina Belkacem',
+  approved_by: 'Amina Belkacem',
+  rejected_by: null,
+  rejection_reason: null,
+  cancelled_by: null,
+  cancel_reason: null,
+  ...overrides,
+});
+
+export const allocationLine = (overrides: Partial<AllocationLine> = {}): AllocationLine => ({
+  purchase_item_id: 'item-1',
+  purchase: { id: 'pur-1', code: 'PUR-0001' },
+  product: { id: 'prd-1', name: 'Montre', name_fr: null, name_ar: null },
+  variant: null,
+  quantity_base: '400.000000',
+  base_unit: 'pcs',
+  ...overrides,
+});
+
+export const tripSummary = (overrides: Partial<TripSummary> = {}): TripSummary => ({
+  budget_dzd: '0.000000',
+  purchases: { count: 0, total_dzd: '0', balance_due_dzd: '0' },
+  expenses: {
+    count: 0,
+    total_dzd: '0',
+    pending_dzd: '0',
+    unallocated_dzd: '0',
+    by_category: [],
+  },
+  spent_dzd: '0',
+  remaining_dzd: '0.000000',
+  used_percent: null,
   ...overrides,
 });

@@ -11,6 +11,7 @@ import {
   purchaseItem,
   purchasePayment,
   trip,
+  tripSummary,
 } from '../../test/catalogData';
 import { apiError, connectedRoutes, fakeApi, makeWorkspace } from '../../test/fakeApi';
 import { currentPath, openSession, renderApp, resetBrowser } from '../../test/renderApp';
@@ -324,13 +325,13 @@ describe('achats', () => {
       [`GET ${WS}/currency-exchanges/summary`]: { body: { data: [] } },
       [`GET ${WS}/trips/trip-1/summary`]: {
         body: {
-          data: {
+          data: tripSummary({
             budget_dzd: '20000.000000',
             purchases: { count: 1, total_dzd: '25000.000000', balance_due_dzd: '0' },
             spent_dzd: '25000.000000',
             remaining_dzd: '-5000.000000',
             used_percent: '125.00',
-          },
+          }),
         },
       },
     });

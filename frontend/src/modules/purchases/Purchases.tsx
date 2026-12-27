@@ -115,8 +115,8 @@ export function Purchases() {
               {totals && (
                 <dl className="flex flex-wrap gap-x-10 gap-y-3">
                   {[
-                    { label: t('purchase.committed'), value: totals.total_amount_dzd },
-                    { label: t('purchase.toPay'), value: totals.balance_due_dzd },
+                    { label: t('purchase.committed'), value: totals.total_amount_dzd ?? '0' },
+                    { label: t('purchase.toPay'), value: totals.balance_due_dzd ?? '0' },
                   ].map(({ label, value }) => (
                     <div key={label}>
                       <dt className="text-sm text-neutral-600 dark:text-neutral-400">{label}</dt>

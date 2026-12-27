@@ -1,4 +1,5 @@
 import type {
+  AllocationPreview,
   AttachedDocument,
   Conversion,
   CostPreview,
@@ -7,6 +8,7 @@ import type {
   CurrentRate,
   ExchangeRate,
   ExchangeSummary,
+  Expense,
   ExpenseCategory,
   Paginated,
   PaymentMethod,
@@ -68,6 +70,7 @@ export const catalogApi = {
   currencyExchanges: resource<CurrencyExchange>('currency-exchanges'),
   paymentMethods: resource<PaymentMethod>('payment-methods'),
   purchases: resource<Purchase>('purchases'),
+  expenses: resource<Expense>('expenses'),
 
   supplierOptions: async (workspaceId: string) =>
     (
@@ -140,6 +143,26 @@ export const catalogApi = {
         { reason }
       )
     ).data.data,
+  /** Approbation, refus, annulation ou répartition d'une dépense. */
+  updateExpense: async (
+    workspaceId: string,
+    id: string,
+    action: 'approve' | 'reject' | 'cancel' | 'allocation',
+    payload: Payload = {}
+  ) =>
+    (
+      await apiClient.put<{ data: Expense }>(
+        `/workspaces/${workspaceId}/expenses/${id}/${action}`,
+        payload
+      )
+    ).data.data,
+  previewAllocation: async (workspaceId: string, payload: Payload) =>
+    (
+      await apiClient.post<{ data: AllocationPreview }>(
+        `/workspaces/${workspaceId}/expenses/allocation-preview`,
+        payload
+      )
+    ).data.data,
   /** Prix obtenus pour un produit, avec les achats auxquels ils appartiennent. */
   priceHistory: async (workspaceId: string, productId: string) =>
     (
@@ -164,7 +187,7 @@ export const catalogApi = {
 };
 
 /** Fiches qui acceptent des pièces jointes. */
-export type DocumentOwner = 'trips' | 'purchases';
+export type DocumentOwner = 'trips' | 'purchases' | 'expenses';
 
 const documentsUrl = (workspaceId: string, owner: DocumentOwner, id: string) =>
   `/workspaces/${workspaceId}/${owner}/${id}/documents`;
