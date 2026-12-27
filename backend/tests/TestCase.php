@@ -32,7 +32,7 @@ abstract class TestCase extends BaseTestCase
         // y compris si une configuration en cache a remplace les valeurs ci-dessus.
         $database = (string) $app['config']->get('database.connections.' . $app['config']->get('database.default') . '.database');
 
-        if ($database !== ':memory:' && !str_ends_with($database, '_test')) {
+        if (!str_ends_with($database, '_test')) {
             throw new RuntimeException("Tests refuses : la base « {$database} » n'est pas une base de test.");
         }
 
@@ -58,26 +58,22 @@ abstract class TestCase extends BaseTestCase
             'BCRYPT_ROUNDS' => '4',
         ];
 
-        if ($host = getenv('TEST_DB_HOST')) {
-            return $common + [
-                'DB_CONNECTION' => 'pgsql',
-                'DB_HOST' => $host,
-                'DB_PORT' => '5432',
-                'DB_DATABASE' => (string) getenv('TEST_DB_DATABASE'),
-                'DB_USERNAME' => (string) getenv('TEST_DB_USERNAME'),
-                'DB_PASSWORD' => (string) getenv('TEST_DB_PASSWORD'),
-                'CACHE_DRIVER' => 'redis',
-                'REDIS_HOST' => (string) getenv('TEST_REDIS_HOST'),
-                'REDIS_PASSWORD' => (string) getenv('TEST_REDIS_PASSWORD'),
-                'REDIS_CACHE_DB' => getenv('TEST_REDIS_CACHE_DB') ?: '1',
-            ];
-        }
+        // Pas de repli sur SQLite : les index partiels, cles composees et types numeriques testes sont ceux de PostgreSQL
+        $host = getenv('TEST_DB_HOST') ?: throw new RuntimeException(
+            'Tests refuses : aucune base PostgreSQL de test. Lancez : docker compose -f docker-compose.test.yml run --rm backend'
+        );
 
         return $common + [
-            'DB_CONNECTION' => 'sqlite',
-            'DB_DATABASE' => ':memory:',
-            'CACHE_DRIVER' => 'array',
-            'REDIS_HOST' => 'redis.invalid',
+            'DB_CONNECTION' => 'pgsql',
+            'DB_HOST' => $host,
+            'DB_PORT' => '5432',
+            'DB_DATABASE' => (string) getenv('TEST_DB_DATABASE'),
+            'DB_USERNAME' => (string) getenv('TEST_DB_USERNAME'),
+            'DB_PASSWORD' => (string) getenv('TEST_DB_PASSWORD'),
+            'CACHE_DRIVER' => 'redis',
+            'REDIS_HOST' => (string) getenv('TEST_REDIS_HOST'),
+            'REDIS_PASSWORD' => (string) getenv('TEST_REDIS_PASSWORD'),
+            'REDIS_CACHE_DB' => getenv('TEST_REDIS_CACHE_DB') ?: '1',
         ];
     }
 }

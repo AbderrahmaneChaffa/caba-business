@@ -2,12 +2,14 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\UpsertsReferenceData;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class UnitSeeder extends Seeder
 {
+    use UpsertsReferenceData;
+
     /**
      * Run the database seeds.
      */
@@ -38,7 +40,7 @@ class UnitSeeder extends Seeder
                 'symbol' => 'ctn',
                 'symbol_native' => 'كرتون',
                 'type' => 'count',
-                'base_factor' => 1,
+                'base_factor' => null, // contenu defini par produit
                 'base_unit_id' => null,
                 'is_base' => false,
                 'is_default' => true,
@@ -54,7 +56,7 @@ class UnitSeeder extends Seeder
                 'symbol' => 'box',
                 'symbol_native' => 'صندوق',
                 'type' => 'count',
-                'base_factor' => 1,
+                'base_factor' => null, // contenu defini par produit
                 'base_unit_id' => null,
                 'is_base' => false,
                 'is_default' => true,
@@ -70,7 +72,7 @@ class UnitSeeder extends Seeder
                 'symbol' => 'pack',
                 'symbol_native' => 'حزمة',
                 'type' => 'count',
-                'base_factor' => 1,
+                'base_factor' => null, // contenu defini par produit
                 'base_unit_id' => null,
                 'is_base' => false,
                 'is_default' => true,
@@ -262,20 +264,7 @@ class UnitSeeder extends Seeder
         ];
 
         foreach ($units as $unit) {
-            $exists = DB::table('units')
-                ->where('workspace_id', $unit['workspace_id'])
-                ->where('symbol', $unit['symbol'])
-                ->exists();
-            if ($exists) {
-                $updateData = $unit;
-                unset($updateData['id']);
-                DB::table('units')
-                    ->where('workspace_id', $unit['workspace_id'])
-                    ->where('symbol', $unit['symbol'])
-                    ->update($updateData);
-            } else {
-                DB::table('units')->insert($unit);
-            }
+            $this->upsertReference('units', ['workspace_id' => null, 'symbol' => $unit['symbol']], $unit);
         }
     }
 }

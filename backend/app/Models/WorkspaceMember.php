@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Concerns\RecordsAudit;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WorkspaceMember extends Model
 {
-    use HasFactory, \App\Models\Concerns\HasUuid;
+    use HasFactory, RecordsAudit, \App\Models\Concerns\HasUuid;
 
     protected $fillable = [
         'workspace_id',

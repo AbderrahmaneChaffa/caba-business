@@ -96,7 +96,70 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     Route::get('/workspaces/{workspace}/permissions', [\App\Http\Controllers\Api\RoleController::class, 'permissions'])->middleware('permission:view_roles')->name('workspaces.permissions.index');
 
     // ========================================================================
-    // BUSINESS MODULES (Will be implemented in Phases 4-7) - COMMENTED OUT
+    // REFERENTIELS (phase 1)
+    // ========================================================================
+    Route::prefix('/workspaces/{workspace}')->group(function () {
+        // Devises et unites : listes communes, lisibles par tout membre (elles alimentent les formulaires)
+        Route::controller(\App\Http\Controllers\Api\CurrencyController::class)->prefix('currencies')->name('currencies.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('permission:manage_currencies')->name('store');
+            Route::put('/{currency}', 'update')->middleware('permission:manage_currencies')->name('update');
+            Route::delete('/{currency}', 'destroy')->middleware('permission:manage_currencies')->name('destroy');
+        });
+
+        Route::controller(\App\Http\Controllers\Api\UnitController::class)->prefix('units')->name('units.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('permission:manage_units')->name('store');
+            Route::put('/{unit}', 'update')->middleware('permission:manage_units')->name('update');
+            Route::delete('/{unit}', 'destroy')->middleware('permission:manage_units')->name('destroy');
+        });
+
+        Route::controller(\App\Http\Controllers\Api\ExchangeRateController::class)->prefix('exchange-rates')->name('exchange-rates.')->group(function () {
+            Route::middleware('permission:manage_exchange_rates,view_purchases,view_expenses')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/current', 'current')->name('current');
+                Route::get('/convert', 'convert')->name('convert');
+            });
+            Route::post('/', 'store')->middleware('permission:manage_exchange_rates')->name('store');
+            Route::delete('/{exchangeRate}', 'destroy')->middleware('permission:manage_exchange_rates')->name('destroy');
+        });
+
+        Route::controller(\App\Http\Controllers\Api\ProductCategoryController::class)->prefix('categories')->name('categories.')->group(function () {
+            Route::get('/', 'index')->middleware('permission:view_products')->name('index');
+            Route::post('/', 'store')->middleware('permission:edit_products')->name('store');
+            Route::put('/{category}', 'update')->middleware('permission:edit_products')->name('update');
+            Route::delete('/{category}', 'destroy')->middleware('permission:edit_products')->name('destroy');
+        });
+
+        Route::controller(\App\Http\Controllers\Api\ExpenseCategoryController::class)->prefix('expense-categories')->name('expense-categories.')->group(function () {
+            Route::get('/', 'index')->middleware('permission:view_expenses,manage_expense_categories')->name('index');
+            Route::post('/', 'store')->middleware('permission:manage_expense_categories')->name('store');
+            Route::put('/{expenseCategory}', 'update')->middleware('permission:manage_expense_categories')->name('update');
+            Route::delete('/{expenseCategory}', 'destroy')->middleware('permission:manage_expense_categories')->name('destroy');
+        });
+
+        Route::controller(\App\Http\Controllers\Api\SupplierController::class)->prefix('suppliers')->name('suppliers.')->group(function () {
+            Route::get('/', 'index')->middleware('permission:view_suppliers')->name('index');
+            Route::post('/', 'store')->middleware('permission:create_suppliers')->name('store');
+            Route::get('/{supplier}', 'show')->middleware('permission:view_suppliers')->name('show');
+            Route::put('/{supplier}', 'update')->middleware('permission:edit_suppliers')->name('update');
+            Route::delete('/{supplier}', 'destroy')->middleware('permission:delete_suppliers')->name('destroy');
+        });
+
+        Route::controller(\App\Http\Controllers\Api\ProductController::class)->prefix('products')->name('products.')->group(function () {
+            Route::get('/', 'index')->middleware('permission:view_products')->name('index');
+            Route::post('/', 'store')->middleware('permission:create_products')->name('store');
+            Route::get('/{product}', 'show')->middleware('permission:view_products')->name('show');
+            Route::put('/{product}', 'update')->middleware('permission:edit_products')->name('update');
+            Route::delete('/{product}', 'destroy')->middleware('permission:delete_products')->name('destroy');
+            // Le resultat contient le taux de change : memes droits que les taux
+            Route::post('/{product}/cost-preview', 'costPreview')
+                ->middleware(['permission:view_products', 'permission:manage_exchange_rates,view_purchases,view_expenses'])->name('cost-preview');
+        });
+    });
+
+    // ========================================================================
+    // MODULES A VENIR (phases 2 a 12)
     // ========================================================================
 
     // Trips
@@ -104,20 +167,6 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     // Route::put('/workspaces/{workspace}/trips/{trip}/status', \App\Http\Controllers\Api\TripController::class.'@updateStatus')->name('trips.status');
     // Route::get('/workspaces/{workspace}/trips/{trip}/summary', \App\Http\Controllers\Api\TripController::class.'@summary')->name('trips.summary');
     // Route::get('/workspaces/{workspace}/trips/comparison', \App\Http\Controllers\Api\TripController::class.'@comparison')->name('trips.comparison');
-
-    // Suppliers
-    // Route::apiResource('/workspaces/{workspace}/suppliers', \App\Http\Controllers\Api\SupplierController::class)->names('suppliers');
-    // Route::apiResource('/workspaces/{workspace}/suppliers/{supplier}/contacts', \App\Http\Controllers\Api\SupplierContactController::class)->names('suppliers.contacts');
-
-    // Products
-    // Route::apiResource('/workspaces/{workspace}/products', \App\Http\Controllers\Api\ProductController::class)->names('products');
-    // Route::apiResource('/workspaces/{workspace}/products/{product}/variants', \App\Http\Controllers\Api\ProductVariantController::class)->names('products.variants');
-    // Route::apiResource('/workspaces/{workspace}/products/{product}/images', \App\Http\Controllers\Api\ProductImageController::class)->names('products.images');
-    // Route::put('/workspaces/{workspace}/products/{product}/images/{image}/primary', \App\Http\Controllers\Api\ProductImageController::class.'@setPrimary')->name('products.images.primary');
-
-    // Categories & Units
-    // Route::apiResource('/workspaces/{workspace}/categories', \App\Http\Controllers\Api\CategoryController::class)->names('categories');
-    // Route::apiResource('/workspaces/{workspace}/units', \App\Http\Controllers\Api\UnitController::class)->names('units');
 
     // Purchases
     // Route::apiResource('/workspaces/{workspace}/purchases', \App\Http\Controllers\Api\PurchaseController::class)->names('purchases');
@@ -129,13 +178,8 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
 
     // Expenses
     // Route::apiResource('/workspaces/{workspace}/expenses', \App\Http\Controllers\Api\ExpenseController::class)->names('expenses');
-    // Route::apiResource('/workspaces/{workspace}/expense-categories', \App\Http\Controllers\Api\ExpenseCategoryController::class)->names('expense-categories');
     // Route::post('/workspaces/{workspace}/expenses/bulk-allocate', \App\Http\Controllers\Api\ExpenseController::class.'@bulkAllocate')->name('expenses.bulk-allocate');
     // Route::get('/workspaces/{workspace}/expenses/unallocated', \App\Http\Controllers\Api\ExpenseController::class.'@unallocated')->name('expenses.unallocated');
-
-    // Exchange Rates
-    // Route::apiResource('/workspaces/{workspace}/exchange-rates', \App\Http\Controllers\Api\ExchangeRateController::class)->names('exchange-rates');
-    // Route::get('/workspaces/{workspace}/exchange-rates/latest', \App\Http\Controllers\Api\ExchangeRateController::class.'@latest')->name('exchange-rates.latest');
 
     // Currency Exchange
     // Route::apiResource('/workspaces/{workspace}/currency-exchanges', \App\Http\Controllers\Api\CurrencyExchangeController::class)->names('currency-exchanges');

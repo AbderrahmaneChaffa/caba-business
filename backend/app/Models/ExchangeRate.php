@@ -2,13 +2,19 @@
 
 namespace App\Models;
 
+use App\Concerns\BelongsToWorkspace;
+use App\Concerns\RecordsAudit;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class ExchangeRate extends Model
 {
-    use HasFactory, \App\Models\Concerns\HasUuid;
+    use BelongsToWorkspace, HasFactory, RecordsAudit, \App\Models\Concerns\HasUuid;
+
+    // Entre deux taux saisis dans la meme seconde, le dernier l'emporte
+    protected $dateFormat = 'Y-m-d H:i:s.u';
 
     protected $fillable = [
         'workspace_id',
@@ -17,6 +23,7 @@ class ExchangeRate extends Model
         'rate_type',
         'rate',
         'rate_date',
+        'source',
         'source_id',
         'source_type',
         'notes',
@@ -27,11 +34,6 @@ class ExchangeRate extends Model
         'rate' => 'decimal:8',
         'rate_date' => 'date',
     ];
-
-    public function workspace(): BelongsTo
-    {
-        return $this->belongsTo(Workspace::class);
-    }
 
     public function fromCurrency(): BelongsTo
     {
@@ -48,9 +50,10 @@ class ExchangeRate extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function source()
+    /** Achat, depense ou vente dont provient un taux de transaction. */
+    public function origin(): MorphTo
     {
-        return $this->morphTo('source');
+        return $this->morphTo('origin', 'source_type', 'source_id');
     }
 
     public function isOfficial(): bool

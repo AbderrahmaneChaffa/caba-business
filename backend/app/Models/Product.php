@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Concerns\BelongsToWorkspace;
+use App\Concerns\RecordsAudit;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
 {
-    use HasFactory, SoftDeletes, \App\Models\Concerns\HasUuid;
+    use BelongsToWorkspace, HasFactory, RecordsAudit, SoftDeletes, \App\Models\Concerns\HasUuid;
 
     /**
      * Indicates if the IDs are auto-incrementing.
@@ -34,6 +36,7 @@ class Product extends Model
         'name_ar',
         'name_fr',
         'description',
+        'origin_country',
         'category_id',
         'brand_id',
         'base_unit_id',
@@ -72,9 +75,9 @@ class Product extends Model
         'deleted_at' => 'datetime',
     ];
 
-    public function workspace(): BelongsTo
+    public function category(): BelongsTo
     {
-        return $this->belongsTo(Workspace::class);
+        return $this->belongsTo(ProductCategory::class, 'category_id');
     }
 
     public function baseUnit(): BelongsTo
@@ -94,7 +97,12 @@ class Product extends Model
 
     public function variants(): HasMany
     {
-        return $this->hasMany(ProductVariant::class);
+        return $this->hasMany(ProductVariant::class)->orderBy('name');
+    }
+
+    public function packagings(): HasMany
+    {
+        return $this->hasMany(ProductPackaging::class)->orderBy('quantity');
     }
 
     public function images(): HasMany

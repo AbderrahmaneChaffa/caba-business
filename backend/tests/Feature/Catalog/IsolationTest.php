@@ -1,0 +1,217 @@
+<?php
+
+use App\Models\AuditLog;
+use App\Models\Currency;
+use App\Models\ExchangeRate;
+use App\Models\ExpenseCategory;
+use App\Models\Product;
+use App\Models\ProductCategory;
+use App\Models\Supplier;
+use App\Models\Unit;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+
+require_once __DIR__ . '/helpers.php';
+
+beforeEach(function () {
+    $this->a = Company::create('staff', 'accountant', 'manager');
+    $this->b = Company::create();
+
+    // Une fiche de chaque sorte dans l'entreprise A
+    $this->ids = [
+        'suppliers' => $this->a->post('suppliers', ['name' => 'Fournisseur A', 'contacts' => [['name' => 'Li']]])->json('data.id'),
+        'products' => boxedProduct($this->a, ['variants' => [['name' => 'Rouge']]]),
+        'categories' => $this->a->post('categories', ['name' => 'Montres'])->json('data.id'),
+        'expense-categories' => $this->a->post('expense-categories', ['name' => 'Pourboires'])->json('data.id'),
+        'units' => $this->a->post('units', ['name' => 'Sac', 'symbol' => 'sac', 'type' => 'count'])->json('data.id'),
+        'currencies' => $this->a->post('currencies', ['code' => 'MAD', 'name' => 'Dirham marocain'])->json('data.id'),
+        'exchange-rates' => $this->a->post('exchange-rates', ['currency_id' => currency('EUR'), 'rate_type' => 'actual', 'rate' => '250', 'rate_date' => '2026-12-01'])->json('data.id'),
+    ];
+});
+
+const RESOURCES = ['suppliers', 'products', 'categories', 'expense-categories', 'units', 'currencies', 'exchange-rates'];
+
+test('une autre entreprise ne voit, ne modifie ni ne supprime aucune fiche', function (string $resource) {
+    $id = $this->ids[$resource];
+    expect($id)->not->toBeNull();
+
+    $listed = collect($this->b->get($resource)->assertOk()->json('data'))->pluck('id');
+    expect($listed)->not->toContain($id);
+
+    if (in_array($resource, ['suppliers', 'products'], true)) {
+        $this->b->get("{$resource}/{$id}")->assertNotFound();
+    }
+    if ($resource !== 'exchange-rates') {
+        $this->b->put("{$resource}/{$id}", ['name' => 'Pirate'])->assertNotFound();
+    }
+    $this->b->delete("{$resource}/{$id}")->assertNotFound();
+
+    // Intacte chez son proprietaire
+    $mine = collect($this->a->get($resource)->assertOk()->json('data'))->firstWhere('id', $id);
+    expect($mine)->not->toBeNull()->and($mine['name'] ?? '')->not->toBe('Pirate');
+})->with(RESOURCES);
+
+test('un membre d\'une autre entreprise est refuse sur toutes les routes de l\'espace', function (string $resource) {
+    $intruder = $this->b->members['owner'];
+    $url = "/api/v1/workspaces/{$this->a->workspace->id}/{$resource}";
+
+    $this->actingAs($intruder)->getJson($url)->assertForbidden();
+    $this->actingAs($intruder)->postJson($url, ['name' => 'X'])->assertForbidden();
+    $this->actingAs($intruder)->deleteJson("{$url}/{$this->ids[$resource]}")->assertForbidden();
+})->with(RESOURCES);
+
+test('aucune relation ne peut designer une fiche d\'une autre entreprise', function () {
+    $product = boxedProduct($this->b);
+
+    $this->b->put("products/{$product}", ['category_id' => $this->ids['categories']])->assertJsonValidationErrorFor('category_id');
+    $this->b->put("products/{$product}", ['sale_unit_id' => $this->ids['units']])->assertJsonValidationErrorFor('sale_unit_id');
+    $this->b->put("products/{$product}", ['packagings' => [['unit_id' => $this->ids['units'], 'quantity' => '5']]])->assertJsonValidationErrorFor('packagings.0.unit_id');
+    $this->b->post('suppliers', ['name' => 'F', 'preferred_currency_id' => $this->ids['currencies']])->assertJsonValidationErrorFor('preferred_currency_id');
+    $this->b->post('exchange-rates', ['currency_id' => $this->ids['currencies'], 'rate_type' => 'actual', 'rate' => '1', 'rate_date' => '2026-12-01'])->assertJsonValidationErrorFor('currency_id');
+    $this->b->get('products?category_id=' . $this->ids['categories'])->assertJsonValidationErrorFor('category_id');
+    $this->b->post("products/{$this->ids['products']}/cost-preview", ['quantity' => '1', 'unit_id' => unit('pcs'), 'total' => '1', 'currency_id' => currency('DZD')])->assertNotFound();
+    $this->b->get('exchange-rates/convert?amount=1&from=' . $this->ids['currencies'] . '&to=' . currency('DZD'))->assertJsonValidationErrorFor('from');
+});
+
+test('le contact ou la variante d\'une autre fiche ne peut pas etre reprise', function () {
+    $contact = $this->a->get("suppliers/{$this->ids['suppliers']}")->json('data.contacts.0.id');
+    $variant = $this->a->get("products/{$this->ids['products']}")->json('data.variants.0.id');
+
+    foreach ([$this->a, $this->b] as $company) { // meme refus a l'interieur de l'entreprise A
+        $company->post('suppliers', ['name' => 'Autre', 'contacts' => [['id' => $contact, 'name' => 'Vole']]])->assertJsonValidationErrorFor('contacts.0.id');
+        $company->post('products', ['name' => 'Autre', 'variants' => [['id' => $variant, 'name' => 'Vole']]])->assertJsonValidationErrorFor('variants.0.id');
+    }
+
+    expect($this->a->get("suppliers/{$this->ids['suppliers']}")->json('data.contacts.0.name'))->toBe('Li')
+        ->and($this->a->get('suppliers')->json('meta.total'))->toBe(1); // rien n'a ete cree a moitie
+});
+
+test('PostgreSQL refuse lui-meme un lien entre deux entreprises', function () {
+    $product = boxedProduct($this->b);
+
+    DB::table('products')->where('id', $product)->update(['category_id' => $this->ids['categories']]);
+})->throws(QueryException::class, 'products_category_same_workspace');
+
+test('les taux d\'une entreprise n\'entrent jamais dans les calculs d\'une autre', function () {
+    $this->b->get('exchange-rates/convert?amount=1&from=' . currency('EUR') . '&to=' . currency('DZD'))
+        ->assertStatus(422)->assertJsonPath('error.code', 'RATE_MISSING');
+});
+
+test('deux entreprises peuvent utiliser les memes codes et noms', function () {
+    foreach ([$this->a, $this->b] as $company) {
+        $company->post('suppliers', ['name' => 'F', 'code' => 'F-1'])->assertCreated();
+        $company->post('products', ['name' => 'P', 'code' => 'P-1', 'barcode' => '6130000000017', 'variants' => [['name' => 'V', 'code' => 'V-1']]])->assertCreated();
+        $company->post('categories', ['name' => 'Sacs'])->assertCreated();
+        $company->post('expense-categories', ['name' => 'Taxi'])->assertCreated();
+        $company->post('units', ['name' => 'Rouleau', 'symbol' => 'rl', 'type' => 'count'])->assertCreated();
+        $company->post('currencies', ['code' => 'TND', 'name' => 'Dinar tunisien'])->assertCreated();
+    }
+});
+
+test('sans espace de travail etabli, lire des donnees d\'entreprise echoue au lieu de tout renvoyer', function (string $model) {
+    app()->forgetInstance('current_workspace_id');
+    config(['workspace.id' => null]);
+
+    expect(fn () => $model::query()->count())->toThrow(LogicException::class);
+})->with([Supplier::class, Product::class, ProductCategory::class, ExchangeRate::class, AuditLog::class]);
+
+test('sans espace de travail etabli, seules les references communes sont visibles', function (string $model) {
+    app()->forgetInstance('current_workspace_id');
+    config(['workspace.id' => null]);
+
+    expect($model::query()->whereNotNull('workspace_id')->count())->toBe(0)
+        ->and($model::query()->count())->toBeGreaterThan(0);
+})->with([Currency::class, Unit::class, ExpenseCategory::class]);
+
+test('une ecriture dans un autre espace est refusee par le modele', function () {
+    $supplier = Supplier::withoutGlobalScope('workspace')->findOrFail($this->ids['suppliers']);
+    app()->instance('current_workspace_id', $this->b->workspace->id);
+
+    expect(fn () => $supplier->update(['name' => 'Pirate']))->toThrow(LogicException::class)
+        ->and(fn () => $supplier->delete())->toThrow(LogicException::class)
+        ->and(fn () => Supplier::create(['workspace_id' => $this->a->workspace->id, 'code' => 'X', 'name' => 'X']))->toThrow(LogicException::class);
+});
+
+test('les permissions de chaque role s\'appliquent cote serveur', function () {
+    $body = ['name' => 'Essai', 'code' => 'ESS', 'symbol' => 'ess', 'type' => 'count',
+        'currency_id' => currency('USD'), 'rate_type' => 'actual', 'rate' => '230', 'rate_date' => '2026-12-01'];
+
+    // role => [ressource => [lecture, creation, suppression]]
+    $expected = [
+        'manager' => [
+            'suppliers' => [200, 201, 403], 'products' => [200, 201, 403], 'categories' => [200, 201, 204],
+            'expense-categories' => [200, 201, 204], 'units' => [200, 201, 204], 'currencies' => [200, 201, 204], 'exchange-rates' => [200, 201, 204],
+        ],
+        'staff' => [
+            'suppliers' => [200, 403, 403], 'products' => [200, 403, 403], 'categories' => [200, 403, 403],
+            'expense-categories' => [200, 403, 403], 'units' => [200, 403, 403], 'currencies' => [200, 403, 403], 'exchange-rates' => [200, 403, 403],
+        ],
+        'accountant' => [
+            'suppliers' => [403, 403, 403], 'products' => [403, 403, 403], 'categories' => [403, 403, 403],
+            'expense-categories' => [200, 403, 403], 'units' => [200, 403, 403], 'currencies' => [200, 201, null], 'exchange-rates' => [200, 201, null],
+        ],
+    ];
+
+    foreach (['staff', 'accountant', 'manager'] as $role) {
+        foreach ($expected[$role] as $resource => [$read, $create, $delete]) {
+            $data = $resource === 'currencies' ? ['code' => $role === 'manager' ? 'QAR' : 'KWD', 'name' => $role] : [...$body, 'name' => "Essai {$role}"];
+
+            expect($this->a->get($resource, $role)->status())->toBe($read, "{$role} lit {$resource}")
+                ->and($this->a->post($resource, $data, $role)->status())->toBe($create, "{$role} cree {$resource}");
+            if ($delete) {
+                expect($this->a->delete("{$resource}/{$this->ids[$resource]}", $role)->status())->toBe($delete, "{$role} supprime {$resource}");
+            }
+            $this->a->put("{$resource}/{$this->ids[$resource]}", ['name' => 'Y'], 'staff')
+                ->assertStatus($resource === 'exchange-rates' ? 405 : 403);
+        }
+    }
+});
+
+test('un membre desactive perd immediatement l\'acces', function () {
+    $this->a->get('suppliers', 'staff')->assertOk();
+    DB::table('workspace_members')->where('user_id', $this->a->members['staff']->id)->update(['status' => 'inactive']);
+    $this->a->get('suppliers', 'staff')->assertForbidden();
+});
+
+test('toute route d\'un espace exige connexion, appartenance et permission declaree', function () {
+    // Listes communes sans donnee d'entreprise sensible, et routes dont le controleur verifie lui-meme le role
+    $withoutPermission = [
+        'currencies.index', 'units.index',
+        'workspaces.show', 'workspaces.update', 'workspaces.destroy', 'workspaces.switch',
+        'workspaces.members.store', 'workspaces.members.update', 'workspaces.members.destroy',
+        'workspaces.invitations.store', 'workspaces.invitations.destroy', 'workspaces.invitations.resend',
+        'workspaces.roles.store', 'workspaces.roles.update', 'workspaces.roles.destroy',
+    ];
+
+    $routes = collect(Route::getRoutes())->filter(fn ($route) => str_contains($route->uri(), 'workspaces/{workspace}'));
+    expect($routes->count())->toBeGreaterThan(40);
+
+    foreach ($routes as $route) {
+        $middleware = $route->gatherMiddleware();
+        expect($middleware)->toContain('auth:sanctum', 'active', 'verified', 'tenant', 'workspace');
+
+        if (!in_array($route->getName(), $withoutPermission, true)) {
+            expect(collect($middleware)->contains(fn ($m) => str_starts_with($m, 'permission:')))->toBeTrue($route->getName());
+        }
+    }
+});
+
+test('tout modele portant workspace_id est cloisonne, ou explicitement en attente de son module', function () {
+    // A reduire a chaque phase : ces modeles n'ont encore aucune route
+    $pending = ['Customer', 'ExchangeRateNotebook', 'Expense', 'InventoryBatch', 'PaymentMethod', 'Purchase', 'Sale', 'Trip', 'UsageTracking', 'Warehouse'];
+    // Lus avant que l'espace soit etabli, ou toujours a travers l'espace lui-meme
+    $throughWorkspace = ['Role', 'Subscription', 'User', 'WorkspaceInvitation', 'WorkspaceMember', 'WorkspaceSetting'];
+
+    $unscoped = collect(glob(app_path('Models/*.php')))
+        ->map(fn (string $file) => basename($file, '.php'))
+        ->filter(function (string $name) {
+            $model = new ("App\\Models\\{$name}")();
+
+            return in_array('workspace_id', [...$model->getFillable(), ...Schema::getColumnListing($model->getTable())], true)
+                && !$model->hasGlobalScope('workspace');
+        });
+
+    expect($unscoped->values()->all())->toEqualCanonicalizing([...$pending, ...$throughWorkspace]);
+});

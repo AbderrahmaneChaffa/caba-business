@@ -14,7 +14,6 @@ class DatabaseSeeder extends Seeder
         // Core reference data (no dependencies)
         $this->call(CurrencySeeder::class);
         $this->call(UnitSeeder::class);
-        $this->call(UnitConversionSeeder::class);
 
         // Expense categories
         $this->call(ExpenseCategorySeeder::class);

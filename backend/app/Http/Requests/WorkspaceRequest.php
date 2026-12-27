@@ -34,7 +34,7 @@ class StoreWorkspaceRequest extends WorkspaceRequest
             'slug' => ['sometimes', 'string', 'max:255', 'unique:workspaces'],
             'description' => ['sometimes', 'nullable', 'string'],
             'logo' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'default_currency' => ['sometimes', 'string', 'size:3', 'exists:currencies,code'],
+            'default_currency' => ['sometimes', 'string', 'size:3', \Illuminate\Validation\Rule::exists('currencies', 'code')->whereNull('workspace_id')],
             'default_locale' => ['sometimes', 'string', 'size:5', 'in:fr,ar,en'],
             'timezone' => ['sometimes', 'string', 'max:50'],
         ];
@@ -50,7 +50,7 @@ class UpdateWorkspaceRequest extends WorkspaceRequest
             'slug' => ['sometimes', 'string', 'max:255', 'unique:workspaces,slug,' . $this->route('workspace')?->id],
             'description' => ['sometimes', 'nullable', 'string'],
             'logo' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'default_currency' => ['sometimes', 'string', 'size:3', 'exists:currencies,code'],
+            'default_currency' => ['sometimes', 'string', 'size:3', \Illuminate\Validation\Rule::exists('currencies', 'code')->whereNull('workspace_id')],
             'default_locale' => ['sometimes', 'string', 'size:5', 'in:fr,ar,en'],
             'timezone' => ['sometimes', 'string', 'max:50'],
         ];

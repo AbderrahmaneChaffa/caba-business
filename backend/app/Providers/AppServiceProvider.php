@@ -42,13 +42,13 @@ class AppServiceProvider extends ServiceProvider
         Relation::morphMap([
             'user' => \App\Models\User::class,
             'workspace' => \App\Models\Workspace::class,
-            'trip' => \App\Models\Trips\Trip::class,
-            'supplier' => \App\Models\Suppliers\Supplier::class,
-            'product' => \App\Models\Products\Product::class,
-            'purchase' => \App\Models\Purchases\Purchase::class,
-            'expense' => \App\Models\Expenses\Expense::class,
-            'customer' => \App\Models\Customers\Customer::class,
-            'sale' => \App\Models\Sales\Sale::class,
+            'trip' => \App\Models\Trip::class,
+            'supplier' => \App\Models\Supplier::class,
+            'product' => \App\Models\Product::class,
+            'purchase' => \App\Models\Purchase::class,
+            'expense' => \App\Models\Expense::class,
+            'customer' => \App\Models\Customer::class,
+            'sale' => \App\Models\Sale::class,
         ]);
 
         // Register model observers

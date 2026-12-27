@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Concerns\RecordsAudit;
+use App\Concerns\SharedReference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Currency extends Model
 {
-    use HasFactory, \App\Models\Concerns\HasUuid;
+    use HasFactory, RecordsAudit, SharedReference, \App\Models\Concerns\HasUuid;
 
     /**
      * Indicates if the IDs are auto-incrementing.
@@ -24,6 +26,7 @@ class Currency extends Model
     protected $keyType = 'uuid';
 
     protected $fillable = [
+        'workspace_id',
         'code',
         'name',
         'symbol',

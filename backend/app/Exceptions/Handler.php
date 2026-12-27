@@ -9,6 +9,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -104,6 +105,18 @@ class Handler extends ExceptionHandler
                         'message' => 'Resource not found.',
                     ]
                 ], 404);
+            }
+        });
+
+        // Deux enregistrements simultanes de la meme valeur unique : la base a refuse le second
+        $this->renderable(function (UniqueConstraintViolationException $e, Request $request) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'error' => [
+                        'code' => 'CONFLICT',
+                        'message' => 'This value has just been used by another record.',
+                    ]
+                ], 409);
             }
         });
 

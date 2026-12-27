@@ -2,116 +2,50 @@
 
 namespace App\Concerns;
 
+use App\Models\Workspace;
+use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\App;
+use LogicException;
 
 /**
- * Trait to automatically scope models to the current workspace.
+ * Donnees appartenant a un seul espace de travail.
  *
- * This trait adds a global scope that filters all queries by workspace_id.
- * It also automatically sets the workspace_id when creating new models.
+ * - Toute lecture est limitee a l'espace de la requete ; sans espace etabli, elle echoue.
+ * - Toute ecriture visant un autre espace est refusee.
  *
- * Usage:
- *     class Purchase extends Model
- *     {
- *         use BelongsToWorkspace;
- *     }
- *
- * Requirements:
- * - Model must have a `workspace_id` column (foreign key to workspaces table)
- * - Workspace must be resolved via middleware before any model operations
+ * Hors requete HTTP (tache, commande), etablir l'espace ou retirer explicitement le filtre
+ * avec withoutGlobalScope('workspace').
  */
 trait BelongsToWorkspace
 {
-    /**
-     * Boot the trait and register the global scope.
-     */
     protected static function bootBelongsToWorkspace(): void
     {
-        // Add global scope to automatically filter by workspace_id
         static::addGlobalScope('workspace', function (Builder $builder) {
-            $workspaceId = self::getCurrentWorkspaceId();
-
-            if ($workspaceId) {
-                $builder->where('workspace_id', $workspaceId);
-            }
+            $builder->where($builder->qualifyColumn('workspace_id'), CurrentWorkspace::id());
         });
 
-        // Automatically set workspace_id on creation
         static::creating(function (Model $model) {
-            $workspaceId = self::getCurrentWorkspaceId();
-
-            if ($workspaceId && !$model->workspace_id) {
-                $model->workspace_id = $workspaceId;
-            }
+            $model->workspace_id ??= CurrentWorkspace::id();
         });
+
+        static::saving(fn (Model $model) => self::refuseForeignWorkspace($model));
+        static::deleting(fn (Model $model) => self::refuseForeignWorkspace($model));
     }
 
-    /**
-     * Get the current workspace ID from the application container.
-     */
-    protected static function getCurrentWorkspaceId(): ?string
+    private static function refuseForeignWorkspace(Model $model): void
     {
-        // Try to get from app container (set by ResolveTenant middleware)
-        if (App::bound('current_workspace_id')) {
-            return App::make('current_workspace_id');
-        }
+        $current = CurrentWorkspace::idOrNull();
 
-        // Try to get from config (fallback)
-        return config('workspace.id');
+        if (($current && $model->workspace_id && $model->workspace_id !== $current)
+            || ($model->exists && $model->isDirty('workspace_id'))) {
+            throw new LogicException('Ecriture refusee : cette donnee appartient a un autre espace de travail.');
+        }
     }
 
-    /**
-     * Get the workspace relationship.
-     */
     public function workspace(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\Workspace::class, 'workspace_id');
-    }
-
-    /**
-     * Scope a query to include soft deleted workspace records.
-     */
-    public function scopeWithoutWorkspaceScope(Builder $builder): Builder
-    {
-        return $builder->withoutGlobalScope('workspace');
-    }
-
-    /**
-     * Scope a query to a specific workspace.
-     */
-    public function scopeForWorkspace(Builder $builder, string $workspaceId): Builder
-    {
-        return $builder->withoutWorkspaceScope()->where('workspace_id', $workspaceId);
-    }
-
-    /**
-     * Scope a query to the current workspace (explicit).
-     */
-    public function scopeCurrentWorkspace(Builder $builder): Builder
-    {
-        $workspaceId = self::getCurrentWorkspaceId();
-
-        if ($workspaceId) {
-            return $builder->withoutWorkspaceScope()->where('workspace_id', $workspaceId);
-        }
-
-        return $builder;
-    }
-
-    /**
-     * Determine if the model belongs to the current workspace.
-     */
-    public function belongsToCurrentWorkspace(): bool
-    {
-        $currentWorkspaceId = self::getCurrentWorkspaceId();
-
-        if (!$currentWorkspaceId) {
-            return false;
-        }
-
-        return $this->workspace_id === $currentWorkspaceId;
+        return $this->belongsTo(Workspace::class);
     }
 }

@@ -2,12 +2,14 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\UpsertsReferenceData;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class CurrencySeeder extends Seeder
 {
+    use UpsertsReferenceData;
+
     /**
      * Run the database seeds.
      */
@@ -133,17 +135,27 @@ class CurrencySeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
+            [
+                'id' => Str::uuid(),
+                'code' => 'AED',
+                'name' => 'UAE Dirham',
+                'symbol' => 'AED',
+                'symbol_native' => 'د.إ',
+                'decimal_places' => 2,
+                'thousands_separator' => ',',
+                'decimal_separator' => '.',
+                'symbol_first' => false,
+                'is_base' => false,
+                'is_active' => true,
+                'is_custom' => false,
+                'sort_order' => 8,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
         ];
 
         foreach ($currencies as $currency) {
-            $exists = DB::table('currencies')->where('code', $currency['code'])->exists();
-            if ($exists) {
-                $updateData = $currency;
-                unset($updateData['id']);
-                DB::table('currencies')->where('code', $currency['code'])->update($updateData);
-            } else {
-                DB::table('currencies')->insert($currency);
-            }
+            $this->upsertReference('currencies', ['workspace_id' => null, 'code' => $currency['code']], $currency);
         }
     }
 }

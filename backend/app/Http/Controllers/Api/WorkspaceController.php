@@ -8,6 +8,7 @@ use App\Services\WorkspaceProvisioner;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class WorkspaceController extends Controller
 {
@@ -21,10 +22,10 @@ class WorkspaceController extends Controller
         $workspaces = $user->workspaces()
             ->where('workspace_members.status', 'active')
             ->whereNull('workspaces.deleted_at')
-            ->with(['members' => fn($q) => $q->where('status', 'active')->with('role')])
+            ->with(['members' => fn($q) => $q->where('user_id', $user->id)->where('status', 'active')->with('role.permissions')])
             ->get()
             ->map(function ($workspace) use ($user) {
-                $membership = $workspace->members->where('user_id', $user->id)->first();
+                $membership = $workspace->members->first();
                 return [
                     'id' => $workspace->id,
                     'name' => $workspace->name,
@@ -33,6 +34,8 @@ class WorkspaceController extends Controller
                     'status' => $workspace->status,
                     'trial_ends_at' => $workspace->trial_ends_at,
                     'role' => $membership?->role?->name,
+                    // Pour n'afficher que les actions possibles ; chaque route verifie de toute facon la permission
+                    'permissions' => $membership?->role?->permissions->pluck('name')->values() ?? [],
                     'is_owner' => $workspace->owner_id === $user->id,
                     'default_currency' => $workspace->default_currency,
                     'default_locale' => $workspace->default_locale,
@@ -57,7 +60,7 @@ class WorkspaceController extends Controller
             'slug' => ['sometimes', 'string', 'max:255', 'unique:workspaces'],
             'description' => ['sometimes', 'nullable', 'string'],
             'logo' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'default_currency' => ['sometimes', 'string', 'size:3', 'exists:currencies,code'],
+            'default_currency' => ['sometimes', 'string', 'size:3', Rule::exists('currencies', 'code')->whereNull('workspace_id')],
             'default_locale' => ['sometimes', 'string', 'in:fr,ar,en'],
             'timezone' => ['sometimes', 'string', 'max:50'],
         ]);
@@ -159,7 +162,7 @@ class WorkspaceController extends Controller
             'slug' => ['sometimes', 'string', 'max:255', 'unique:workspaces,slug,' . $workspace->id],
             'description' => ['sometimes', 'nullable', 'string'],
             'logo' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'default_currency' => ['sometimes', 'string', 'size:3', 'exists:currencies,code'],
+            'default_currency' => ['sometimes', 'string', 'size:3', Rule::exists('currencies', 'code')->whereNull('workspace_id')],
             'default_locale' => ['sometimes', 'string', 'in:fr,ar,en'],
             'timezone' => ['sometimes', 'string', 'max:50'],
         ]);

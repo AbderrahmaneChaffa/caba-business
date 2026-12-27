@@ -7,6 +7,10 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
+/**
+ * N'est plus appele : ces contenus fixes (« 1 carton = 24 pieces ») sont faux pour la plupart des produits.
+ * Le contenu d'un carton se definit sur chaque produit (table product_packagings).
+ */
 class UnitConversionSeeder extends Seeder
 {
     use UpsertsReferenceData;

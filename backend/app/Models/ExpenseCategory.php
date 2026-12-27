@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Concerns\RecordsAudit;
+use App\Concerns\SharedReference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ExpenseCategory extends Model
 {
-    use HasFactory, \App\Models\Concerns\HasUuid;
+    use HasFactory, RecordsAudit, SharedReference, \App\Models\Concerns\HasUuid;
 
     /**
      * Indicates if the IDs are auto-incrementing.
@@ -44,11 +46,6 @@ class ExpenseCategory extends Model
         'is_active' => 'boolean',
         'deleted_at' => 'datetime',
     ];
-
-    public function workspace(): BelongsTo
-    {
-        return $this->belongsTo(Workspace::class);
-    }
 
     public function parent(): BelongsTo
     {

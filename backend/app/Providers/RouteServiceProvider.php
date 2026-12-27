@@ -33,7 +33,10 @@ class RouteServiceProvider extends ServiceProvider
             return \App\Models\Workspace::where(Str::isUuid($value) ? 'id' : 'slug', $value)->firstOrFail();
         });
 
-        foreach (['member', 'invitation', 'role'] as $parameter) {
+        foreach ([
+            'member', 'invitation', 'role',
+            'currency', 'exchangeRate', 'unit', 'category', 'expenseCategory', 'supplier', 'product',
+        ] as $parameter) {
             Route::pattern($parameter, '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}');
         }
 

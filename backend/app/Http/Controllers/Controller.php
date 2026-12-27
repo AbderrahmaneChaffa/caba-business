@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\ValidationException;
 
 class Controller extends BaseController
 {
@@ -29,5 +34,62 @@ class Controller extends BaseController
                 'details' => $errors,
             ],
         ], 422);
+    }
+
+    protected function perPage(Request $request): int
+    {
+        return min(100, max(1, $request->integer('per_page', 25)));
+    }
+
+    /** Date du jour dans le fuseau de l'entreprise, pas celui du serveur. */
+    protected function today(): string
+    {
+        return now(app('current_workspace')->timezone)->toDateString();
+    }
+
+    /**
+     * Recherche d'un texte dans plusieurs colonnes, sans tenir compte des majuscules.
+     *
+     * @param  list<string>  $columns
+     */
+    protected function search(Builder $query, string $text, array $columns): void
+    {
+        $pattern = '%' . addcslashes($text, '%_\\') . '%';
+
+        $query->where(function (Builder $query) use ($columns, $pattern) {
+            foreach ($columns as $column) {
+                $query->orWhere($column, 'ilike', $pattern);
+            }
+        });
+    }
+
+    /** « name » croissant, « -name » decroissant ; l'identifiant departage les egalites entre deux pages. */
+    protected function sort(Builder $query, string $sort): void
+    {
+        $query->orderBy(ltrim($sort, '-'), str_starts_with($sort, '-') ? 'desc' : 'asc')->orderBy('id');
+    }
+
+    /**
+     * Aligne les lignes filles (contacts, conditionnements, variantes) sur la liste recue :
+     * mises a jour, ajouts et suppressions. Un identifiant etranger a la fiche est refuse.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    protected function syncChildren(HasMany $relation, array $rows, string $field, string $key = 'id'): void
+    {
+        $existing = $relation->get()->keyBy($key);
+
+        // Les suppressions d'abord : elles liberent les valeurs uniques
+        $existing->except(array_filter(array_column($rows, $key)))->each->delete();
+
+        foreach ($rows as $index => $row) {
+            $child = isset($row[$key]) ? $existing->get($row[$key]) : null;
+
+            if (!$child && $key === 'id' && isset($row['id'])) {
+                throw ValidationException::withMessages(["{$field}.{$index}.id" => __('validation.exists', ['attribute' => 'id'])]);
+            }
+
+            ($child ?? $relation->make())->fill(Arr::except($row, 'id'))->save();
+        }
     }
 }
