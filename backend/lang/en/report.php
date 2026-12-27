@@ -1,0 +1,77 @@
+<?php
+
+return [
+    'name' => [
+        'all' => 'All my data', 'result' => 'Result by month', 'trips' => 'Trip comparison', 'cash' => 'Cash flow', 'sales' => 'Sales', 'purchases' => 'Purchases',
+        'expenses' => 'Expenses', 'exchange' => 'Currency exchange', 'corrections' => 'Stock losses and corrections', 'receivables' => 'Owed by customers', 'payables' => 'Owed to suppliers',
+        'statement' => 'Customer statement', 'stock' => 'Stock value', 'customers' => 'Customers', 'suppliers' => 'Suppliers', 'products' => 'Products',
+    ],
+    'about' => [
+        'result' => 'Sales, costs and net profit, month by month.',
+        'trips' => 'What each trip cost and brought in.',
+        'cash' => 'Money received and paid out, on the payment dates.',
+        'sales' => 'By month, customer, product or trip. Net of returns.',
+        'purchases' => 'By month, supplier, trip or product.',
+        'expenses' => 'By category, month or trip. Approved expenses.',
+        'exchange' => 'What your currency really cost, against the official rate.',
+        'corrections' => 'Pieces lost, damaged or found again.',
+        'receivables' => 'What your customers owe you, by how late it is.',
+        'payables' => 'What you still have to pay, purchase by purchase.',
+        'statement' => 'A customer\'s sales, payments and balance, ready to hand over.',
+        'stock' => 'What is left, batch by batch, at landed cost.',
+        'customers' => 'Contact details, total bought and balance.',
+        'suppliers' => 'Contact details and total purchases.',
+        'products' => 'Codes, categories and quantities in stock.',
+    ],
+    'group' => [
+        'month' => 'Month', 'customer' => 'Customer', 'supplier' => 'Supplier', 'product' => 'Product', 'trip' => 'Trip', 'category' => 'Category', 'expense_category' => 'Category',
+        'warehouse' => 'Warehouse', 'currency' => 'Currency', 'kind' => 'Type', 'method' => 'Payment method', 'reason' => 'Reason', 'operation' => 'Every operation', 'line' => 'Every item',
+    ],
+    'none' => [
+        'customer' => 'No customer', 'supplier' => 'No supplier', 'product' => 'No product', 'trip' => 'No trip', 'category' => 'No category',
+        'expense_category' => 'No category', 'warehouse' => 'On the way', 'currency' => 'No currency', 'method' => 'Not specified', 'kind' => 'Other', 'reason' => 'Other',
+    ],
+    'column' => [
+        'date' => 'Date', 'code' => 'Code', 'kind' => 'Type', 'customer' => 'Customer', 'supplier' => 'Supplier', 'product' => 'Product', 'variant' => 'Variant', 'trip' => 'Trip',
+        'category' => 'Category', 'expense_category' => 'Category', 'warehouse' => 'Warehouse', 'description' => 'Description', 'reason' => 'Reason', 'notes' => 'Note', 'status' => 'Status',
+        'method' => 'Payment method', 'reference' => 'Reference', 'party' => 'Customer or supplier', 'purchase' => 'Purchase', 'phone' => 'Phone', 'email' => 'Email',
+        'name' => 'Name', 'address' => 'Address', 'city' => 'City', 'country' => 'Country', 'tax_id' => 'Tax ID', 'barcode' => 'Barcode', 'weight' => 'Weight (kg)', 'stock' => 'In stock',
+        'operations' => 'Operations', 'quantity' => 'Quantity', 'unit' => 'Unit', 'currency' => 'Currency', 'foreign_amount' => 'Amount in currency', 'exchange_rate' => 'Rate',
+        'revenue' => 'Sales', 'invoiced' => 'Invoiced, tax and delivery included', 'cost' => 'Cost', 'cost_of_goods' => 'Cost of pieces sold', 'late_costs' => 'Costs known after the sale',
+        'profit' => 'Profit', 'margin' => 'Margin', 'net_profit' => 'Net profit', 'net_margin' => 'Share of sales', 'stock_losses' => 'Stock losses', 'other_expenses' => 'Other expenses',
+        'amount_dzd' => 'Amount', 'allocated' => 'Carried by products', 'general' => 'Not on products', 'received' => 'Received', 'paid' => 'Paid out', 'net' => 'Difference',
+        'purchase_costs' => 'Purchases', 'expenses' => 'Expenses', 'total_cost' => 'Total cost', 'net_result' => 'Result to date', 'recovered' => 'Cost recovered',
+        'unit_cost' => 'Cost per piece', 'value' => 'Value', 'loss' => 'Loss', 'balance' => 'Left to pay', 'due_date' => 'Due date', 'days_late' => 'Days late',
+        'not_due' => 'Not due yet', 'late_30' => '1 to 30 days', 'late_60' => '31 to 60 days', 'late_90' => '61 to 90 days', 'late_more' => 'Over 90 days',
+        'paid_amount' => 'Given', 'paid_currency' => 'Currency given', 'received_amount' => 'Received', 'effective_rate' => 'Rate paid', 'official_rate' => 'Official rate',
+        'average_rate' => 'Average rate', 'exchange_cost' => 'Extra cost over official', 'debit' => 'Owed', 'credit' => 'Paid or returned', 'sales_total' => 'Total bought', 'purchases_total' => 'Total purchases',
+    ],
+    // Titres propres a un rapport
+    'own' => [
+        'statement' => ['balance' => 'Balance'], 'customers' => ['balance' => 'Balance'], 'trips' => ['date' => 'Departure', 'revenue' => 'Sales to date'], 'stock' => ['date' => 'Arrival'],
+        'exchange' => ['currency' => 'Currency received', 'amount_dzd' => 'Dinars paid'], 'payables' => ['foreign_amount' => 'Left in currency', 'balance' => 'Left to pay, about'],
+    ],
+    'kind' => [
+        'sale' => 'Sale', 'return' => 'Return', 'payment' => 'Payment', 'refund' => 'Refund', 'opening' => 'Previous balance', 'collected' => 'Received from a customer',
+        'refunded' => 'Given back to a customer', 'paid_purchase' => 'Paid to a supplier', 'paid_expense' => 'Expense',
+    ],
+    'trip_status' => ['planned' => 'Planned', 'in_progress' => 'In progress', 'completed' => 'Completed'],
+    'reason' => [
+        'damaged' => 'Damaged', 'lost' => 'Lost', 'theft' => 'Stolen', 'expired' => 'Expired', 'promotional' => 'Gift or sample', 'found' => 'Found', 'count_correction' => 'Count', 'other' => 'Other',
+    ],
+    'payment_method' => ['Cash' => 'Cash', 'Bank Transfer' => 'Bank transfer', 'CIB (Carte Interbancaire)' => 'CIB card', 'Edahabia' => 'Edahabia card'],
+    'expense_category' => [
+        'transport-shipping' => 'Transport and shipping', 'customs-duties' => 'Customs and duties', 'insurance' => 'Insurance', 'storage-warehousing' => 'Storage',
+        'travel-accommodation' => 'Travel and accommodation', 'bank-fees' => 'Bank fees', 'packaging-labeling' => 'Packaging and labelling', 'quality-control' => 'Quality control',
+        'marketing-sales' => 'Marketing and sales', 'professional-services' => 'Professional services', 'office-administrative' => 'Office and administration', 'other' => 'Other',
+    ],
+    'total' => 'Total',
+    'articles' => 'items',
+    'in_dinars' => ':name (DZD)',
+    'period' => 'From :from to :to',
+    'until' => 'From the beginning to :to',
+    'on_day' => 'As of :date',
+    'printed_on' => 'Produced on :date with Caba Business',
+    'information' => 'Information',
+    'rounding' => 'Cells keep the decimals of the calculation; what you see is rounded to the cent.',
+];

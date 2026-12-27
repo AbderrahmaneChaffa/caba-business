@@ -6,7 +6,6 @@ use App\Models\ExpenseCategory;
 use App\Models\InventoryBatch;
 use App\Models\Product;
 use App\Models\Purchase;
-use App\Models\Sale;
 use App\Models\Trip;
 use App\Support\CurrentWorkspace;
 use App\Support\Margin;
@@ -30,15 +29,19 @@ use Illuminate\Support\Facades\DB;
  */
 class ProfitReport
 {
+    public function __construct(private readonly SoldLines $sold)
+    {
+    }
+
     /**
      * @return array<string, mixed>
      */
     public function overview(string $from, string $to): array
     {
         $month = fn (string $date) => "to_char({$date}, 'YYYY-MM') as month";
-        $lines = DB::query()->fromSub($this->lines($from, $to), 'lines')->groupBy('month')
+        $lines = DB::query()->fromSub($this->sold->items($from, $to), 'lines')->groupBy('month')
             ->selectRaw($month('date') . ', sum(revenue) as revenue, sum(cost) as cost_of_goods')->get();
-        $late = DB::query()->fromSub($this->late($from, $to), 'late')->groupBy('month')
+        $late = DB::query()->fromSub($this->sold->late($from, $to), 'late')->groupBy('month')
             ->selectRaw($month('date') . ', round(sum(amount), 6) as late_costs')->get();
         $losses = $this->table('inventory_adjustments')->whereBetween('adjustment_date', [$from, $to])->where('reason', '<>', 'opening')->where('status', '<>', 'rejected')
             ->groupBy('month')->selectRaw($month('adjustment_date') . ', -sum(total_cost) as stock_losses')->get();
@@ -79,9 +82,9 @@ class ProfitReport
      */
     public function products(string $from, string $to): Builder
     {
-        $sold = DB::query()->fromSub($this->lines($from, $to), 'lines')->groupBy('product_id')
+        $sold = DB::query()->fromSub($this->sold->items($from, $to), 'lines')->groupBy('product_id')
             ->selectRaw('product_id, sum(quantity) as quantity, sum(revenue) as revenue, sum(cost) as cost');
-        $late = DB::query()->fromSub($this->late($from, $to), 'late')->groupBy('product_id')->selectRaw('product_id, round(sum(amount), 6) as amount');
+        $late = DB::query()->fromSub($this->sold->late($from, $to), 'late')->groupBy('product_id')->selectRaw('product_id, round(sum(amount), 6) as amount');
         $rows = Product::withTrashed()->toBase()->joinSub($sold, 'sold', 'sold.product_id', '=', 'products.id')->leftJoinSub($late, 'late', 'late.product_id', '=', 'products.id')
             ->join('units', 'units.id', '=', 'products.base_unit_id')
             ->select(['products.id', 'products.code', 'products.name', 'products.name_fr', 'products.name_ar', 'units.symbol', 'units.type as unit_type', 'sold.quantity', 'sold.revenue', 'sold.cost'])
@@ -109,7 +112,7 @@ class ProfitReport
         $bought = DB::table('purchases')->whereRaw($ofTrip)->selectRaw('coalesce(sum(total_amount_dzd), 0)::numeric(24, 6) as purchases');
         $spent = DB::table('expenses')->whereColumn('expenses.trip_id', 'trips.id')->whereNull('deleted_at')->where('status', 'approved')
             ->selectRaw('coalesce(sum(amount_dzd) filter (where purchase_id is not null), 0)::numeric(24, 6) as direct, coalesce(sum(amount_dzd) filter (where purchase_id is null), 0)::numeric(24, 6) as shared');
-        $sold = $this->soldParts()->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')->whereRaw($ofTrip)
+        $sold = $this->sold->parts()->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')->whereRaw($ofTrip)
             ->selectRaw('coalesce(sum(parts.quantity - coalesce(back.quantity, 0)), 0)::numeric(24, 6) as quantity')
             ->selectRaw('coalesce(sum(sale_items.revenue * parts.quantity / sale_items.quantity_base - coalesce(back.revenue, 0)), 0)::numeric(24, 6) as revenue')
             ->selectRaw('coalesce(sum(parts.unit_cost * (parts.quantity - coalesce(back.restocked, 0))), 0)::numeric(24, 6) as cost')
@@ -148,55 +151,6 @@ class ProfitReport
             ->selectRaw('sold.revenue + remaining.expected - bought.purchases - spent.direct - spent.shared as expected_result');
 
         return Trip::withoutGlobalScopes()->fromSub($rows, 'trips');
-    }
-
-    /**
-     * Ventes et retours de la periode, un retour en negatif.
-     *
-     * @return Builder  date, product_id, quantity, revenue, cost
-     */
-    private function lines(string $from, string $to): Builder
-    {
-        $sales = $this->committed()->whereBetween('sales.sale_date', [$from, $to])
-            ->selectRaw('sales.sale_date as date, sale_items.product_id, sale_items.quantity_base as quantity, sale_items.revenue, coalesce(sale_items.total_cost, 0) as cost');
-        $returns = $this->committed()->join('sale_return_items', 'sale_return_items.sale_item_id', '=', 'sale_items.id')
-            ->join('sale_returns', 'sale_returns.id', '=', 'sale_return_items.sale_return_id')
-            ->whereNull('sale_returns.cancelled_at')->whereBetween('sale_returns.return_date', [$from, $to])
-            ->selectRaw('sale_returns.return_date, sale_items.product_id, -sale_return_items.quantity, -sale_return_items.revenue, -sale_return_items.cost');
-
-        return $sales->unionAll($returns);
-    }
-
-    /**
-     * Ecart entre le cout de revient actuel d'un achat et celui fige sur ses pieces deja vendues. Au cout moyen,
-     * le cout d'une piece ne vient plus d'un achat precis : ces produits n'y figurent pas.
-     */
-    private function late(string $from, string $to): Builder
-    {
-        return $this->soldParts()->where('products.costing_method', 'FIFO')->whereBetween('sales.sale_date', [$from, $to])
-            ->whereColumn('costs.landed_cost_per_unit_dzd', '<>', 'parts.unit_cost')
-            ->selectRaw('sales.sale_date as date, sale_items.product_id, (costs.landed_cost_per_unit_dzd - parts.unit_cost) * (parts.quantity - coalesce(back.restocked, 0)) as amount');
-    }
-
-    /** Pieces vendues, rattachees a l'achat dont elles viennent, avec ce qui en est revenu. */
-    private function soldParts(): Builder
-    {
-        $back = DB::table('sale_return_batches')->join('sale_return_items', 'sale_return_items.id', '=', 'sale_return_batches.sale_return_item_id')
-            ->whereColumn('sale_return_batches.sale_item_batch_id', 'parts.id')
-            ->selectRaw('sum(sale_return_batches.quantity) as quantity, sum(sale_return_batches.quantity) filter (where sale_return_items.restock) as restocked')
-            ->selectRaw('sum(sale_return_items.revenue * sale_return_batches.quantity / sale_return_items.quantity) as revenue');
-
-        return $this->committed()->join('sale_item_batches as parts', 'parts.sale_item_id', '=', 'sale_items.id')
-            ->join('purchase_items', 'purchase_items.id', '=', 'parts.purchase_item_id')
-            ->join('landed_costs as costs', fn ($join) => $join->on('costs.purchase_item_id', '=', 'purchase_items.id')->where('costs.is_current', true))
-            ->join('products', 'products.id', '=', 'sale_items.product_id')
-            ->leftJoinLateral($back, 'back');
-    }
-
-    private function committed(): Builder
-    {
-        return DB::table('sale_items')->join('sales', 'sales.id', '=', 'sale_items.sale_id')
-            ->where('sales.workspace_id', CurrentWorkspace::id())->whereNull('sales.deleted_at')->whereIn('sales.status', Sale::COMMITTED);
     }
 
     /** Depenses approuvees, pour la seule part qu'aucun produit ne porte. */

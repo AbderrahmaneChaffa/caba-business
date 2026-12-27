@@ -473,7 +473,19 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     });
 
     // ========================================================================
-    // MODULES A VENIR (phases 11 et 12)
+    // RAPPORTS ET EXPORTS (phase 11) : chaque rapport verifie aussi le droit de voir ce qu'il contient
+    // ========================================================================
+    Route::prefix('/workspaces/{workspace}/reports')->controller(\App\Http\Controllers\Api\ReportController::class)->middleware('permission:view_reports')->name('reports.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::middleware(['permission:export_reports', 'throttle:export'])->group(function () {
+            Route::get('/export', 'exportAll')->name('export-all');
+            Route::get('/{report}/export', 'export')->name('export');
+        });
+        Route::get('/{report}', 'show')->name('show');
+    });
+
+    // ========================================================================
+    // MODULE A VENIR (phase 12)
     // ========================================================================
 
     // Payments (Commented - Phase 12)
@@ -481,18 +493,6 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     // Route::get('/workspaces/{workspace}/payments', \App\Http\Controllers\Api\PaymentController::class.'@index')->name('payments.index');
     // Route::post('/workspaces/{workspace}/payments/{payment}/proof', \App\Http\Controllers\Api\PaymentController::class.'@uploadProof')->name('payments.upload-proof');
     // Route::delete('/workspaces/{workspace}/payments/{payment}/proof', \App\Http\Controllers\Api\PaymentController::class.'@deleteProof')->name('payments.delete-proof');
-
-    // Reports (Commented - Phase 8)
-    // Route::get('/workspaces/{workspace}/reports/dashboard', \App\Http\Controllers\Api\ReportController::class.'@dashboard')->name('reports.dashboard');
-    // Route::get('/workspaces/{workspace}/reports/trips', \App\Http\Controllers\Api\ReportController::class.'@trips')->name('reports.trips');
-    // Route::get('/workspaces/{workspace}/reports/purchases', \App\Http\Controllers\Api\ReportController::class.'@purchases')->name('reports.purchases');
-    // Route::get('/workspaces/{workspace}/reports/sales', \App\Http\Controllers\Api\ReportController::class.'@sales')->name('reports.sales');
-    // Route::get('/workspaces/{workspace}/reports/expenses', \App\Http\Controllers\Api\ReportController::class.'@expenses')->name('reports.expenses');
-    // Route::get('/workspaces/{workspace}/reports/inventory', \App\Http\Controllers\Api\ReportController::class.'@inventory')->name('reports.inventory');
-    // Route::get('/workspaces/{workspace}/reports/profitability', \App\Http\Controllers\Api\ReportController::class.'@profitability')->name('reports.profitability');
-    // Route::get('/workspaces/{workspace}/reports/cash-flow', \App\Http\Controllers\Api\ReportController::class.'@cashFlow')->name('reports.cash-flow');
-    // Route::get('/workspaces/{workspace}/reports/exchange-costs', \App\Http\Controllers\Api\ReportController::class.'@exchangeCosts')->name('reports.exchange-costs');
-    // Route::post('/workspaces/{workspace}/reports/export', \App\Http\Controllers\Api\ReportController::class.'@export')->name('reports.export');
 
     // Settings (Commented - Phase 9)
     // Route::get('/workspaces/{workspace}/settings', \App\Http\Controllers\Api\SettingController::class.'@show')->name('settings.show');

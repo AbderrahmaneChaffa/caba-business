@@ -54,12 +54,26 @@ final class PdfText
             return '';
         }
         // « 0550 12 34 56 » ou « RC 16/00 B 25 » se lisent de gauche a droite, meme au milieu d'une phrase arabe
-        $line = $this->isRtl ? preg_replace('/[\p{Latin}\d](?:[^\p{Arabic}]*[\p{Latin}\d])?/u', "\u{202A}$0\u{202C}", $line) : $line;
+        $line = $this->isRtl ? preg_replace_callback('/[\p{Latin}\d](?:[^\p{Arabic}]*[\p{Latin}\d])?\)*/u', self::embedded(...), $line) : $line;
         $drawn = (new Bidi($line, null, null, $this->isRtl ? 'R' : 'L'))->getString();
         $drawn = str_replace(["\u{202A}", "\u{202C}"], '', $drawn);
 
         // La police n'a pas le dessin unique du mot « Allah » : il s'ecrit avec ses quatre lettres
         return str_replace("\u{FDF2}", "\u{FEEA}\u{FEE0}\u{FEDF}\u{FE8D}", $drawn);
+    }
+
+    /**
+     * « Samir (Alger) » garde sa parenthese fermante ; celle que le mot n'a pas ouverte reste a la phrase arabe.
+     *
+     * @param  array{string}  $match
+     */
+    private static function embedded(array $match): string
+    {
+        $closing = strlen($match[0]) - strlen(rtrim($match[0], ')'));
+        $foreign = min($closing, max(0, substr_count($match[0], ')') - substr_count($match[0], '(')));
+        $latin = substr($match[0], 0, strlen($match[0]) - $foreign);
+
+        return "\u{202A}{$latin}\u{202C}" . str_repeat(')', $foreign);
     }
 
     private static function isArabic(string $text): bool

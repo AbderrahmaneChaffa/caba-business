@@ -37,7 +37,8 @@ class ActivityController extends Controller
         return response()->json([
             'data' => $page->map(fn (AuditLog $log) => [
                 'id' => $log->id,
-                'type' => AuditLog::TYPES[$log->auditable_type],
+                // Un export concerne tout l'espace : ce qui compte est le rapport emporte
+                'type' => $log->event === 'exported' ? 'report' : AuditLog::TYPES[$log->auditable_type],
                 'event' => $log->event,
                 'label' => $this->label($log),
                 'user' => $log->user?->only(['id', 'name']),
@@ -52,6 +53,7 @@ class ActivityController extends Controller
         $model = $log->auditable;
 
         return match (true) {
+            $log->event === 'exported' => __('report.name.' . ($log->new_values['report'] ?? 'all')),
             $model instanceof Models\WorkspaceMember => $model->user?->name,
             $model instanceof Models\ExchangeRate => $model->currency?->code,
             $model instanceof Models\PurchasePayment => $model->purchase?->code,

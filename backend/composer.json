@@ -32,6 +32,7 @@
         "lorisleiva/laravel-actions": "^2.12",
         "maatwebsite/excel": "^3.1",
         "nunomaduro/termwind": "^2.0",
+        "openspout/openspout": "^4.33",
         "predis/predis": "^2.2",
         "spatie/laravel-activitylog": "^4.8",
         "spatie/laravel-data": "^4.10",

@@ -27,6 +27,10 @@ test('l\'arabe est lie et ecrit dans l\'ordre du dessin, les nombres restent lis
         ->and($arabic->html('FAC-2026-0001'))->toBe('FAC-2026-0001')
         ->and($arabic->html('الهاتف 0550 12 34 56'))->toContain('0550 12 34 56')
         ->and($arabic->html('السجل: 16/00-1234567 B 25'))->toContain('16/00-1234567 B 25')
+        ->and($arabic->html('Samir (Alger)'))->toBe('Samir (Alger)')
+        ->and($arabic->html('الزبون: Samir (Alger)'))->toStartWith('Samir (Alger)')
+        ->and($arabic->html('باب (Samir (Alger))'))->toStartWith('(Samir (Alger))')
+        ->and($arabic->html('باب (DA)'))->toStartWith('(DA)')
         ->and($arabic->html('عبد الله'))->not->toContain("\u{FDF2}")
         ->and($french->html('Client <b> & fils'))->toBe('Client &lt;b&gt; &amp; fils')
         ->and($french->html("Rue 1\nAlger"))->toBe("Rue 1<br>\nAlger");

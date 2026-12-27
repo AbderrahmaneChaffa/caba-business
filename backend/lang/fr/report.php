@@ -1,0 +1,77 @@
+<?php
+
+return [
+    'name' => [
+        'all' => 'Toutes mes données', 'result' => 'Résultat par mois', 'trips' => 'Comparaison des voyages', 'cash' => 'Trésorerie', 'sales' => 'Ventes', 'purchases' => 'Achats',
+        'expenses' => 'Dépenses', 'exchange' => 'Change', 'corrections' => 'Pertes et corrections de stock', 'receivables' => 'Créances clients', 'payables' => 'À payer aux fournisseurs',
+        'statement' => 'Relevé de compte client', 'stock' => 'Valeur du stock', 'customers' => 'Clients', 'suppliers' => 'Fournisseurs', 'products' => 'Produits',
+    ],
+    'about' => [
+        'result' => 'Ventes, coûts et bénéfice net, mois par mois.',
+        'trips' => 'Ce que chaque voyage a coûté et rapporté.',
+        'cash' => 'L\'argent reçu et versé, à la date des paiements.',
+        'sales' => 'Par mois, client, produit ou voyage. Retours déduits.',
+        'purchases' => 'Par mois, fournisseur, voyage ou produit.',
+        'expenses' => 'Par catégorie, mois ou voyage. Dépenses approuvées.',
+        'exchange' => 'Le prix réel de vos devises, face au taux officiel.',
+        'corrections' => 'Pièces perdues, abîmées ou retrouvées.',
+        'receivables' => 'Ce que vos clients vous doivent, selon le retard.',
+        'payables' => 'Ce qu\'il vous reste à payer, achat par achat.',
+        'statement' => 'Ventes, paiements et solde d\'un client, à lui remettre.',
+        'stock' => 'Ce qu\'il reste, lot par lot, au coût de revient.',
+        'customers' => 'Coordonnées, total acheté et solde.',
+        'suppliers' => 'Coordonnées et total des achats.',
+        'products' => 'Codes, catégories et quantités en stock.',
+    ],
+    'group' => [
+        'month' => 'Mois', 'customer' => 'Client', 'supplier' => 'Fournisseur', 'product' => 'Produit', 'trip' => 'Voyage', 'category' => 'Catégorie', 'expense_category' => 'Catégorie',
+        'warehouse' => 'Dépôt', 'currency' => 'Devise', 'kind' => 'Type', 'method' => 'Mode de paiement', 'reason' => 'Raison', 'operation' => 'Détail des opérations', 'line' => 'Détail par article',
+    ],
+    'none' => [
+        'customer' => 'Sans client', 'supplier' => 'Sans fournisseur', 'product' => 'Sans produit', 'trip' => 'Hors voyage', 'category' => 'Sans catégorie',
+        'expense_category' => 'Sans catégorie', 'warehouse' => 'En route', 'currency' => 'Sans devise', 'method' => 'Non précisé', 'kind' => 'Autre', 'reason' => 'Autre',
+    ],
+    'column' => [
+        'date' => 'Date', 'code' => 'Code', 'kind' => 'Type', 'customer' => 'Client', 'supplier' => 'Fournisseur', 'product' => 'Produit', 'variant' => 'Variante', 'trip' => 'Voyage',
+        'category' => 'Catégorie', 'expense_category' => 'Catégorie', 'warehouse' => 'Dépôt', 'description' => 'Description', 'reason' => 'Raison', 'notes' => 'Remarque', 'status' => 'État',
+        'method' => 'Mode de paiement', 'reference' => 'Référence', 'party' => 'Client ou fournisseur', 'purchase' => 'Achat', 'phone' => 'Téléphone', 'email' => 'E-mail',
+        'name' => 'Nom', 'address' => 'Adresse', 'city' => 'Ville', 'country' => 'Pays', 'tax_id' => 'NIF', 'barcode' => 'Code-barres', 'weight' => 'Poids (kg)', 'stock' => 'En stock',
+        'operations' => 'Opérations', 'quantity' => 'Quantité', 'unit' => 'Unité', 'currency' => 'Devise', 'foreign_amount' => 'Montant en devise', 'exchange_rate' => 'Taux',
+        'revenue' => 'Ventes', 'invoiced' => 'Facturé, taxe et livraison comprises', 'cost' => 'Coût', 'cost_of_goods' => 'Coût des pièces vendues', 'late_costs' => 'Frais arrivés après la vente',
+        'profit' => 'Bénéfice', 'margin' => 'Marge', 'net_profit' => 'Bénéfice net', 'net_margin' => 'Part des ventes', 'stock_losses' => 'Pertes de stock', 'other_expenses' => 'Autres dépenses',
+        'amount_dzd' => 'Montant', 'allocated' => 'Portée par des produits', 'general' => 'Hors produits', 'received' => 'Reçu', 'paid' => 'Versé', 'net' => 'Différence',
+        'purchase_costs' => 'Achats', 'expenses' => 'Dépenses', 'total_cost' => 'Coût total', 'net_result' => 'Résultat à ce jour', 'recovered' => 'Coût récupéré',
+        'unit_cost' => 'Coût d\'une pièce', 'value' => 'Valeur', 'loss' => 'Perte', 'balance' => 'Reste à payer', 'due_date' => 'Échéance', 'days_late' => 'Jours de retard',
+        'not_due' => 'Pas encore dû', 'late_30' => '1 à 30 jours', 'late_60' => '31 à 60 jours', 'late_90' => '61 à 90 jours', 'late_more' => 'Plus de 90 jours',
+        'paid_amount' => 'Remis', 'paid_currency' => 'Devise remise', 'received_amount' => 'Reçu', 'effective_rate' => 'Taux payé', 'official_rate' => 'Taux officiel',
+        'average_rate' => 'Taux moyen', 'exchange_cost' => 'Surcoût face à l\'officiel', 'debit' => 'À payer', 'credit' => 'Payé ou rendu', 'sales_total' => 'Total acheté', 'purchases_total' => 'Total des achats',
+    ],
+    // Titres propres a un rapport
+    'own' => [
+        'statement' => ['balance' => 'Solde'], 'customers' => ['balance' => 'Solde'], 'trips' => ['date' => 'Départ', 'revenue' => 'Ventes à ce jour'], 'stock' => ['date' => 'Arrivée'],
+        'exchange' => ['currency' => 'Devise reçue', 'amount_dzd' => 'Dinars payés'], 'payables' => ['foreign_amount' => 'Reste en devise', 'balance' => 'Reste à payer, environ'],
+    ],
+    'kind' => [
+        'sale' => 'Vente', 'return' => 'Retour', 'payment' => 'Paiement', 'refund' => 'Remboursement', 'opening' => 'Solde précédent', 'collected' => 'Reçu d\'un client',
+        'refunded' => 'Rendu à un client', 'paid_purchase' => 'Payé à un fournisseur', 'paid_expense' => 'Dépense',
+    ],
+    'trip_status' => ['planned' => 'Prévu', 'in_progress' => 'En cours', 'completed' => 'Terminé'],
+    'reason' => [
+        'damaged' => 'Abîmé', 'lost' => 'Perdu', 'theft' => 'Volé', 'expired' => 'Périmé', 'promotional' => 'Offert ou échantillon', 'found' => 'Retrouvé', 'count_correction' => 'Comptage', 'other' => 'Autre',
+    ],
+    'payment_method' => ['Cash' => 'Espèces', 'Bank Transfer' => 'Virement bancaire', 'CIB (Carte Interbancaire)' => 'Carte CIB', 'Edahabia' => 'Carte Edahabia'],
+    'expense_category' => [
+        'transport-shipping' => 'Transport et expédition', 'customs-duties' => 'Douane et taxes', 'insurance' => 'Assurance', 'storage-warehousing' => 'Stockage',
+        'travel-accommodation' => 'Voyage et hébergement', 'bank-fees' => 'Frais bancaires', 'packaging-labeling' => 'Emballage et étiquetage', 'quality-control' => 'Contrôle qualité',
+        'marketing-sales' => 'Marketing et vente', 'professional-services' => 'Services professionnels', 'office-administrative' => 'Frais administratifs', 'other' => 'Autre',
+    ],
+    'total' => 'Total',
+    'articles' => 'articles',
+    'in_dinars' => ':name (DA)',
+    'period' => 'Du :from au :to',
+    'until' => 'Depuis le début, jusqu\'au :to',
+    'on_day' => 'Situation au :date',
+    'printed_on' => 'Établi le :date avec Caba Business',
+    'information' => 'Informations',
+    'rounding' => 'Les cellules gardent les décimales du calcul ; l\'affichage est arrondi au centime.',
+];

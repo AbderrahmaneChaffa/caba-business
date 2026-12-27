@@ -361,7 +361,7 @@ test('Pro plan enables API access', function () {
             'report_type' => 'trips',
         ]);
 
-    expect($response->status())->not->toBe(403);
+    expect($response->getStatusCode())->not->toBe(403);
 });
 
 /**

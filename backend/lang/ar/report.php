@@ -1,0 +1,77 @@
+<?php
+
+return [
+    'name' => [
+        'all' => 'كل بياناتي', 'result' => 'النتيجة حسب الشهر', 'trips' => 'مقارنة السفرات', 'cash' => 'حركة الأموال', 'sales' => 'المبيعات', 'purchases' => 'المشتريات',
+        'expenses' => 'المصاريف', 'exchange' => 'الصرف', 'corrections' => 'خسائر المخزون وتصحيحاته', 'receivables' => 'ديون الزبائن', 'payables' => 'مستحقات الموردين',
+        'statement' => 'كشف حساب زبون', 'stock' => 'قيمة المخزون', 'customers' => 'الزبائن', 'suppliers' => 'الموردون', 'products' => 'المنتجات',
+    ],
+    'about' => [
+        'result' => 'المبيعات والتكاليف والربح الصافي شهرًا بشهر.',
+        'trips' => 'كم كلّفت كل سفرة وكم أرجعت.',
+        'cash' => 'الأموال المقبوضة والمدفوعة بتاريخ الدفع.',
+        'sales' => 'حسب الشهر أو الزبون أو المنتج أو السفرة. بعد خصم المرتجعات.',
+        'purchases' => 'حسب الشهر أو المورد أو السفرة أو المنتج.',
+        'expenses' => 'حسب الفئة أو الشهر أو السفرة. المصاريف المعتمدة.',
+        'exchange' => 'السعر الحقيقي لعملاتك مقارنة بالسعر الرسمي.',
+        'corrections' => 'قطع ضائعة أو تالفة أو عُثر عليها.',
+        'receivables' => 'ما يدين به زبائنك لك حسب مدة التأخر.',
+        'payables' => 'ما بقي عليك دفعه، عملية شراء بعملية.',
+        'statement' => 'مبيعات زبون ومدفوعاته ورصيده، لتسليمه إياه.',
+        'stock' => 'ما بقي، دفعة بدفعة، بسعر التكلفة.',
+        'customers' => 'معلومات الاتصال ومجموع المشتريات والرصيد.',
+        'suppliers' => 'معلومات الاتصال ومجموع المشتريات.',
+        'products' => 'الرموز والفئات والكميات في المخزون.',
+    ],
+    'group' => [
+        'month' => 'الشهر', 'customer' => 'الزبون', 'supplier' => 'المورد', 'product' => 'المنتج', 'trip' => 'السفرة', 'category' => 'الفئة', 'expense_category' => 'الفئة',
+        'warehouse' => 'المستودع', 'currency' => 'العملة', 'kind' => 'النوع', 'method' => 'طريقة الدفع', 'reason' => 'السبب', 'operation' => 'تفاصيل العمليات', 'line' => 'التفاصيل حسب الصنف',
+    ],
+    'none' => [
+        'customer' => 'بدون زبون', 'supplier' => 'بدون مورد', 'product' => 'بدون منتج', 'trip' => 'خارج السفرات', 'category' => 'بدون فئة',
+        'expense_category' => 'بدون فئة', 'warehouse' => 'في الطريق', 'currency' => 'بدون عملة', 'method' => 'غير محدد', 'kind' => 'أخرى', 'reason' => 'أخرى',
+    ],
+    'column' => [
+        'date' => 'التاريخ', 'code' => 'الرمز', 'kind' => 'النوع', 'customer' => 'الزبون', 'supplier' => 'المورد', 'product' => 'المنتج', 'variant' => 'الصنف', 'trip' => 'السفرة',
+        'category' => 'الفئة', 'expense_category' => 'الفئة', 'warehouse' => 'المستودع', 'description' => 'الوصف', 'reason' => 'السبب', 'notes' => 'ملاحظة', 'status' => 'الحالة',
+        'method' => 'طريقة الدفع', 'reference' => 'المرجع', 'party' => 'الزبون أو المورد', 'purchase' => 'الشراء', 'phone' => 'الهاتف', 'email' => 'البريد الإلكتروني',
+        'name' => 'الاسم', 'address' => 'العنوان', 'city' => 'المدينة', 'country' => 'البلد', 'tax_id' => 'الرقم الجبائي', 'barcode' => 'الباركود', 'weight' => 'الوزن (كغ)', 'stock' => 'في المخزون',
+        'operations' => 'العمليات', 'quantity' => 'الكمية', 'unit' => 'الوحدة', 'currency' => 'العملة', 'foreign_amount' => 'المبلغ بالعملة', 'exchange_rate' => 'سعر الصرف',
+        'revenue' => 'المبيعات', 'invoiced' => 'المفوتر مع الضريبة والتوصيل', 'cost' => 'التكلفة', 'cost_of_goods' => 'تكلفة القطع المباعة', 'late_costs' => 'مصاريف وصلت بعد البيع',
+        'profit' => 'الربح', 'margin' => 'الهامش', 'net_profit' => 'الربح الصافي', 'net_margin' => 'النسبة من المبيعات', 'stock_losses' => 'خسائر المخزون', 'other_expenses' => 'مصاريف أخرى',
+        'amount_dzd' => 'المبلغ', 'allocated' => 'محمّل على المنتجات', 'general' => 'خارج المنتجات', 'received' => 'المقبوض', 'paid' => 'المدفوع', 'net' => 'الفرق',
+        'purchase_costs' => 'المشتريات', 'expenses' => 'المصاريف', 'total_cost' => 'التكلفة الكلية', 'net_result' => 'النتيجة حتى اليوم', 'recovered' => 'التكلفة المسترجعة',
+        'unit_cost' => 'تكلفة القطعة', 'value' => 'القيمة', 'loss' => 'الخسارة', 'balance' => 'الباقي للدفع', 'due_date' => 'تاريخ الاستحقاق', 'days_late' => 'أيام التأخر',
+        'not_due' => 'لم يحن أجله', 'late_30' => 'من 1 إلى 30 يومًا', 'late_60' => 'من 31 إلى 60 يومًا', 'late_90' => 'من 61 إلى 90 يومًا', 'late_more' => 'أكثر من 90 يومًا',
+        'paid_amount' => 'المسلَّم', 'paid_currency' => 'العملة المسلَّمة', 'received_amount' => 'المستلَم', 'effective_rate' => 'السعر المدفوع', 'official_rate' => 'السعر الرسمي',
+        'average_rate' => 'متوسط السعر', 'exchange_cost' => 'الزيادة عن السعر الرسمي', 'debit' => 'عليه', 'credit' => 'دفع أو أرجع', 'sales_total' => 'مجموع مشترياته', 'purchases_total' => 'مجموع المشتريات',
+    ],
+    // Titres propres a un rapport
+    'own' => [
+        'statement' => ['balance' => 'الرصيد'], 'customers' => ['balance' => 'الرصيد'], 'trips' => ['date' => 'المغادرة', 'revenue' => 'المبيعات حتى اليوم'], 'stock' => ['date' => 'الوصول'],
+        'exchange' => ['currency' => 'العملة المستلَمة', 'amount_dzd' => 'الدنانير المدفوعة'], 'payables' => ['foreign_amount' => 'الباقي بالعملة', 'balance' => 'الباقي للدفع تقريبًا'],
+    ],
+    'kind' => [
+        'sale' => 'بيع', 'return' => 'إرجاع', 'payment' => 'دفعة', 'refund' => 'استرداد', 'opening' => 'الرصيد السابق', 'collected' => 'مقبوض من زبون',
+        'refunded' => 'مُعاد إلى زبون', 'paid_purchase' => 'مدفوع لمورد', 'paid_expense' => 'مصروف',
+    ],
+    'trip_status' => ['planned' => 'مخطط', 'in_progress' => 'جارية', 'completed' => 'منتهية'],
+    'reason' => [
+        'damaged' => 'تالف', 'lost' => 'ضائع', 'theft' => 'مسروق', 'expired' => 'منتهي الصلاحية', 'promotional' => 'هدية أو عيّنة', 'found' => 'تم العثور عليه', 'count_correction' => 'جرد', 'other' => 'سبب آخر',
+    ],
+    'payment_method' => ['Cash' => 'نقدًا', 'Bank Transfer' => 'تحويل بنكي', 'CIB (Carte Interbancaire)' => 'بطاقة CIB', 'Edahabia' => 'بطاقة الذهبية'],
+    'expense_category' => [
+        'transport-shipping' => 'النقل والشحن', 'customs-duties' => 'الجمارك والرسوم', 'insurance' => 'التأمين', 'storage-warehousing' => 'التخزين',
+        'travel-accommodation' => 'السفر والإقامة', 'bank-fees' => 'مصاريف بنكية', 'packaging-labeling' => 'التغليف والوسم', 'quality-control' => 'مراقبة الجودة',
+        'marketing-sales' => 'التسويق والبيع', 'professional-services' => 'خدمات مهنية', 'office-administrative' => 'مصاريف إدارية', 'other' => 'أخرى',
+    ],
+    'total' => 'المجموع',
+    'articles' => 'الأصناف',
+    'in_dinars' => ':name (دج)',
+    'period' => 'من :from إلى :to',
+    'until' => 'من البداية إلى :to',
+    'on_day' => 'الوضعية في :date',
+    'printed_on' => 'أُعدّ في :date بواسطة Caba Business',
+    'information' => 'معلومات',
+    'rounding' => 'تحتفظ الخلايا بكسور الحساب، والعرض مقرّب إلى السنتيم.',
+];
