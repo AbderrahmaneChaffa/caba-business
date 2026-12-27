@@ -10,7 +10,7 @@
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 138 réussis, 62 échoués, sur 200 (audit : 42 sur 145) |
+| Tests backend | 144 réussis, 62 échoués, sur 206 (audit : 42 sur 145) |
 | Tests frontend | 55 réussis sur 55 (audit : 0) |
 | Parcours dans un navigateur (Edge) | 5 réussis sur 5, en développement et en production |
 | `npm run build` | Réussi (audit : échec) |
@@ -25,6 +25,7 @@ Les 62 échecs backend viennent des modules métier absents, de la double authen
 |---|---|
 | Page d'accueil, tarifs | Opérationnel |
 | Inscription, confirmation d'adresse, connexion, déconnexion, mot de passe oublié | Opérationnel |
+| Envoi des e-mails | Opérationnel par SMTP réel ; à confier à un service dédié avant la production |
 | Profil, changement de mot de passe, langue | Opérationnel |
 | Création et choix d'un espace de travail | Opérationnel |
 | Tableau de bord | Opérationnel ; chiffres vides tant que les modules n'existent pas |
@@ -39,13 +40,14 @@ Les 62 échecs backend viennent des modules métier absents, de la double authen
 ## À traiter avant une mise en production
 
 1. Renouveler les secrets déjà exposés (mots de passe PostgreSQL et Redis, `APP_KEY`).
-2. Renseigner `FRONTEND_URL` et un vrai serveur d'envoi d'e-mails.
+2. Renseigner `FRONTEND_URL` et un service d'envoi d'e-mails adapté au volume (Gmail limite le nombre d'envois par jour).
 3. Passer le jeton de session dans un cookie HttpOnly.
 4. Rédiger les conditions d'utilisation et la politique de confidentialité.
 5. Mettre à jour les dépendances PHP signalées.
 
 ## Rapports détaillés
 
+- [Accéder à la base depuis Windows](docs/ACCES_BASE_DE_DONNEES.md)
 - [Captures d'écran](docs/captures/)
 - [Structure du projet](docs/audit/PROJECT_STRUCTURE_AUDIT.md)
 - [Backend](docs/audit/BACKEND_AUDIT.md)

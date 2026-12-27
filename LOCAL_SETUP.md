@@ -159,19 +159,17 @@ docker compose up -d php-fpm
 | **Frontend (Vite)** | http://localhost:5173 | - |
 | **Backend API** | http://localhost/api/v1 | - |
 | **Nginx (Production-like)** | http://localhost | - |
-| **PostgreSQL** | localhost:5432 | User: `caba`, Pass: from .env |
+| **PostgreSQL** | 127.0.0.1:5432 | Database `caba`, user `caba`, `DB_PASSWORD` in the root `.env` |
 | **Redis** | localhost:6380 | Pass: from .env |
-| **Mailpit (all outgoing e-mail)** | http://localhost:8025 | - |
+| **Mailpit (only if `backend/.env` points to it)** | http://localhost:8025 | - |
 
 ### 4.1 Database Connection
 
 ```powershell
-# Using psql (if installed locally)
-psql -h localhost -p 5432 -U caba -d caba
-
-# Using Docker
 docker exec -it caba-postgres psql -U caba -d caba
 ```
+
+DBeaver, pgAdmin, backup and test restore: see [docs/ACCES_BASE_DE_DONNEES.md](docs/ACCES_BASE_DE_DONNEES.md).
 
 ### 4.2 Redis Connection
 
@@ -181,6 +179,36 @@ redis-cli -h localhost -p 6380 -a your_redis_password
 
 # Using Docker
 docker exec -it caba-redis redis-cli -a your_redis_password
+```
+
+### 4.3 Outgoing E-mail
+
+The `MAIL_*` settings live only in `backend/.env`. Docker Compose does not override them.
+
+| | Real provider (example: Gmail) | Mailpit (nothing leaves this PC) |
+|---|---|---|
+| `MAIL_MAILER` | `smtp` | `smtp` |
+| `MAIL_HOST` | `smtp.gmail.com` | `mailpit` |
+| `MAIL_PORT` | `465` | `1025` |
+| `MAIL_ENCRYPTION` | `ssl` (`tls` with port 587) | empty |
+| `MAIL_USERNAME` | full address | empty |
+| `MAIL_PASSWORD` | app password, **in double quotes** | empty |
+
+Without the quotes, a password containing spaces makes the whole file unreadable and the API answers 500.
+
+After any change in `backend/.env`:
+
+```powershell
+docker compose up -d --force-recreate php-fpm queue-worker scheduler
+```
+
+E-mails are sent by the queue worker. A registration therefore succeeds even when the SMTP server is
+down: the worker logs the error and retries after 30 s, 2 min and 10 min, then stores the job in `failed_jobs`.
+
+```powershell
+docker compose logs --tail=20 queue-worker                       # DONE or FAIL for each e-mail
+docker compose exec php-fpm php artisan queue:failed             # e-mails given up
+docker compose exec php-fpm php artisan queue:retry all          # send them again
 ```
 
 ---
@@ -258,11 +286,7 @@ docker compose exec php-fpm php artisan migrate
 # Create seeder
 docker compose exec php-fpm php artisan make:seeder TripSeeder
 
-# Dump database
-docker exec caba-postgres pg_dump -U caba -d caba > backup.sql
-
-# Restore database
-docker exec -i caba-postgres psql -U caba -d caba < backup.sql
+# Backup and test restore: docs/ACCES_BASE_DE_DONNEES.md
 ```
 
 ---
@@ -278,8 +302,8 @@ docker exec -i caba-postgres psql -U caba -d caba < backup.sql
 # Check what's using the port
 netstat -ano | findstr :5432
 
-# Kill process
-taskkill /PID <PID> /F
+# Which program is it? "com.docker.backend" is Docker itself: do not stop it
+Get-Process -Id <PID>
 
 # Or change ports in docker-compose.yml
 ```
@@ -533,14 +557,11 @@ function dce { docker compose exec }
 ## 12. Backup & Restore (Local)
 
 ```powershell
-# Backup database
-docker exec caba-postgres pg_dump -U caba -d caba > backups/db-$(Get-Date -Format 'yyyyMMdd').sql
+# Database: see docs/ACCES_BASE_DE_DONNEES.md
+# ("pg_dump > file" changes the encoding in PowerShell, and "psql < file" does not work there)
 
 # Backup files (storage)
 tar -czf backups/files-$(Get-Date -Format 'yyyyMMdd').tar.gz backend/storage/app
-
-# Restore database
-docker exec -i caba-postgres psql -U caba -d caba < backups/db-20260115.sql
 
 # Restore files
 tar -xzf backups/files-20260115.tar.gz -C backend/storage/app
@@ -563,7 +584,7 @@ After successful local setup:
 
 3. **Create First User:**
    - Visit http://localhost:5173/register
-   - Register, then open http://localhost:8025 and click the link in the verification e-mail
+   - Register, then click the link in the verification e-mail (your mailbox, or http://localhost:8025 with Mailpit)
 
 4. **Create Workspace:**
    - Automatic on registration

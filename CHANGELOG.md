@@ -5,6 +5,20 @@
 
 ---
 
+## [0.3.1] - 2026-12-27
+
+### Corrigé
+- Envoi des e-mails par le vrai fournisseur SMTP : `docker-compose.yml` n'impose plus Mailpit, les réglages `MAIL_*` se trouvent uniquement dans `backend/.env`.
+- `MAIL_ENCRYPTION` (`ssl` ou `tls`) est de nouveau pris en compte.
+- Un e-mail en échec est retenté après 30 s, 2 min et 10 min, puis conservé dans `failed_jobs`.
+- Les mots de passe n'apparaissent plus dans les traces d'erreur PHP.
+- Nginx retrouve PHP-FPM après la recréation de son conteneur (erreur 502).
+
+### Ajouté
+- Guide d'accès à PostgreSQL depuis Windows : `docs/ACCES_BASE_DE_DONNEES.md`.
+
+---
+
 ## [0.3.0] - 2026-12-27
 
 ### Ajouté
