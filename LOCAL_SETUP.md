@@ -293,6 +293,9 @@ docker compose exec php-fpm php artisan migrate
 
 # NEVER run migrate:fresh or db:wipe here: both erase the whole database
 
+# Once, after upgrading to 0.12.0: puts purchases received earlier into stock. Safe to run again.
+docker compose exec php-fpm php artisan stock:receive-past
+
 # Create seeder
 docker compose exec php-fpm php artisan make:seeder TripSeeder
 

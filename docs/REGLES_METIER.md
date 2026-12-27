@@ -42,13 +42,13 @@ Calculs : [PurchaseCalculator](../backend/app/Services/PurchaseCalculator.php). 
 - La taxe est un montant saisi. Aucun taux n'est appliqué ni supposé.
 - **Le taux est recopié sur l'achat.** Il ne change que si on saisit un autre taux ou une autre devise. Un taux utilisé par un achat ne se supprime pas.
 - Une ligne non modifiée garde son nombre de pièces, même si le contenu du carton change ensuite sur la fiche du produit.
-- Statuts : brouillon vers commandé, reçu ou annulé ; commandé vers reçu ou annulé ; reçu vers commandé ; annulé vers brouillon ([Purchase](../backend/app/Models/Purchase.php)).
-- Brouillons et achats annulés ne comptent ni dans le budget, ni dans les totaux. Un achat reçu est verrouillé, sauf son numéro de facture et ses remarques.
+- Statuts : brouillon vers commandé, reçu ou annulé ; commandé vers reçu, en une ou plusieurs fois, ou annulé ; reçu vers commandé ; annulé vers brouillon ([Purchase](../backend/app/Models/Purchase.php)).
+- Brouillons et achats annulés ne comptent ni dans le budget, ni dans les totaux. Dès la première réception, l'achat est verrouillé, sauf son numéro de facture et ses remarques.
 - Paiement : uniquement sur un achat commandé ou reçu, sans dépasser le reste à payer. Versé dans une autre devise, il faut indiquer le montant accepté par le fournisseur. Le total d'un achat ne peut pas descendre sous le montant déjà payé.
 - Écart de change = dinars payés − montant payé × taux de l'achat. Il est montré à part : le coût de revient utilise le taux de l'achat.
 - Annuler un achat ou un paiement demande un motif. Un achat payé s'annule après ses paiements.
 
-Pas encore géré : réception partielle (phase 6) et retour au fournisseur.
+Pas encore géré : retour au fournisseur.
 
 ## Dépenses et répartition
 
@@ -91,6 +91,36 @@ Calcul : [LandedCostRecorder](../backend/app/Services/LandedCostRecorder.php). L
 
 - « Réel » ne garantit pas qu'une facture n'arrivera plus : tant que le voyage n'est pas terminé, l'écran le rappelle.
 - `php artisan costs:refresh` recalcule tout et n'écrit rien quand les coûts sont justes.
+
+## Stock
+
+Réceptions : [ReceptionService](../backend/app/Services/ReceptionService.php). Entrées et sorties : [StockLedger](../backend/app/Services/StockLedger.php), seul à écrire dans les lots. Corrections et transferts : [StockService](../backend/app/Services/StockService.php).
+
+- Le stock se compte dans l'unité de base du produit. Il se remplit à la réception d'un achat, jamais à la commande.
+- Un **lot** est un ensemble de pièces arrivées ensemble, dans un dépôt, au même coût. **La valeur du stock est la somme des lots restants.**
+- Le plus ancien lot sort en premier, selon sa date d'arrivée.
+
+| Coût des pièces vendues | Ce que vaut une pièce |
+|---|---|
+| Premier arrivé, premier vendu | le coût de revient de son propre lot |
+| Coût moyen | valeur restante ÷ quantité restante, recalculé à chaque arrivée |
+
+- La méthode se choisit par produit et ne change que lorsque son stock est vide.
+- **Le stock ne peut pas être négatif.** La base le refuse, même si deux sorties partent au même instant.
+- Un mouvement ne se modifie pas et ne s'efface pas : une erreur se corrige par un nouveau mouvement.
+- Réception partielle : le reste arrive plus tard, ou n'arrivera pas. Les pièces manquantes gardent leur part du coût, elles ne renchérissent pas les autres.
+- Annuler une réception, ou rouvrir l'achat, n'est possible que si aucune de ses pièces n'est sortie ou n'a changé de dépôt. Sinon, il faut corriger le stock.
+- Une dépense approuvée après la réception ne change le coût que des pièces encore en stock.
+- Correction : quantité comptée, retrait ou ajout, toujours avec une raison. Un ajout sans coût prend le dernier coût connu du produit ; s'il n'y en a pas, il faut le saisir.
+- Transfert : les pièces gardent leur coût et leur date d'arrivée. En route, elles comptent dans la valeur du stock mais ne sont disponibles nulle part.
+- Le premier dépôt se crée seul. Le dépôt par défaut ne se supprime pas, un dépôt qui contient de la marchandise non plus.
+- Alerte : quand le total disponible, tous dépôts confondus, atteint le seuil du produit ou passe dessous. Seuil vide ou produit archivé : aucune alerte.
+- Un produit dont le stock n'est pas suivi (service, emballage) n'apparaît pas dans le module.
+- Les coûts et la valeur ne sont envoyés qu'aux rôles qui voient les coûts de revient.
+- Ordre des verrous en base : achat, voyage, dépenses, espace, puis produits (triés par identifiant) et lots, toujours en dernier.
+- `php artisan stock:receive-past` fait entrer en stock les achats déjà reçus avant l'arrivée de ce module. À lancer une fois après la migration ; relancée, elle n'ajoute rien.
+
+Pas encore géré : retour au fournisseur, et validation d'une correction par une deuxième personne.
 
 ## Équipe et droits
 

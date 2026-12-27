@@ -1,23 +1,23 @@
 # Caba Business : état du projet
 
-**Mis à jour le 27 décembre 2026**, après la phase 5 ter (administration de la plateforme). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
+**Mis à jour le 27 décembre 2026**, après la phase 6 (stock). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
 
 ## En bref
 
-**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais et connaître le coût de revient exact de chaque pièce. On peut le faire à plusieurs, chacun avec ses droits. La plateforme a son propre espace d'administration, séparé de ceux des commerçants.** Le stock et les ventes n'existent pas encore : aucune marge n'est donc calculée.
+**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais, connaître le coût de revient exact de chaque pièce et suivre son stock, dépôt par dépôt. On peut le faire à plusieurs, chacun avec ses droits. La plateforme a son propre espace d'administration, séparé de ceux des commerçants.** Les ventes n'existent pas encore : aucune marge n'est donc calculée.
 
 ## Chiffres vérifiés
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 422 réussis, 31 échoués, sur 453 (avant la phase 1 : 144 et 62, sur 206) |
-| Tests frontend | 194 réussis sur 194 |
-| Parcours dans un navigateur (Edge) | 22 réussis sur 22, sur la version compilée, dont un par rôle |
+| Tests backend | 467 réussis, 30 échoués, sur 497 (avant la phase 1 : 144 et 62, sur 206) |
+| Tests frontend | 205 réussis sur 205 |
+| Parcours dans un navigateur (Edge) | 24 réussis sur 24, sur la version compilée, dont un par rôle |
 | `npm run build` | Réussi (audit : échec) |
 | Erreurs TypeScript et ESLint | 0 |
-| Migrations | 78, toutes appliquées |
+| Migrations | 79, toutes appliquées |
 
-Les 31 échecs backend existaient avant la phase 1. Ils viennent de modules absents (abonnements, ventes, stock, factures) ; l'[audit de reprise](docs/audit/AUDIT_REPRISE.md) les classe un par un.
+Les 30 échecs backend existaient avant la phase 1. Ils viennent de modules absents (abonnements, ventes, factures) ; l'[audit de reprise](docs/audit/AUDIT_REPRISE.md) les classe un par un.
 
 Les anciens tests des invitations et de la double authentification passent désormais. Cinq fichiers d'anciens tests ont été corrigés, sans changer ce qu'ils exigent :
 - un abonnement a été ajouté à leurs données de départ, car l'application n'ouvre jamais un espace sans abonnement ;
@@ -37,16 +37,17 @@ Les anciens tests des invitations et de la double authentification passent déso
 | Fournisseurs, produits (conditionnements, variantes), catégories, unités, devises | Opérationnel |
 | Taux de change historisés, conversion, prix d'achat à la pièce | Opérationnel ; les taux se saisissent à la main |
 | Voyages, budget, carnet de change, pièces jointes | Opérationnel |
-| Achats, remises, paiements partiels, réception | Opérationnel ; réception partielle prévue avec le stock |
+| Achats, remises, paiements partiels, réception en plusieurs fois | Opérationnel ; retour au fournisseur non géré |
 | Dépenses, approbation, répartition entre les produits | Opérationnel |
 | Coût de revient par pièce, par achat et par voyage, avec ses versions | Opérationnel |
+| Stock : dépôts, lots, transferts, corrections, valeur, alertes | Opérationnel |
 | Mise à jour de l'application dans le navigateur | Automatique au changement de page ; jamais pendant une saisie |
 | Isolation entre entreprises | Fuite connue corrigée et testée sur les routes existantes ; à retester à chaque nouveau module |
 | Équipe : invitations, rôles, journal, paramètres de l'espace | Opérationnel |
 | Abonnements | Essai de 14 jours créé à l'inscription ; ni paiement ni changement d'offre |
 | Double authentification | Opérationnel ; obligatoire pour un `SuperAdmin`, au choix pour les autres |
 | Administration de la plateforme (`SuperAdmin`) | Opérationnel ; paiements et revenus encaissés avec la phase 12 |
-| Stock, ventes, rentabilité, rapports, voix | Non commencés |
+| Ventes, factures, rentabilité, rapports, voix | Non commencés |
 | Docker, développement | Opérationnel |
 | Docker, production et CI/CD | Non validé |
 

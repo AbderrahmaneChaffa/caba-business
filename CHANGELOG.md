@@ -5,6 +5,33 @@
 
 ---
 
+## [0.12.0] - 2026-12-27 (phase 6 : stock)
+
+### Ajouté
+- Page « Stock » : quantités en pièces et en cartons, mouvements, transferts, dépôts, valeur au coût de revient.
+- Réception d'un achat en une ou plusieurs fois, avec les pièces qui n'arriveront pas.
+- Corrections de stock (comptage, casse, perte, stock de départ) et transferts entre dépôts, immédiats ou en route.
+- Sur la fiche d'un produit : suivi du stock, seuil d'alerte, « premier arrivé, premier vendu » ou coût moyen.
+- Au tableau de bord : valeur du stock et produits à racheter.
+- Droits du stock dans l'écran des rôles, et stock dans l'espace de démonstration.
+- Commande `stock:receive-past`, pour les achats reçus avant ce module.
+
+### Modifié
+- « Réceptionner » demande ce qui est arrivé et fait entrer la marchandise en stock.
+- « Rouvrir » un achat reçu demande une confirmation, car sa marchandise ressort du stock.
+- Une dépense tardive ne change plus que le coût des pièces encore en stock.
+
+### Sécurité
+- Le stock ne peut pas devenir négatif, même si deux sorties partent au même instant.
+- La base refuse de modifier ou d'effacer un mouvement.
+- Les coûts ne sont pas envoyés aux rôles qui n'y ont pas droit. Changer la méthode de coût d'un produit demande aussi ce droit.
+
+### Migration
+- 1 migration, qui complète les tables de stock encore vides. Lancer ensuite `php artisan stock:receive-past`.
+- Elle refuse de revenir en arrière dès que le stock contient des données : restaurer plutôt une sauvegarde.
+
+---
+
 ## [0.11.0] - 2026-12-27 (phase 5 ter : administration de la plateforme)
 
 ### Ajouté

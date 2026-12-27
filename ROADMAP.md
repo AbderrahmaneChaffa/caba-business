@@ -16,7 +16,7 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | 5 | Coût de revient réel | **Terminée** (27 décembre 2026) | 3, 4 |
 | 5 bis | Équipe et paramètres de l'espace | **Terminée** (27 décembre 2026) | 0 |
 | 5 ter | Administration de la plateforme (`SuperAdmin`) | **Terminée** (27 décembre 2026) | 5 bis |
-| 6 | Stocks | À faire | 5 |
+| 6 | Stocks | **Terminée** (27 décembre 2026) | 5 |
 | 7 | Clients et ventes | À faire | 6 |
 | 8 | Factures et paiements | À faire | 7 |
 | 9 | Rentabilité, prix de vente, marges | À faire | 5, 7 |
@@ -129,7 +129,7 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 - Logo et identité de l'entreprise : prévus avec les factures (phase 8), qui les utiliseront.
 - Céder un espace à une autre personne, ou le supprimer, n'est pas proposé à l'écran.
 - Le journal dit quelle fiche a changé. Les valeurs avant et après sont enregistrées mais pas affichées.
-- Les droits des modules à venir (stock, ventes, etc.) s'ajouteront à l'écran des rôles quand ces modules ouvriront.
+- Les droits des modules à venir (ventes, factures, etc.) s'ajouteront à l'écran des rôles quand ces modules ouvriront.
 
 ### Phase 5 ter : administration de la plateforme
 
@@ -150,9 +150,20 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 
 ### Phase 6 : stocks
 
-Dépôts, lots, entrées depuis les achats, ajustements, transferts, valorisation FIFO et coût moyen, alertes de stock bas.
+**Compris**
+- Réception d'un achat en une ou plusieurs fois, avec les pièces manquantes ; annulation d'une réception.
+- Dépôts, transferts immédiats ou en route, corrections après comptage, perte, casse ou stock de départ.
+- Valeur au coût de revient, en « premier arrivé, premier vendu » ou en coût moyen, par dépôt et par catégorie.
+- Journal des mouvements, alertes de stock bas, carte « Valeur du stock » au tableau de bord.
 
 **Validé si** : deux sorties simultanées ne peuvent pas rendre le stock négatif. La valeur du stock égale la somme des lots restants.
+
+**Résultat** : critères vérifiés par 42 tests d'API sur PostgreSQL, dont deux sorties lancées au même instant, et par deux parcours dans un navigateur. [Règles](docs/REGLES_METIER.md#stock).
+
+**Limites connues**
+- Le retour de marchandise au fournisseur n'est pas géré. En attendant, on retire les pièces par une correction.
+- Une correction s'applique aussitôt : aucune validation par une deuxième personne.
+- L'export du stock arrive avec les rapports (phase 11).
 
 ### Phase 7 : clients et ventes
 
