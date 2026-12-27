@@ -133,8 +133,10 @@ test('écrans des ventes : ordinateur, tablette, téléphone, arabe et sombre', 
   test.skip(!demoAccounts.has('owner'), 'E2E_DEMO_FILE absent : lancer « php artisan demo:setup »');
   test.setTimeout(300_000);
   const errors = watchErrors(page);
-  await loginAs(page, 'owner');
+  // Le propriétaire sert déjà aux écrans du stock, et une personne n'a que 60 requêtes par minute
+  await loginAs(page, 'admin');
   const pathOf = async (list: string, row: RegExp) => {
+    await breathe(page, 20);
     await page.goto(list);
     await ready(page);
     return (

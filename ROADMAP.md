@@ -17,8 +17,8 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | 5 bis | Équipe et paramètres de l'espace | **Terminée** (27 décembre 2026) | 0 |
 | 5 ter | Administration de la plateforme (`SuperAdmin`) | **Terminée** (27 décembre 2026) | 5 bis |
 | 6 | Stocks | **Terminée** (27 décembre 2026) | 5 |
-| 7 | Clients et ventes | À faire | 6 |
-| 8 | Factures et paiements | À faire | 7 |
+| 7 | Clients et ventes | **Terminée** (27 décembre 2026) | 6 |
+| 8 | Factures et créances | À faire | 7 |
 | 9 | Rentabilité, prix de vente, marges | À faire | 5, 7 |
 | 10 | IA : voix, extraction, OCR | À faire | 3, 4, 7 |
 | 11 | Rapports et exports | À faire | 9 |
@@ -167,13 +167,26 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 
 ### Phase 7 : clients et ventes
 
-Clients, ventes par pièce, paquet ou carton, coût des ventes figé, retours.
+**Compris**
+- Clients : fiche, solde, plafond de crédit, historique des ventes.
+- Ventes par pièce, paquet ou carton, en brouillon ou confirmées, avec remises, livraison et taxe.
+- Paiements partiels, échéance, remboursement. Ils étaient prévus en phase 8 ; une vente n'a pas de sens sans eux.
+- Coût figé à la confirmation, bénéfice, marge et taux de marque par ligne et par vente.
+- Retours, avec ou sans remise en stock.
+- Pendant la saisie : stock disponible, dernier prix demandé à ce client, marge.
 
 **Validé si** : une vente qui traverse deux lots prend le coût de chacun. Un retour remet la bonne quantité au bon coût.
 
-### Phase 8 : factures et paiements
+**Résultat** : critères vérifiés par 33 tests sur PostgreSQL et par deux parcours dans un navigateur, sur ordinateur, tablette et téléphone. Une dépense arrivée après une vente ne change que le stock restant : le dernier critère de la phase 5 est donc vérifié aussi. [Règles](docs/REGLES_METIER.md#clients-et-ventes).
 
-Numérotation continue par espace, PDF, paiements partiels, créances par ancienneté.
+**Limites connues**
+- Un paiement s'enregistre vente par vente : un versement global ne se répartit pas seul.
+- Pas d'acompte sur un brouillon, ni de réduction accordée après coup sans retour de marchandise.
+- L'état de livraison n'est pas suivi : une vente confirmée est considérée comme livrée.
+
+### Phase 8 : factures et créances
+
+Logo et identité de l'entreprise, numérotation continue par espace, PDF, avoirs, créances par ancienneté.
 
 **Validé si** : pas de trou ni de doublon dans les numéros, même avec des créations simultanées.
 

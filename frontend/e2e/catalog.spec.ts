@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoOverflow, openAccount, shot, watchErrors } from './helpers';
+import { breathe, expectNoOverflow, openAccount, shot, watchErrors } from './helpers';
 
 test('fournisseur, taux, produit au carton, puis prix à la pièce', async ({ page, request }) => {
   test.setTimeout(150_000);
@@ -121,6 +121,7 @@ test('fournisseur, taux, produit au carton, puis prix à la pièce', async ({ pa
   await shot(page, '25-produit', true);
 
   // La liste, sa recherche et le retour depuis une fiche
+  await breathe(page);
   await menu.getByRole('link', { name: 'Produits' }).click();
   await expect(page.getByText('1 Carton = 40 pcs')).toBeVisible();
   await shot(page, '26-produits');

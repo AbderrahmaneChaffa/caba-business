@@ -122,6 +122,33 @@ Réceptions : [ReceptionService](../backend/app/Services/ReceptionService.php). 
 
 Pas encore géré : retour au fournisseur, et validation d'une correction par une deuxième personne.
 
+## Clients et ventes
+
+Ventes et paiements : [SaleService](../backend/app/Services/SaleService.php). Retours : [SaleReturnService](../backend/app/Services/SaleReturnService.php).
+
+- Une vente est toujours en dinars. Ses totaux se calculent comme ceux d'un achat : remise par ligne ou globale, livraison, taxe saisie à la main.
+- Un brouillon ne sort rien du stock et ne compte nulle part. Il se modifie ou se supprime. Il se confirme depuis son formulaire.
+- **Confirmer sort les pièces du stock et fige leur coût.** Si une seule ligne manque de stock, rien n'est enregistré.
+- Une ligne prend ses pièces dans les lots les plus anciens. Si elle en traverse deux, elle porte le coût de chacun. Une dépense ou un taux ajouté plus tard ne change plus ce coût.
+- Produit dont le stock n'est pas suivi : dernier coût de revient connu, ou zéro s'il n'a jamais été acheté.
+- Bénéfice brut = marchandise vendue − son coût. La marchandise vendue s'entend après remises, sans livraison ni taxe.
+- **Marge et taux de marque sont deux chiffres différents** ([Margin](../backend/app/Support/Margin.php)) : la marge divise le bénéfice par le prix de vente, le taux de marque par le coût. 100 DA de coût vendus 125 DA : marge 20 %, taux de marque 25 %.
+- Le coût, le bénéfice et la marge ne sont envoyés qu'aux rôles qui voient les coûts de revient.
+- Une vente sans client doit être payée en entier à la confirmation. Avec un client, le reste devient une créance, à échéance si une date est donnée.
+- Le plafond de crédit d'un client est un avertissement. Il ne bloque pas la vente.
+- Un paiement ne dépasse pas le reste à payer. Il s'annule avec un motif, sans être effacé.
+- Une vente confirmée ne se modifie plus, sauf son échéance et ses remarques. Pour la corriger, on la rouvre : les pièces reviennent en stock. Il faut d'abord annuler ses paiements et ses retours.
+
+### Retours
+
+- Un retour rend au client la part exacte de sa ligne, remise globale et taxe comprises. La livraison n'est pas rendue. Le dernier retour prend le reste d'arrondi.
+- Les pièces reviennent en stock au coût auquel elles étaient sorties, les dernières sorties en premier.
+- Une pièce abîmée ne revient pas en stock : son coût reste à la charge de la vente.
+- Le retour diminue d'abord ce que le client doit. Ce qu'il a payé en trop lui est rendu par un remboursement, jamais au-delà.
+- Un retour s'annule tant que ses pièces sont encore en stock.
+
+Pas encore géré : acompte sur un brouillon, geste commercial sans retour de marchandise, paiement global réparti sur plusieurs ventes, suivi de la livraison, vente en devise.
+
 ## Équipe et droits
 
 - Un espace a un seul propriétaire. Ce rôle ne se donne pas et l'accès du propriétaire ne se modifie pas.

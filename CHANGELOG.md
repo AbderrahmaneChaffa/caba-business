@@ -5,6 +5,34 @@
 
 ---
 
+## [0.13.0] - 2026-12-27 (phase 7 : clients et ventes)
+
+### Ajouté
+- Page « Ventes » : par pièce, paquet ou carton, en brouillon ou confirmées, avec remises, livraison et taxe.
+- Pendant la saisie : stock disponible, dernier prix demandé au client, et marge pour les rôles qui voient les coûts.
+- Page « Clients » : solde, plafond de crédit, historique. Un client se crée aussi depuis une vente.
+- Paiements partiels, échéance, remboursement.
+- Retours, avec ou sans remise en stock.
+- Bénéfice, marge et taux de marque de chaque vente, au coût exact des pièces sorties.
+- Tableau de bord : argent dû par les clients et marge du mois.
+- Dernières ventes sur la fiche d'un produit ; ventes dans l'espace de démonstration.
+- Droits des ventes et des clients dans l'écran des rôles.
+
+### Modifié
+- Choisir un produit dans un achat ou une vente ne demande plus le droit de gérer le catalogue.
+- La carte « Marge » du tableau de bord n'apparaît que pour les rôles qui voient les coûts.
+
+### Corrigé
+- Retirer une ligne d'un achat dont une réception avait été annulée échouait.
+
+### Sécurité
+- Le coût, le bénéfice et la marge ne sont pas envoyés aux rôles qui n'y ont pas droit.
+
+### Migration
+- 2 migrations, qui complètent les tables de ventes encore vides. Aucune donnée existante modifiée.
+
+---
+
 ## [0.12.0] - 2026-12-27 (phase 6 : stock)
 
 ### Ajouté
