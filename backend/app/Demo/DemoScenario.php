@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
  * - Dubai (prevu) n'a qu'un budget.
  * - Les montres d'Istanbul se vendent au grossiste et a la boutique : comptant, a credit, avec un retour.
  *   Les ventes aux professionnels sont facturees, et le retour donne un avoir.
+ * - Trois produits ont un prix de vente decide ; la lampe attend encore le sien.
  *
  * Chaque etape est ignoree si son resultat existe deja : la commande complete l'espace au fur et a
  * mesure que des modules s'ajoutent, sans rien dupliquer ni remplacer.
@@ -51,6 +52,7 @@ class DemoScenario
             $this->stock();
             $this->sales();
             $this->invoices();
+            $this->prices();
             $this->team();
         });
 
@@ -309,6 +311,22 @@ class DemoScenario
                 $this->api->post('invoices', ['sale_return_id' => $return->id, 'invoice_date' => $return->return_date], 'accountant');
                 $this->created++;
             }
+        }
+    }
+
+    /** 365,625 DZD de cout et 30 % de marge visee : 522,32, vendus 550. Au carton, la piece est moins chere. */
+    private function prices(): void
+    {
+        if (DB::table('product_prices')->where('workspace_id', $this->workspace->id)->exists()) {
+            return;
+        }
+        foreach (['MONTRE' => ['pcs' => '550', 'ctn' => '20900'], 'ECOUTEUR' => ['pcs' => '1250'], 'COQUE' => ['pcs' => '300', 'ctn' => '45000']] as $code => $prices) {
+            $path = "products/{$this->ids[$code]}/prices";
+            $this->api->put($path, [
+                'unit_cost' => $this->api->get($path)['unit_cost_dzd'], 'margin' => '30', 'rounding' => 'nearest_50',
+                'prices' => array_map(fn (string $unit, string $price) => ['unit_id' => $this->ids[$unit], 'price' => $price], array_keys($prices), $prices),
+            ], 'manager');
+            $this->created++;
         }
     }
 

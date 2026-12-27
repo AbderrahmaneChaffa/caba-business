@@ -440,43 +440,31 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     });
 
     // ========================================================================
-    // MODULES A VENIR (phases 9 a 12)
+    // PRIX DE VENTE ET RENTABILITE (phase 9) : ces ecrans montrent les couts de revient
     // ========================================================================
+    Route::prefix('/workspaces/{workspace}')->middleware('permission:manage_landed_costs')->group(function () {
+        Route::controller(\App\Http\Controllers\Api\PriceController::class)->group(function () {
+            Route::middleware('permission:manage_price_suggestions,manage_profitability')->group(function () {
+                Route::get('/prices', 'index')->name('prices.index');
+                Route::get('/products/{product}/prices', 'show')->name('prices.show');
+            });
+            Route::middleware('permission:manage_price_suggestions')->group(function () {
+                Route::put('/products/{product}/prices', 'update')->name('prices.update');
+                Route::put('/price-settings', 'updateSettings')->name('prices.settings');
+            });
+        });
 
-    // Profitability
-    // Route::get('/workspaces/{workspace}/profitability/summary', \App\Http\Controllers\Api\ProfitabilityController::class.'@summary')->name('profitability.summary');
-    // Route::get('/workspaces/{workspace}/profitability/trips', \App\Http\Controllers\Api\ProfitabilityController::class.'@trips')->name('profitability.trips');
-    // Route::get('/workspaces/{workspace}/profitability/trips/{trip}', \App\Http\Controllers\Api\ProfitabilityController::class.'@trip')->name('profitability.trip');
-    // Route::get('/workspaces/{workspace}/profitability/products', \App\Http\Controllers\Api\ProfitabilityController::class.'@products')->name('profitability.products');
-    // Route::get('/workspaces/{workspace}/profitability/products/{product}', \App\Http\Controllers\Api\ProfitabilityController::class.'@product')->name('profitability.product');
-    // Route::post('/workspaces/{workspace}/profitability/simulate-price', \App\Http\Controllers\Api\ProfitabilityController::class.'@simulatePrice')->name('profitability.simulate-price');
-    // Route::get('/workspaces/{workspace}/profitability/trends', \App\Http\Controllers\Api\ProfitabilityController::class.'@trends')->name('profitability.trends');
+        Route::controller(\App\Http\Controllers\Api\ProfitabilityController::class)->middleware('permission:manage_profitability')->prefix('profitability')->name('profitability.')->group(function () {
+            Route::get('/', 'overview')->name('overview');
+            Route::get('/products', 'products')->name('products');
+            Route::get('/trips', 'trips')->name('trips');
+            Route::get('/trips/{trip}', 'trip')->name('trip');
+        });
+    });
 
-    // AI & Voice Assistant
-    // Route::post('/workspaces/{workspace}/ai/extract-purchase', \App\Http\Controllers\Api\AIController::class.'@extractPurchase')->name('ai.extract-purchase');
-    // Route::post('/workspaces/{workspace}/ai/extract-expense', \App\Http\Controllers\Api\AIController::class.'@extractExpense')->name('ai.extract-expense');
-    // Route::post('/workspaces/{workspace}/ai/extract-sale', \App\Http\Controllers\Api\AIController::class.'@extractSale')->name('ai.extract-sale');
-    // Route::post('/workspaces/{workspace}/ai/analyze-profitability', \App\Http\Controllers\Api\AIController::class.'@analyzeProfitability')->name('ai.analyze-profitability');
-    // Route::post('/workspaces/{workspace}/ai/chat', \App\Http\Controllers\Api\AIController::class.'@chat')->name('ai.chat');
-
-    // Route::post('/workspaces/{workspace}/voice/process', \App\Http\Controllers\Api\VoiceController::class.'@process')->name('voice.process');
-    // Route::get('/workspaces/{workspace}/voice/history', \App\Http\Controllers\Api\VoiceController::class.'@history')->name('voice.history');
-    // Route::post('/workspaces/{workspace}/voice/interactions/{interaction}/retry', \App\Http\Controllers\Api\VoiceController::class.'@retry')->name('voice.retry');
-
-    // OCR
-    // Route::post('/workspaces/{workspace}/ocr/process', \App\Http\Controllers\Api\OCRController::class.'@process')->name('ocr.process');
-    // Route::get('/workspaces/{workspace}/ocr/history', \App\Http\Controllers\Api\OCRController::class.'@history')->name('ocr.history');
-    // Route::post('/workspaces/{workspace}/ocr/results/{result}/confirm', \App\Http\Controllers\Api\OCRController::class.'@confirm')->name('ocr.confirm');
-
-    // Subscriptions (Commented - Phase 12)
-    // Route::get('/workspaces/{workspace}/subscription', \App\Http\Controllers\Api\SubscriptionController::class.'@show')->name('subscription.show');
-    // Route::get('/workspaces/{workspace}/subscription/usage', \App\Http\Controllers\Api\SubscriptionController::class.'@usage')->name('subscription.usage');
-    // Route::get('/workspaces/{workspace}/plans', \App\Http\Controllers\Api\SubscriptionController::class.'@plans')->name('plans.index');
-    // Route::post('/workspaces/{workspace}/subscription/upgrade', \App\Http\Controllers\Api\SubscriptionController::class.'@upgrade')->name('subscription.upgrade');
-    // Route::post('/workspaces/{workspace}/subscription/downgrade', \App\Http\Controllers\Api\SubscriptionController::class.'@downgrade')->name('subscription.downgrade');
-    // Route::post('/workspaces/{workspace}/subscription/cancel', \App\Http\Controllers\Api\SubscriptionController::class.'@cancel')->name('subscription.cancel');
-    // Route::post('/workspaces/{workspace}/subscription/reactivate', \App\Http\Controllers\Api\SubscriptionController::class.'@reactivate')->name('subscription.reactivate');
-    // Route::post('/workspaces/{workspace}/subscription/change-cycle', \App\Http\Controllers\Api\SubscriptionController::class.'@changeCycle')->name('subscription.change-cycle');
+    // ========================================================================
+    // MODULES A VENIR (phases 10 a 12)
+    // ========================================================================
 
     // Payments (Commented - Phase 12)
     // Route::post('/workspaces/{workspace}/payments', \App\Http\Controllers\Api\PaymentController::class.'@store')->name('payments.store');

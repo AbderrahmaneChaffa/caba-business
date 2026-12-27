@@ -13,6 +13,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\Workspace;
 use App\Rules\InWorkspace;
+use App\Services\PriceAdvisor;
 use App\Services\SaleService;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
@@ -147,7 +148,7 @@ class SaleController extends Controller
      * De quoi fixer un prix pendant la saisie : ce qu'il reste, les derniers prix pratiques et, pour les roles
      * qui voient les couts, ce que coutent les pieces qui sortiraient.
      */
-    public function hint(Request $request): JsonResponse
+    public function hint(Request $request, PriceAdvisor $prices): JsonResponse
     {
         $data = $request->validate([
             'product_id' => ['required', ...InWorkspace::owned('products', true)],
@@ -166,6 +167,8 @@ class SaleController extends Controller
         return response()->json(['data' => [
             'track_inventory' => $product->track_inventory,
             'on_hand' => (string) BigDecimal::of((clone $batches)->sum('quantity_remaining')),
+            // Prix decides par l'entreprise, par unite
+            'prices' => $prices->current($product->id, $variant),
             'last_sale' => $last ? new SaleItemResource($last) : null,
             'last_sale_to_customer' => $toCustomer ? new SaleItemResource($toCustomer) : null,
             ...($request->user()->seesCosts() ? [

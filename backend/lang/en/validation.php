@@ -21,6 +21,7 @@ return [
     'refund_too_large' => 'This refund exceeds what you owe the customer.',
     'sale_without_items' => 'Add at least one line to the sale.',
     'invoice_date_too_early' => 'Choose :date or later: an invoice follows the sale and the numbers already used.',
+    'period_too_long' => 'Choose a period of :years years at most.',
     'due_before_sale' => 'The due date cannot be before the sale.',
     'return_before_sale' => 'The return cannot be before the sale.',
     'return_too_large' => 'The customer can only return :remaining more.',

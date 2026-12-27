@@ -23,7 +23,7 @@ function demoPasswords(): array
 /** @return array<string, int> nombre de lignes par table */
 function demoCounts(): array
 {
-    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'roles', 'audit_logs', 'platform_logs', 'announcements', 'support_accesses', 'subscriptions', 'warehouses', 'purchase_receptions', 'inventory_batches', 'stock_movements', 'inventory_adjustments', 'inventory_transfers', 'customers', 'sales', 'sale_items', 'sale_payments', 'sale_returns', 'invoices'];
+    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'roles', 'audit_logs', 'platform_logs', 'announcements', 'support_accesses', 'subscriptions', 'warehouses', 'purchase_receptions', 'inventory_batches', 'stock_movements', 'inventory_adjustments', 'inventory_transfers', 'customers', 'sales', 'sale_items', 'sale_payments', 'sale_returns', 'invoices', 'product_prices'];
 
     return array_combine($tables, array_map(fn (string $table) => DB::table($table)->count(), $tables));
 }
@@ -161,6 +161,23 @@ it('invoices the professional customers in order and corrects the return with a 
     expect($rows)->toBe([
         'DEMO-V1 invoice 1' => '40000.000000', 'DEMO-V3 invoice 2' => '50000.000000', 'DEMO-V4 invoice 3' => '107500.000000', 'DEMO-V1 credit_note 1' => '2000.000000',
     ])->and(DB::table('invoices')->whereRaw("content::text not like '%fictive%'")->count())->toBe(0);
+});
+
+it('shows decided prices, a product still waiting for one, and a trip that has not paid for itself yet', function () {
+    Artisan::call('demo:setup');
+    $prices = DB::table('product_prices')->join('products', 'products.id', '=', 'product_id')->join('units', 'units.id', '=', 'product_prices.unit_id')->whereNull('ended_at')
+        ->selectRaw("products.code || ' ' || units.symbol as name, price, unit_cost_dzd")->orderBy('name')->get()->keyBy('name');
+    expect($prices->keys()->all())->toBe(['COQUE ctn', 'COQUE pcs', 'ECOUTEUR pcs', 'MONTRE ctn', 'MONTRE pcs'])
+        ->and($prices['MONTRE pcs'])->price->toBe('550.000000')->unit_cost_dzd->toBe('365.625000');
+
+    $token = $this->postJson('/api/v1/auth/login', ['email' => DemoAccounts::MEMBERS['accountant'][1], 'password' => demoPasswords()[DemoAccounts::MEMBERS['accountant'][1]]])->assertOk()->json('token');
+    $path = '/api/v1/workspaces/' . Workspace::where('name', DemoAccounts::WORKSPACE)->sole()->id;
+    app('auth')->forgetGuards();
+    $this->withToken($token)->getJson("{$path}/prices")->assertOk()->assertJsonPath('counts.missing', 1)->assertJsonPath('counts.loss', 0);
+    // 89 950 DZD encaisses ou dus pour 146 250 DZD depenses, et 218 montres encore a vendre au prix du carton
+    $this->withToken($token)->getJson("{$path}/profitability/trips?search=DEMO-IST")->assertOk()
+        ->assertJsonPath('data.0.revenue', '89950.000000')->assertJsonPath('data.0.total_cost', '146250.000000')
+        ->assertJsonPath('data.0.remaining_quantity', '218.000000')->assertJsonPath('data.0.expected_revenue', '113905.000000');
 });
 
 it('completes a workspace installed before the stock module', function () {
