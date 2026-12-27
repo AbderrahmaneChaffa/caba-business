@@ -83,8 +83,17 @@ class PlanLimits
     /** @return array<string, int> */
     public function of(Workspace $workspace): array
     {
-        $plan = $workspace->currentSubscription?->plan ?? Plan::where('slug', 'free')->first();
+        return $this->plan($workspace)?->limits ?? [];
+    }
 
-        return $plan->limits ?? [];
+    /** Fonction comprise dans l'offre ? */
+    public function includes(Workspace $workspace, string $feature): bool
+    {
+        return (bool) $this->plan($workspace)?->hasFeature($feature);
+    }
+
+    private function plan(Workspace $workspace): ?Plan
+    {
+        return $workspace->currentSubscription?->plan ?? Plan::where('slug', 'free')->first();
     }
 }

@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\Currency;
+use App\Models\Plan;
 use App\Models\Role;
+use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Workspace;
@@ -78,6 +80,13 @@ final class Company
     {
         return $this->call('DELETE', $path, [], $as);
     }
+}
+
+/** Abonnement actif a une offre, a la place du precedent. */
+function subscribe(Company $company, string $plan): void
+{
+    Subscription::where('workspace_id', $company->workspace->id)->delete();
+    Subscription::factory()->create(['workspace_id' => $company->workspace->id, 'plan_id' => Plan::where('slug', $plan)->sole()->id]);
 }
 
 function currency(string $code): string

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\AI\LanguageModel;
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Models\PlatformLog;
@@ -9,6 +10,7 @@ use App\Models\SystemSetting;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -21,6 +23,8 @@ class SystemController extends Controller
 {
     public function show(): JsonResponse
     {
+        $model = app(LanguageModel::class);
+        $calls = DB::table('ai_usage_logs');
         $applied = DB::table('migrations')->count();
 
         return response()->json(['data' => [
@@ -29,6 +33,14 @@ class SystemController extends Controller
                 'redis' => $this->check(fn () => Redis::connection()->ping()),
                 'queue' => $this->check(fn () => Queue::size()),
                 'storage' => $this->check(fn () => is_writable(storage_path('app')) ?: throw new \RuntimeException('storage')),
+            ],
+            'assistant' => [
+                'configured' => $model->isConfigured(),
+                'month' => (int) $calls->clone()->where('created_at', '>=', now()->startOfMonth())->sum('total_tokens'),
+                'day' => $calls->clone()->where('created_at', '>=', now()->subDay())->count(),
+                'day_failed' => $calls->clone()->where('created_at', '>=', now()->subDay())->where('status', '<>', 'success')->count(),
+                // Motif technique (« HTTP 401 », « no answer in time ») : ni texte, ni cle
+                'last_error' => $calls->clone()->where('created_at', '>=', now()->subDay())->where('status', '<>', 'success')->latest()->value('error_message'),
             ],
             'queue' => ['pending' => rescue(fn () => Queue::size(), null, false), 'failed' => DB::table('failed_jobs')->count()],
             'database_mb' => (int) round(DB::scalar('select pg_database_size(current_database())') / 1024 / 1024),
@@ -74,10 +86,11 @@ class SystemController extends Controller
             'registrations_open' => ['required', 'boolean'],
             'support_email' => ['nullable', 'email', 'max:191'],
             'support_phone' => ['nullable', 'string', 'max:30'],
+            'ai_enabled' => ['sometimes', 'boolean'],
         ]);
         DB::transaction(function () use ($data) {
             $before = SystemSetting::current();
-            SystemSetting::store([...$data, 'registrations_open' => (bool) $data['registrations_open']]);
+            SystemSetting::store([...$data, ...array_map('boolval', Arr::only($data, ['registrations_open', 'ai_enabled']))]);
             $after = SystemSetting::current();
             if ($changed = array_diff_assoc(array_map('json_encode', $after), array_map('json_encode', $before))) {
                 PlatformLog::record(PlatformLog::ADMIN, 'settings_updated', details: ['before' => array_intersect_key($before, $changed), 'after' => array_intersect_key($after, $changed)]);

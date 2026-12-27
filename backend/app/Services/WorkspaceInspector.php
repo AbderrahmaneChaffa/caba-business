@@ -38,6 +38,7 @@ class WorkspaceInspector
             'products' => ['used' => $count('products'), 'maximum' => $limits['max_products'] ?? null],
             'purchases' => ['used' => $count('purchases'), 'maximum' => null],
             'expenses' => ['used' => $count('expenses'), 'maximum' => null],
+            'ai_tokens' => app(Assistant::class)->usage($workspace),
             'storage_mb' => ['used' => (int) ceil($bytes / 1024 / 1024), 'maximum' => $limits['max_storage_mb'] ?? null],
         ];
     }

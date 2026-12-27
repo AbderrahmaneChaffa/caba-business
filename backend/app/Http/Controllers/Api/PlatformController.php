@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\SystemSetting;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 
 class PlatformController extends Controller
 {
     /** Public : inscriptions ouvertes ou non, et comment joindre le support. */
     public function show(): JsonResponse
     {
-        return response()->json(['data' => SystemSetting::current()]);
+        return response()->json(['data' => Arr::except(SystemSetting::current(), 'ai_enabled')]);
     }
 
     public function announcements(): JsonResponse

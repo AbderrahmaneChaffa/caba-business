@@ -23,10 +23,10 @@ class Document extends Model
 
     protected $fillable = [
         'workspace_id', 'uploaded_by', 'type', 'file_path', 'file_name', 'mime_type', 'file_size',
-        'width', 'height', 'page_count', 'related_type', 'related_id', 'status', 'notes',
+        'width', 'height', 'page_count', 'related_type', 'related_id', 'status', 'notes', 'checksum',
     ];
 
-    protected $hidden = ['file_path'];
+    protected $hidden = ['file_path', 'checksum'];
 
     protected $casts = ['file_size' => 'integer'];
 

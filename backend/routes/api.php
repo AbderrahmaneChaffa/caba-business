@@ -463,7 +463,17 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     });
 
     // ========================================================================
-    // MODULES A VENIR (phases 10 a 12)
+    // ASSISTANT DE SAISIE (phase 10) : propose, n'enregistre rien
+    // ========================================================================
+    Route::prefix('/workspaces/{workspace}/assistant')->controller(\App\Http\Controllers\Api\AssistantController::class)->name('assistant.')->group(function () {
+        Route::get('/', 'show')->middleware('permission:use_ai_extraction,use_voice_assistant,view_ai_usage')->name('show');
+        Route::get('/usage', 'usage')->middleware('permission:view_ai_usage')->name('usage');
+        Route::post('/text', 'text')->middleware(['permission:use_ai_extraction,use_voice_assistant', 'throttle:ai'])->name('text');
+        Route::post('/document', 'document')->middleware(['permission:use_ai_extraction', 'throttle:ai'])->name('document');
+    });
+
+    // ========================================================================
+    // MODULES A VENIR (phases 11 et 12)
     // ========================================================================
 
     // Payments (Commented - Phase 12)

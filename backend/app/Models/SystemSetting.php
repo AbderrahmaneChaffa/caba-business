@@ -18,6 +18,7 @@ class SystemSetting extends Model
         'registrations_open' => ['boolean', true],
         'support_email' => ['string', null],
         'support_phone' => ['string', null],
+        'ai_enabled' => ['boolean', true],
     ];
 
     protected $guarded = [];

@@ -21,12 +21,6 @@ beforeEach(function () {
     subscribe($this->company, 'pro');
 });
 
-function subscribe(Company $company, string $plan): void
-{
-    Subscription::where('workspace_id', $company->workspace->id)->delete();
-    Subscription::factory()->create(['workspace_id' => $company->workspace->id, 'plan_id' => Plan::where('slug', $plan)->sole()->id]);
-}
-
 function roleId(string $name): string
 {
     return Role::where('name', $name)->whereNull('workspace_id')->sole()->id;

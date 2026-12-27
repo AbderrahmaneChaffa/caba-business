@@ -65,6 +65,7 @@ class DocumentController extends Controller
                     'file_name' => Str::limit(basename($file->getClientOriginalName()), 180, ''),
                     'mime_type' => $file->getMimeType(),
                     'file_size' => $file->getSize(),
+                    'checksum' => hash_file('sha256', $file->path()),
                     'width' => $width,
                     'height' => $height,
                     'related_type' => $type,
