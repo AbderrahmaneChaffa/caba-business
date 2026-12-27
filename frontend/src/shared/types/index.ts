@@ -47,7 +47,8 @@ export interface Plan {
 
 export interface DashboardTotal {
   count: number;
-  total: number;
+  /** Montant décimal exact. */
+  total: string;
 }
 
 /** Réponse de GET /workspaces/{id}/dashboard. */

@@ -136,7 +136,7 @@ function Total({
   return (
     <>
       <span className="block text-2xl font-semibold tracking-tight">
-        {formatMoney(total.total, currency)}
+        {formatMoney(Number(total.total), currency)}
       </span>
       <span className="mt-1 block text-sm text-neutral-600 dark:text-neutral-400">
         {t('dashboard.operations', { count: total.count })}

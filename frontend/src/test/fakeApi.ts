@@ -108,9 +108,9 @@ export const makeWorkspace = (overrides: Partial<WorkspaceSummary> = {}): Worksp
 export const makeDashboard = (overrides: Partial<Dashboard> = {}): Dashboard => ({
   currency: 'DZD',
   overview: {
-    revenue: { count: 0, total: 0 },
-    purchases: { count: 0, total: 0 },
-    expenses: { count: 0, total: 0 },
+    revenue: { count: 0, total: '0.000000' },
+    purchases: { count: 0, total: '0.000000' },
+    expenses: { count: 0, total: '0.000000' },
     margin: null,
   },
   subscription: {

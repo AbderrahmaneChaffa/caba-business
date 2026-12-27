@@ -5,7 +5,7 @@ import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import { UNIT_TYPES, type Unit } from '../../shared/types';
+import { PAYMENT_METHOD_TYPES, UNIT_TYPES, type Unit } from '../../shared/types';
 import { trimDecimal } from '../../shared/utils/decimal';
 import { ReferenceSection } from './ReferenceSection';
 
@@ -137,6 +137,33 @@ export function Reference() {
             { name: 'name', label: t('common.name'), required: true, max: 100 },
           ]}
           valuesOf={(currency) => ({ code: currency?.code ?? '', name: currency?.name ?? '' })}
+        />
+      ),
+    },
+    {
+      id: 'payment-methods',
+      label: t('reference.paymentMethods'),
+      visible: can('view_purchases', 'manage_purchase_payments'),
+      content: (
+        <ReferenceSection
+          resource="paymentMethods"
+          canManage={can('manage_purchase_payments')}
+          hint={t('reference.paymentMethodsHint')}
+          addLabel={t('reference.addPaymentMethod')}
+          nameOf={names.paymentMethod}
+          detailOf={({ is_shared, type }) => (is_shared ? '' : t(`paymentMethod.type.${type}`))}
+          fields={[
+            { name: 'name', label: t('common.name'), required: true, max: 100 },
+            {
+              name: 'type',
+              label: t('unit.type'),
+              options: PAYMENT_METHOD_TYPES.map((type) => ({
+                value: type,
+                label: t(`paymentMethod.type.${type}`),
+              })),
+            },
+          ]}
+          valuesOf={(method) => ({ name: method?.name ?? '', type: method?.type ?? 'cash' })}
         />
       ),
     },

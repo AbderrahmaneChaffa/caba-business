@@ -3,6 +3,8 @@
 export interface Paginated<T> {
   data: T[];
   meta: { current_page: number; last_page: number; per_page: number; total: number };
+  /** Totaux en dinars de tout ce que désignent les filtres, pas seulement de la page. */
+  totals?: { count: number; total_amount_dzd: string; balance_due_dzd: string };
 }
 
 export interface Currency {
@@ -117,7 +119,10 @@ export interface Supplier {
 }
 
 /** Fournisseur dans une liste déroulante. */
-export type SupplierOption = Pick<Supplier, 'id' | 'code' | 'name' | 'is_active'>;
+export type SupplierOption = Pick<Supplier, 'id' | 'code' | 'name' | 'is_active'> & {
+  /** Absente hors des listes déroulantes. */
+  preferred_currency_id?: string | null;
+};
 
 export interface ProductPackaging {
   unit_id: string;
@@ -210,6 +215,127 @@ export interface Trip {
   budgets?: TripBudget[];
   notes: string | null;
   created_by?: string | null;
+}
+
+/** Bilan d'un voyage, en dinars. Brouillons et annulations n'y comptent pas. */
+export interface TripSummary {
+  budget_dzd: string;
+  purchases: { count: number; total_dzd: string; balance_due_dzd: string };
+  spent_dzd: string;
+  remaining_dzd: string;
+  /** Null sans budget. */
+  used_percent: string | null;
+}
+
+export const PAYMENT_METHOD_TYPES = ['cash', 'bank_transfer', 'card', 'mobile', 'other'] as const;
+
+export interface PaymentMethod {
+  id: string;
+  name: string;
+  type: (typeof PAYMENT_METHOD_TYPES)[number];
+  is_active: boolean;
+  is_shared: boolean;
+}
+
+export const PURCHASE_STATUSES = ['draft', 'ordered', 'received', 'cancelled'] as const;
+export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number] | 'partial';
+export const PAYMENT_STATUSES = ['unpaid', 'partial', 'paid'] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+/** Le prix saisi vaut pour une unité achetée (carton), une unité de base (pièce) ou toute la ligne. */
+export const PRICE_BASES = ['unit', 'base', 'total'] as const;
+export type PriceBasis = (typeof PRICE_BASES)[number];
+
+export interface PurchaseItem {
+  id: string;
+  product_id: string;
+  product?: Product;
+  variant_id: string | null;
+  variant?: Pick<ProductVariant, 'id' | 'code' | 'name'> | null;
+  unit_id: string;
+  unit: Unit;
+  quantity: string;
+  quantity_base: string;
+  unit_price: string;
+  price_basis: PriceBasis;
+  discount_percentage: string;
+  discount_amount: string;
+  /** Net de la remise de ligne, dans la devise de l'achat. */
+  line_total: string;
+  /** Part de la remise globale et des frais du fournisseur. */
+  charges_share: string;
+  line_total_dzd: string;
+  cost_per_base_unit: string;
+  cost_per_base_unit_dzd: string;
+  notes: string | null;
+}
+
+export interface PurchasePayment {
+  id: string;
+  payment_date: string;
+  method: PaymentMethod;
+  currency: Currency;
+  amount: string;
+  exchange_rate: string;
+  amount_dzd: string;
+  /** Montant déduit de l'achat, dans la devise de celui-ci. */
+  settled_amount: string;
+  reference: string | null;
+  notes: string | null;
+  created_by: string | null;
+  cancelled_at: string | null;
+  cancelled_by: string | null;
+  cancel_reason: string | null;
+}
+
+export interface PurchaseReference {
+  id: string;
+  code: string;
+  order_date: string;
+  exchange_rate: string;
+  supplier: { id: string; name: string };
+  currency: string;
+}
+
+export interface Purchase {
+  id: string;
+  code: string;
+  status: PurchaseStatus;
+  next_statuses: PurchaseStatus[];
+  is_editable: boolean;
+  payment_status: PaymentStatus;
+  trip_id: string | null;
+  trip?: TripReference | null;
+  supplier_id: string;
+  supplier: Pick<Supplier, 'id' | 'code' | 'name'>;
+  supplier_invoice_number: string | null;
+  order_date: string;
+  expected_date: string | null;
+  received_date: string | null;
+  currency_id: string;
+  currency: Currency;
+  /** Recopié à l'enregistrement : il ne suit plus les taux saisis ensuite. */
+  exchange_rate: string;
+  rate_origin: 'base' | 'trip_exchanges' | 'trip_rate' | 'workspace' | 'manual';
+  subtotal: string;
+  discount_amount: string;
+  tax_amount: string;
+  shipping_cost: string;
+  other_charges: string;
+  total_amount: string;
+  total_amount_dzd: string;
+  paid_amount: string;
+  paid_amount_dzd: string;
+  balance_due: string;
+  balance_due_dzd: string;
+  exchange_gap_dzd: string;
+  /** Absents des listes. */
+  items?: PurchaseItem[];
+  payments?: PurchasePayment[];
+  notes: string | null;
+  created_by?: string | null;
+  cancelled_at: string | null;
+  cancelled_by?: string | null;
+  cancel_reason: string | null;
 }
 
 /** Écart avec le taux officiel, en dinars et en pourcentage. */

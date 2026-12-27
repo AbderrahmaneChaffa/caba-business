@@ -12,6 +12,7 @@ import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Supplier, SupplierContact } from '../../shared/types';
+import { PurchaseList } from '../purchases/PurchaseList';
 
 export function SupplierPage() {
   const { id } = useParams();
@@ -128,6 +129,9 @@ function SupplierDetails({ supplier }: { supplier: Supplier }) {
         />
       </DetailSection>
 
+      {can('view_purchases') && (
+        <PurchaseList by="supplier_id" id={supplier.id} canAdd={supplier.is_active} />
+      )}
       {can('view_products') && <SupplierProducts supplier={supplier} />}
     </div>
   );

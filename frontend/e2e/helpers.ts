@@ -9,6 +9,19 @@ export const shot = async (page: Page, name: string, fullPage = false) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage });
 };
 
+/** Requêtes encore permises dans la minute, d'après la dernière réponse de l'API. */
+const budgets = new WeakMap<Page, { remaining: number; reset: number }>();
+
+/**
+ * Un parcours va plus vite qu'une personne : quand il approche des 60 requêtes par minute, il attend
+ * la minute suivante. La limite elle-même n'est jamais contournée.
+ */
+export async function breathe(page: Page, needed = 30) {
+  const budget = budgets.get(page);
+  if (budget && budget.remaining < needed)
+    await page.waitForTimeout(Math.max(0, budget.reset * 1000 - Date.now()) + 1500);
+}
+
 /** Toute erreur JavaScript ou réponse 5xx fait échouer le parcours. */
 export function watchErrors(page: Page) {
   const errors: string[] = [];
@@ -20,6 +33,12 @@ export function watchErrors(page: Page) {
     }
   });
   page.on('response', (response) => {
+    const {
+      'x-ratelimit-limit': limit,
+      'x-ratelimit-remaining': remaining,
+      'x-ratelimit-reset': reset,
+    } = response.headers();
+    if (limit === '60') budgets.set(page, { remaining: Number(remaining), reset: Number(reset) });
     if (response.status() >= 500) errors.push(`${response.status()} ${response.url()}`);
   });
   return errors;

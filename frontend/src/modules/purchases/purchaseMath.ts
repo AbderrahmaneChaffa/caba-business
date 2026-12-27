@@ -1,0 +1,80 @@
+import type { PriceBasis, Product, Unit } from '../../shared/types';
+import {
+  add,
+  divide,
+  isNegative,
+  isZero,
+  multiply,
+  parseDecimal,
+  round,
+  subtract,
+} from '../../shared/utils/decimal';
+
+/*
+ * Aperçu des totaux pendant la saisie. Mêmes règles que PurchaseCalculator côté serveur, qui reste
+ * seul à décider des montants enregistrés.
+ */
+
+export interface LineInput {
+  quantity: string;
+  unit_price: string;
+  price_basis: PriceBasis;
+  discount: string;
+  discount_type: 'percent' | 'amount';
+}
+
+/** Contenu d'une unité d'achat, en unités de base du produit. Null si rien ne le définit. */
+export function unitFactor(product: Product, unit: Unit | undefined): string | null {
+  if (!unit) return null;
+  if (unit.id === product.base_unit_id) return '1';
+  const packaging = product.packagings.find(({ unit_id }) => unit_id === unit.id);
+  if (packaging) return packaging.quantity;
+  const base = product.base_unit;
+  return unit.type === base.type && unit.base_factor && base.base_factor
+    ? divide(unit.base_factor, base.base_factor, 12)
+    : null;
+}
+
+const amountOf = (text: string) => (text.trim() ? parseDecimal(text) : '0');
+
+/** Quantité en unités de base et montant net d'une ligne. Null tant que la ligne est incomplète. */
+export function linePreview(line: LineInput, factor: string | null) {
+  const quantity = parseDecimal(line.quantity);
+  const price = parseDecimal(line.unit_price);
+  const discount = amountOf(line.discount);
+  if (!quantity || isZero(quantity) || !price || discount === null || factor === null) return null;
+
+  const base = round(multiply(quantity, factor), 6);
+  const gross = round(
+    line.price_basis === 'total'
+      ? price
+      : multiply(price, line.price_basis === 'unit' ? quantity : base),
+    6
+  );
+  const total = subtract(
+    gross,
+    line.discount_type === 'percent'
+      ? divide(multiply(gross, discount), '100', 6)
+      : round(discount, 6)
+  );
+  return isNegative(total) || isZero(base) ? null : { base, total };
+}
+
+export interface ChargesInput {
+  discount_amount: string;
+  shipping_cost: string;
+  tax_amount: string;
+  other_charges: string;
+}
+
+/** Totaux de l'achat, ou null si un montant est illisible ou si la remise dépasse la marchandise. */
+export function purchasePreview(lineTotals: string[], charges: ChargesInput, rate: string | null) {
+  const subtotal = add('0.000000', ...lineTotals);
+  const discount = amountOf(charges.discount_amount);
+  const extra = [charges.shipping_cost, charges.tax_amount, charges.other_charges].map(amountOf);
+  if (discount === null || extra.some((amount) => amount === null)) return null;
+  if (isNegative(subtract(subtotal, discount))) return null;
+
+  const total = round(subtract(add(subtotal, ...(extra as string[])), discount), 6);
+  return { subtotal, total, dzd: rate ? round(multiply(total, rate), 6) : null };
+}

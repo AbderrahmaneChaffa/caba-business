@@ -10,6 +10,7 @@ import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Product, Unit } from '../../shared/types';
+import { PriceHistory } from '../purchases/PriceHistory';
 import { CostPreviewCard } from './CostPreviewCard';
 
 export function ProductPage() {
@@ -128,6 +129,8 @@ function ProductDetails({ product, units }: { product: Product; units: Unit[] })
       {can('manage_exchange_rates', 'view_purchases', 'view_expenses') && (
         <CostPreviewCard key={product.packagings.length} product={product} units={units} />
       )}
+
+      {can('view_purchases') && <PriceHistory product={product} />}
 
       <DetailSection id="product-variants" title={t('product.variants')}>
         {variants.length === 0 ? (

@@ -2,24 +2,20 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Ban, Plus } from 'lucide-react';
-import { z } from 'zod';
 import { catalogApi } from '../../services/api';
 import { Button } from '../../shared/components/Button';
 import { EmptyState } from '../../shared/components/EmptyState';
-import { Field } from '../../shared/components/Field';
-import { Modal } from '../../shared/components/Modal';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { Pagination } from '../../shared/components/Pagination';
 import { QueryView } from '../../shared/components/QueryView';
+import { ReasonModal } from '../../shared/components/ReasonModal';
 import { useAmounts } from '../../shared/hooks/useAmounts';
-import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useAll, useMutations, usePage, useTripOptions } from '../../shared/hooks/useCatalog';
 import { useListParams } from '../../shared/hooks/useListParams';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { CurrencyExchange as Exchange } from '../../shared/types';
-import { requiredText } from '../../shared/utils/forms';
 import { ExchangeForm } from './ExchangeForm';
 import { ExchangeSummaries } from './ExchangeSummaries';
 
@@ -29,6 +25,7 @@ export function CurrencyExchange() {
   const canManage = can('manage_exchange_rates');
   const [adding, setAdding] = useState(false);
   const [cancelling, setCancelling] = useState<Exchange | null>(null);
+  const { act } = useMutations('currencyExchanges');
   const { get, set, page } = useListParams();
   const filters = {
     trip_id: get('trip_id'),
@@ -158,7 +155,20 @@ export function CurrencyExchange() {
         }
       </QueryView>
       {adding && <ExchangeForm tripId={filters.trip_id ?? ''} onClose={() => setAdding(false)} />}
-      {cancelling && <CancelForm exchange={cancelling} onClose={() => setCancelling(null)} />}
+      {cancelling && (
+        <ReasonModal
+          title={t('exchange.cancelItem', { code: cancelling.code })}
+          hint={t('exchange.cancelHint')}
+          confirmLabel={t('exchange.cancel')}
+          onConfirm={async (reason) => {
+            const done = await act((workspaceId) =>
+              catalogApi.cancelExchange(workspaceId, cancelling.id, reason)
+            );
+            if (done) toast.success(t('exchange.done'));
+          }}
+          onClose={() => setCancelling(null)}
+        />
+      )}
     </div>
   );
 }
@@ -237,37 +247,5 @@ function Row({ exchange, onCancel }: { exchange: Exchange; onCancel: (() => void
         </td>
       )}
     </tr>
-  );
-}
-
-function CancelForm({ exchange, onClose }: { exchange: Exchange; onClose: () => void }) {
-  const { t } = useI18n();
-  const { act } = useMutations('currencyExchanges');
-  const { register, submit, formState } = useApiForm(z.object({ reason: requiredText(t, 500) }), {
-    reason: '',
-  });
-
-  const onSubmit = submit(async ({ reason }) => {
-    const done = await act((workspaceId) =>
-      catalogApi.cancelExchange(workspaceId, exchange.id, reason)
-    );
-    if (done) toast.success(t('exchange.done'));
-    onClose();
-  });
-
-  return (
-    <Modal title={t('exchange.cancelItem', { code: exchange.code })} onClose={onClose}>
-      <form onSubmit={(event) => void onSubmit(event)} noValidate className="space-y-4">
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('exchange.cancelHint')}</p>
-        <Field
-          label={t('exchange.cancelReason')}
-          error={formState.errors.reason?.message}
-          {...register('reason')}
-        />
-        <Button type="submit" variant="destructive" fullWidth loading={formState.isSubmitting}>
-          {t('exchange.cancel')}
-        </Button>
-      </form>
-    </Modal>
   );
 }

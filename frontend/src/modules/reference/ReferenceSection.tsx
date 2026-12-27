@@ -15,7 +15,13 @@ import { StatusBadge } from '../../shared/components/StatusFilter';
 import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useAll, useMutations } from '../../shared/hooks/useCatalog';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import type { Currency, ExpenseCategory, ProductCategory, Unit } from '../../shared/types';
+import type {
+  Currency,
+  ExpenseCategory,
+  PaymentMethod,
+  ProductCategory,
+  Unit,
+} from '../../shared/types';
 import {
   decimalOrNull,
   optionalNumber,
@@ -29,6 +35,7 @@ interface Items {
   categories: ProductCategory;
   expenseCategories: ExpenseCategory;
   currencies: Currency;
+  paymentMethods: PaymentMethod;
 }
 
 interface FieldConfig {

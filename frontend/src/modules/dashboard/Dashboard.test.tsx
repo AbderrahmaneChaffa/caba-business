@@ -44,9 +44,9 @@ describe('tableau de bord', () => {
       'GET /workspaces/ws-1/dashboard': {
         body: makeDashboard({
           overview: {
-            revenue: { count: 2, total: 45_000 },
-            purchases: { count: 0, total: 0 },
-            expenses: { count: 0, total: 0 },
+            revenue: { count: 2, total: '45000.000000' },
+            purchases: { count: 0, total: '0.000000' },
+            expenses: { count: 0, total: '0.000000' },
             margin: null,
           },
         }),

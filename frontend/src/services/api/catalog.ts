@@ -9,14 +9,19 @@ import type {
   ExchangeSummary,
   ExpenseCategory,
   Paginated,
+  PaymentMethod,
   Product,
   ProductCategory,
+  Purchase,
+  PurchaseReference,
+  PurchaseItem,
   RateSuggestion,
   Supplier,
   SupplierOption,
   Trip,
   TripOption,
   TripStatus,
+  TripSummary,
   Unit,
 } from '../../shared/types';
 import { apiClient } from './apiClient';
@@ -61,6 +66,8 @@ export const catalogApi = {
   products: resource<Product>('products'),
   trips: resource<Trip>('trips'),
   currencyExchanges: resource<CurrencyExchange>('currency-exchanges'),
+  paymentMethods: resource<PaymentMethod>('payment-methods'),
+  purchases: resource<Purchase>('purchases'),
 
   supplierOptions: async (workspaceId: string) =>
     (
@@ -68,6 +75,8 @@ export const catalogApi = {
         `/workspaces/${workspaceId}/suppliers/options`
       )
     ).data.data,
+  productOptions: (workspaceId: string, search: string) =>
+    read<Product[]>(`/workspaces/${workspaceId}/products/options`, { search }),
   currentRates: async (workspaceId: string, date: string) =>
     (
       await apiClient.get<{ data: CurrentRate[]; meta: { date: string; base_currency: string } }>(
@@ -102,6 +111,45 @@ export const catalogApi = {
       })
     ).data.data,
 
+  tripSummary: (workspaceId: string, id: string) =>
+    read<TripSummary>(`/workspaces/${workspaceId}/trips/${id}/summary`),
+
+  setPurchaseStatus: async (workspaceId: string, id: string, payload: Payload) =>
+    (
+      await apiClient.put<{ data: Purchase }>(
+        `/workspaces/${workspaceId}/purchases/${id}/status`,
+        payload
+      )
+    ).data.data,
+  payPurchase: async (workspaceId: string, id: string, payload: Payload) =>
+    (
+      await apiClient.post<{ data: Purchase }>(
+        `/workspaces/${workspaceId}/purchases/${id}/payments`,
+        payload
+      )
+    ).data.data,
+  cancelPurchasePayment: async (
+    workspaceId: string,
+    id: string,
+    paymentId: string,
+    reason: string
+  ) =>
+    (
+      await apiClient.post<{ data: Purchase }>(
+        `/workspaces/${workspaceId}/purchases/${id}/payments/${paymentId}/cancel`,
+        { reason }
+      )
+    ).data.data,
+  /** Prix obtenus pour un produit, avec les achats auxquels ils appartiennent. */
+  priceHistory: async (workspaceId: string, productId: string) =>
+    (
+      await apiClient.get<
+        Paginated<PurchaseItem & { purchase_id: string }> & {
+          purchases: Record<string, PurchaseReference>;
+        }
+      >(`/workspaces/${workspaceId}/products/${productId}/purchases`, { params: { per_page: 10 } })
+    ).data,
+
   exchangeSummary: (workspaceId: string, params: ListParams) =>
     read<ExchangeSummary[]>(`/workspaces/${workspaceId}/currency-exchanges/summary`, params),
   cancelExchange: async (workspaceId: string, id: string, reason: string) =>
@@ -116,7 +164,7 @@ export const catalogApi = {
 };
 
 /** Fiches qui acceptent des pièces jointes. */
-export type DocumentOwner = 'trips';
+export type DocumentOwner = 'trips' | 'purchases';
 
 const documentsUrl = (workspaceId: string, owner: DocumentOwner, id: string) =>
   `/workspaces/${workspaceId}/${owner}/${id}/documents`;

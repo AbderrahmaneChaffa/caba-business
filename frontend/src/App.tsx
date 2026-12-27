@@ -62,6 +62,12 @@ const Reference = lazy(() =>
 const Purchases = lazy(() =>
   import('./modules/purchases/Purchases').then((m) => ({ default: m.Purchases }))
 );
+const PurchasePage = lazy(() =>
+  import('./modules/purchases/PurchasePage').then((m) => ({ default: m.PurchasePage }))
+);
+const PurchaseForm = lazy(() =>
+  import('./modules/purchases/PurchaseForm').then((m) => ({ default: m.PurchaseForm }))
+);
 const Expenses = lazy(() =>
   import('./modules/expenses/Expenses').then((m) => ({ default: m.Expenses }))
 );
@@ -173,6 +179,12 @@ export function AppRoutes() {
                   <Route path="trips/:id" element={<TripPage />} />
                   <Route path="trips/:id/edit" element={<TripForm />} />
                 </Route>
+                <Route element={<RequireModule href="/purchases" />}>
+                  <Route path="purchases" element={<Purchases />} />
+                  <Route path="purchases/new" element={<PurchaseForm />} />
+                  <Route path="purchases/:id" element={<PurchasePage />} />
+                  <Route path="purchases/:id/edit" element={<PurchaseForm />} />
+                </Route>
                 <Route element={<RequireModule href="/suppliers" />}>
                   <Route path="suppliers" element={<Suppliers />} />
                   <Route path="suppliers/new" element={<SupplierForm />} />
@@ -194,7 +206,6 @@ export function AppRoutes() {
                 <Route path="reference" element={<Reference />} />
 
                 {/* Modules métier non développés */}
-                <Route path="purchases" element={<Purchases />} />
                 <Route path="expenses" element={<Expenses />} />
                 <Route path="inventory" element={<Inventory />} />
                 <Route path="sales" element={<Sales />} />

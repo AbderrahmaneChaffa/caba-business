@@ -241,7 +241,9 @@ describe('fournisseurs', () => {
     });
     const { user } = renderApp('/suppliers/sup-1');
     await user.click(await screen.findByRole('button', { name: 'Archiver' }));
-    await user.click(await screen.findByRole('button', { name: 'Réactiver' }));
+    // Le bouton reste inactif jusqu'à la fin de l'enregistrement précédent
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Réactiver' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Réactiver' }));
     expect(await screen.findByRole('button', { name: 'Archiver' })).toBeInTheDocument();
     expect(api.to(`PUT ${WS}/suppliers/sup-1`).map(({ body }) => body)).toEqual([
       { is_active: false },

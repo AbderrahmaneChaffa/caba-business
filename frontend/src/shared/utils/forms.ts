@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { useI18n } from '../i18n/I18nProvider';
-import { isZero, parseDecimal } from './decimal';
+import { isNegative, isZero, parseDecimal, subtract } from './decimal';
 
 type Translate = ReturnType<typeof useI18n>['t'];
 
@@ -31,6 +31,12 @@ export const optionalNumber = (t: Translate) =>
   z
     .string()
     .refine((value) => !value.trim() || parseDecimal(value) !== null, t('validation.number'));
+
+/** Pourcentage de 0 à 100, facultatif. */
+export const isPercent = (value: string) => {
+  const number = parseDecimal(value);
+  return number !== null && !isNegative(subtract('100', number));
+};
 
 export const decimalOrNull = (value: string) => (value.trim() ? parseDecimal(value) : null);
 export const textOrNull = (value: string) => value.trim() || null;

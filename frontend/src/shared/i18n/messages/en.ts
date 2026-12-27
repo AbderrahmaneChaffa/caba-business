@@ -1,4 +1,5 @@
 import type { Messages } from './fr';
+import { purchases } from './modules/purchases';
 import { trips } from './modules/trips';
 
 export const en: Messages = {
@@ -507,4 +508,5 @@ export const en: Messages = {
   'expenseCategory.other': 'Other',
 
   ...trips.en,
+  ...purchases.en,
 };

@@ -25,6 +25,9 @@ const BY_CODE: Record<string, MessageId> = {
   TRIP_CANCELLED: 'error.tripCancelled',
   INVALID_TRANSITION: 'error.invalidTransition',
   ALREADY_CANCELLED: 'error.alreadyCancelled',
+  PURCHASE_LOCKED: 'error.purchaseLocked',
+  PURCHASE_NOT_ORDERED: 'error.purchaseNotOrdered',
+  HAS_PAYMENTS: 'error.hasPayments',
   NETWORK: 'error.network',
 };
 

@@ -25,6 +25,7 @@ interface Access {
 
 const ALL = [
   'Voyages',
+  'Achats',
   'Fournisseurs',
   'Produits',
   'Taux de change',
@@ -42,6 +43,10 @@ const ROLES: Record<string, Access> = {
       '/products > Nouveau produit': true,
       '/exchange-rates > Ajouter un taux': true,
       '/currency-exchange > Nouvelle opération': true,
+      '/purchases > Nouvel achat': true,
+      '/purchases/DEMO-A2 > Réceptionner': true,
+      '/purchases/DEMO-A2 > Modifier': true,
+      '/purchases/DEMO-A2 > Ajouter un paiement': true,
     },
   },
   admin: {
@@ -54,6 +59,10 @@ const ROLES: Record<string, Access> = {
       '/products > Nouveau produit': true,
       '/exchange-rates > Ajouter un taux': true,
       '/currency-exchange > Nouvelle opération': true,
+      '/purchases > Nouvel achat': true,
+      '/purchases/DEMO-A2 > Réceptionner': true,
+      '/purchases/DEMO-A2 > Modifier': true,
+      '/purchases/DEMO-A2 > Ajouter un paiement': true,
     },
   },
   manager: {
@@ -66,6 +75,10 @@ const ROLES: Record<string, Access> = {
       '/suppliers > Nouveau fournisseur': true,
       '/products > Nouveau produit': true,
       '/currency-exchange > Nouvelle opération': true,
+      '/purchases > Nouvel achat': true,
+      '/purchases/DEMO-A2 > Réceptionner': true,
+      '/purchases/DEMO-A2 > Modifier': true,
+      '/purchases/DEMO-A2 > Ajouter un paiement': true,
     },
   },
   staff: {
@@ -78,16 +91,24 @@ const ROLES: Record<string, Access> = {
       '/products > Nouveau produit': true,
       '/exchange-rates > Ajouter un taux': false,
       '/currency-exchange > Nouvelle opération': false,
+      '/purchases > Nouvel achat': true,
+      '/purchases/DEMO-A2 > Réceptionner': true,
+      '/purchases/DEMO-A2 > Modifier': true,
+      '/purchases/DEMO-A2 > Ajouter un paiement': false,
     },
   },
   accountant: {
-    menu: ['Voyages', 'Taux de change', 'Opérations de change', 'Données de base'],
+    menu: ['Voyages', 'Achats', 'Taux de change', 'Opérations de change', 'Données de base'],
     refused: ['/suppliers', '/products'],
     actions: {
       '/trips > Nouveau voyage': false,
       '/trips/DEMO-DXB > Modifier': false,
       '/exchange-rates > Ajouter un taux': true,
       '/currency-exchange > Nouvelle opération': true,
+      '/purchases > Nouvel achat': false,
+      '/purchases/DEMO-A2 > Réceptionner': false,
+      '/purchases/DEMO-A2 > Modifier': false,
+      '/purchases/DEMO-A2 > Ajouter un paiement': true,
     },
   },
 };

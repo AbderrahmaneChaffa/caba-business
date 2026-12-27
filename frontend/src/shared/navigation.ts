@@ -34,6 +34,12 @@ export interface OpenModule extends ModuleLink {
 export const OPEN_MODULES: OpenModule[] = [
   { label: 'module.trips', href: '/trips', icon: MapPin, permissions: ['view_trips'] },
   {
+    label: 'module.purchases',
+    href: '/purchases',
+    icon: ShoppingBag,
+    permissions: ['view_purchases'],
+  },
+  {
     label: 'module.suppliers',
     href: '/suppliers',
     icon: Truck,
@@ -57,7 +63,6 @@ export const OPEN_MODULES: OpenModule[] = [
 
 /** Modules prévus mais non développés. En retirer un d'ici quand il devient utilisable. */
 export const UPCOMING_MODULES: ModuleLink[] = [
-  { label: 'module.purchases', href: '/purchases', icon: ShoppingBag },
   { label: 'module.expenses', href: '/expenses', icon: Receipt },
   { label: 'module.inventory', href: '/inventory', icon: Boxes },
   { label: 'module.sales', href: '/sales', icon: ShoppingCart },

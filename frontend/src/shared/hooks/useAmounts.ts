@@ -9,6 +9,9 @@ export function useAmounts() {
       `${formatNumber(Number(value), { maximumFractionDigits: 2 })} ${currency === 'DZD' ? t('common.dzd') : currency}`;
     return {
       amount,
+      /** Coût d'une pièce : quelques centimes de devise, d'où quatre décimales. */
+      unitAmount: (value: string, currency = 'DZD') =>
+        `${formatNumber(Number(value), { maximumFractionDigits: 4 })} ${currency === 'DZD' ? t('common.dzd') : currency}`,
       rate: (value: string) => formatNumber(Number(value), { maximumFractionDigits: 4 }),
       quantity: (value: string) => formatNumber(Number(value), { maximumFractionDigits: 6 }),
       /** « +1 000 DA (+4,17 %) » */

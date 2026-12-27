@@ -11,14 +11,15 @@ import { Documents } from '../../shared/components/Documents';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { QueryView } from '../../shared/components/QueryView';
 import { useAmounts } from '../../shared/hooks/useAmounts';
-import { useItem, useMutations } from '../../shared/hooks/useCatalog';
+import { useItem, useMutations, useTripSummary } from '../../shared/hooks/useCatalog';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { MessageId } from '../../shared/i18n/messages/fr';
 import type { Trip, TripStatus } from '../../shared/types';
-import { add, isZero, subtract } from '../../shared/utils/decimal';
+import { add, isNegative, isZero, subtract } from '../../shared/utils/decimal';
+import { PurchaseList } from '../purchases/PurchaseList';
 import { TripRates } from './TripRates';
 import { TripStatusBadge } from './TripStatusBadge';
 import { useTripText } from './useTripText';
@@ -69,6 +70,9 @@ function TripDetails({ trip }: { trip: Trip }) {
       </DetailSection>
 
       <TripBudget trip={trip} />
+      {can('view_purchases') && (
+        <PurchaseList by="trip_id" id={trip.id} canAdd={trip.status !== 'cancelled'} />
+      )}
       {can('manage_exchange_rates', 'view_purchases', 'view_expenses') && <TripRates trip={trip} />}
       <Documents owner="trips" id={trip.id} canEdit={canEdit} defaultType="other" />
     </div>
@@ -154,6 +158,7 @@ function TripBudget({ trip }: { trip: Trip }) {
           <p className="text-2xl font-semibold tabular-nums">
             <bdi>{amount(trip.budget_amount)}</bdi>
           </p>
+          <BudgetUse trip={trip} />
           {lines.length > 0 && (
             <dl className="divide-y divide-neutral-200 dark:divide-neutral-800">
               {[
@@ -181,5 +186,41 @@ function TripBudget({ trip }: { trip: Trip }) {
         </>
       )}
     </DetailSection>
+  );
+}
+
+/** Part du budget déjà engagée. Brouillons et annulations n'y comptent pas. */
+function BudgetUse({ trip }: { trip: Trip }) {
+  const { t } = useI18n();
+  const { amount, rate } = useAmounts();
+  const { data } = useTripSummary(trip.id);
+  if (!data?.used_percent) return null;
+  const exceeded = isNegative(data.remaining_dzd);
+
+  return (
+    <div className="space-y-2">
+      <div
+        role="progressbar"
+        aria-label={t('trip.budgetUsed')}
+        aria-valuenow={Math.min(100, Math.round(Number(data.used_percent)))}
+        aria-valuetext={`${rate(data.used_percent)} %`}
+        className="h-2 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800"
+      >
+        <div
+          className={`h-full rounded-full ${exceeded ? 'bg-loss-600' : 'bg-teal-600 dark:bg-teal-400'}`}
+          style={{ width: `${Math.min(100, Number(data.used_percent))}%` }}
+        />
+      </div>
+      <p className="flex flex-wrap justify-between gap-x-4 text-sm tabular-nums">
+        <span>
+          {t('trip.budgetSpent')} <bdi className="font-medium">{amount(data.spent_dzd)}</bdi>{' '}
+          <bdi>({rate(data.used_percent)} %)</bdi>
+        </span>
+        <span className={exceeded ? 'font-medium text-loss-700 dark:text-loss-400' : ''}>
+          {t(exceeded ? 'trip.budgetExceeded' : 'trip.budgetRemaining')}{' '}
+          <bdi className="font-medium">{amount(data.remaining_dzd.replace('-', ''))}</bdi>
+        </span>
+      </p>
+    </div>
   );
 }

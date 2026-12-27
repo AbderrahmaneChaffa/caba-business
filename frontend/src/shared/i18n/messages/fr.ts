@@ -1,3 +1,4 @@
+import { purchases } from './modules/purchases';
 import { trips } from './modules/trips';
 
 /** Textes de référence. ar.ts et en.ts doivent couvrir les mêmes clés (vérifié à la compilation). */
@@ -519,6 +520,7 @@ export const fr = {
   'expenseCategory.other': 'Autre',
 
   ...trips.fr,
+  ...purchases.fr,
 } as const;
 
 export type MessageId = keyof typeof fr;

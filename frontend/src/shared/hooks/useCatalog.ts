@@ -22,20 +22,25 @@ type Resource =
   | 'suppliers'
   | 'products'
   | 'trips'
-  | 'currencyExchanges';
+  | 'currencyExchanges'
+  | 'paymentMethods'
+  | 'purchases';
 type Item<R extends Resource> = Awaited<ReturnType<(typeof catalogApi)[R]['get']>>;
 
 /** Ce que l'écriture d'une ressource peut changer ailleurs : noms affichés, nombre de produits… */
-const DEPENDENTS: Record<Resource, (Resource | 'suggestedRate')[]> = {
-  currencies: ['exchangeRates', 'suppliers', 'trips', 'currencyExchanges'],
-  units: ['products'],
+const DEPENDENTS: Record<Resource, (Resource | 'suggestedRate' | 'dashboard')[]> = {
+  currencies: ['exchangeRates', 'suppliers', 'trips', 'currencyExchanges', 'purchases'],
+  units: ['products', 'purchases'],
   categories: ['products'],
   expenseCategories: ['trips'],
   exchangeRates: ['suggestedRate'],
-  suppliers: ['products'],
-  products: ['categories'],
-  trips: ['exchangeRates', 'currencyExchanges'],
+  suppliers: ['products', 'purchases'],
+  products: ['categories', 'purchases'],
+  trips: ['exchangeRates', 'currencyExchanges', 'purchases'],
   currencyExchanges: ['exchangeRates', 'suggestedRate'],
+  paymentMethods: ['purchases'],
+  // Bilan du voyage, historique de prix du produit, totaux du tableau de bord
+  purchases: ['trips', 'products', 'dashboard'],
 };
 
 /** Identifiant de l'espace courant ; RequireWorkspace garantit qu'il existe. */
@@ -75,6 +80,33 @@ export function useTripOptions() {
   });
 }
 
+/** Produits actifs correspondant à une recherche, avec leurs unités et variantes. */
+export function useProductOptions(search: string, enabled: boolean) {
+  const workspaceId = useWorkspaceId();
+  return useQuery({
+    queryKey: queryKeys.business(workspaceId, 'products', 'options', search),
+    queryFn: () => catalogApi.productOptions(workspaceId, search),
+    enabled: enabled && workspaceId !== '',
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePriceHistory(productId: string) {
+  const workspaceId = useWorkspaceId();
+  return useQuery({
+    queryKey: queryKeys.business(workspaceId, 'purchases', 'prices', productId),
+    queryFn: () => catalogApi.priceHistory(workspaceId, productId),
+  });
+}
+
+export function useTripSummary(id: string) {
+  const workspaceId = useWorkspaceId();
+  return useQuery({
+    queryKey: queryKeys.business(workspaceId, 'trips', 'summary', id),
+    queryFn: () => catalogApi.tripSummary(workspaceId, id),
+  });
+}
+
 /** Taux proposé pour une opération, à sa date et pour son voyage. */
 export function useSuggestedRate(currencyId: string, date: string, tripId: string) {
   const workspaceId = useWorkspaceId();
@@ -96,7 +128,7 @@ export function usePage<R extends Resource>(name: R, params: ListParams) {
     queryKey: queryKeys.business(workspaceId, name, 'page', params),
     queryFn: async () => {
       const page = await catalogApi[name].page(workspaceId, params);
-      return { items: page.data as Item<R>[], meta: page.meta };
+      return { items: page.data as Item<R>[], meta: page.meta, totals: page.totals };
     },
     // Garde la page affichée pendant le chargement de la suivante, sauf d'un autre espace
     placeholderData: (previous, query) =>
@@ -141,6 +173,9 @@ export function useMutations<R extends Resource>(name: R) {
   };
 
   return {
+    /** Écriture lancée par un formulaire, qui affiche lui-même l'erreur. */
+    store: async (action: (workspaceId: string) => Promise<Item<R>>) =>
+      store(await action(workspaceId)),
     /** Changement d'état d'une fiche. Renvoie faux, avec l'explication affichée, si l'API refuse. */
     act: async (action: (workspaceId: string) => Promise<Item<R>>) => {
       try {
