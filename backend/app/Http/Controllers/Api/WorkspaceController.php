@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Workspace;
 use App\Services\WorkspaceProvisioner;
 use Illuminate\Http\Request;
@@ -60,9 +61,10 @@ class WorkspaceController extends Controller
             'slug' => ['sometimes', 'string', 'max:255', 'unique:workspaces'],
             'description' => ['sometimes', 'nullable', 'string'],
             'logo' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'default_currency' => ['sometimes', 'string', 'size:3', Rule::exists('currencies', 'code')->whereNull('workspace_id')],
+            // Tous les totaux sont en dinars : une autre valeur les afficherait dans une devise fausse
+            'default_currency' => ['sometimes', Rule::in(['DZD'])],
             'default_locale' => ['sometimes', 'string', 'in:fr,ar,en'],
-            'timezone' => ['sometimes', 'string', 'max:50'],
+            'timezone' => ['sometimes', 'string', 'max:50', 'timezone'],
         ]);
 
         if ($validator->fails()) {
@@ -84,22 +86,7 @@ class WorkspaceController extends Controller
      */
     public function show(Request $request, Workspace $workspace): JsonResponse
     {
-        $user = $request->user();
-
-        $membership = $user->workspaceMemberships()
-            ->where('workspace_id', $workspace->id)
-            ->where('status', 'active')
-            ->with('role')
-            ->first();
-
-        if (!$membership) {
-            return response()->json([
-                'error' => [
-                    'code' => 'ACCESS_DENIED',
-                    'message' => 'You are not a member of this workspace.',
-                ]
-            ], 403);
-        }
+        $role = $request->user()->currentWorkspaceMembership->role;
 
         $workspace->load([
             'owner',
@@ -121,7 +108,7 @@ class WorkspaceController extends Controller
                 'timezone' => $workspace->timezone,
                 'trial_ends_at' => $workspace->trial_ends_at,
                 'owner' => $workspace->owner?->only(['id', 'name', 'email']),
-                'members' => $workspace->members->map(fn($m) => [
+                'members' => !$role->hasPermissionTo('view_users') ? [] : $workspace->members->map(fn($m) => [
                     'id' => $m->id,
                     'user' => $m->user->only(['id', 'name', 'email', 'avatar']),
                     'role' => $m->role?->name,
@@ -130,7 +117,7 @@ class WorkspaceController extends Controller
                 'settings' => $workspace->settings?->toArray(),
                 'subscription' => $workspace->currentSubscription?->load('plan'),
             ],
-            'current_user_role' => $membership->role?->name,
+            'current_user_role' => $role->name,
         ]);
     }
 
@@ -139,42 +126,24 @@ class WorkspaceController extends Controller
      */
     public function update(Request $request, Workspace $workspace): JsonResponse
     {
-        $user = $request->user();
-
-        // Check if user is owner or admin
-        $membership = $user->workspaceMemberships()
-            ->where('workspace_id', $workspace->id)
-            ->where('status', 'active')
-            ->with('role')
-            ->first();
-
-        if (!$membership || !in_array($membership->role->name, ['owner', 'admin'])) {
-            return response()->json([
-                'error' => [
-                    'code' => 'ACCESS_DENIED',
-                    'message' => 'You do not have permission to update this workspace.',
-                ]
-            ], 403);
-        }
-
         $validator = Validator::make($request->all(), [
             'name' => ['sometimes', 'string', 'max:255'],
             'slug' => ['sometimes', 'string', 'max:255', 'unique:workspaces,slug,' . $workspace->id],
             'description' => ['sometimes', 'nullable', 'string'],
             'logo' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'default_currency' => ['sometimes', 'string', 'size:3', Rule::exists('currencies', 'code')->whereNull('workspace_id')],
+            // Tous les totaux sont en dinars : une autre valeur les afficherait dans une devise fausse
+            'default_currency' => ['sometimes', Rule::in(['DZD'])],
             'default_locale' => ['sometimes', 'string', 'in:fr,ar,en'],
-            'timezone' => ['sometimes', 'string', 'max:50'],
+            'timezone' => ['sometimes', 'string', 'max:50', 'timezone'],
         ]);
 
         if ($validator->fails()) {
             return $this->validationError($validator->errors()->toArray());
         }
 
-        $workspace->update($request->only([
-            'name', 'slug', 'description', 'logo',
-            'default_currency', 'default_locale', 'timezone'
-        ]));
+        $before = $workspace->getOriginal();
+        $workspace->update($request->only(['name', 'slug', 'description', 'logo', 'default_currency', 'default_locale', 'timezone']));
+        AuditLog::record($workspace, 'updated', array_intersect_key($before, $workspace->getChanges()), $workspace->getChanges());
 
         return response()->json([
             'message' => 'Workspace updated successfully.',

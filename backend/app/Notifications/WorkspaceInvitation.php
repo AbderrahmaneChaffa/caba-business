@@ -2,22 +2,23 @@
 
 namespace App\Notifications;
 
-use App\Models\WorkspaceInvitation as WorkspaceInvitationModel;
+use App\Models\WorkspaceInvitation as Invitation;
 use App\Notifications\Concerns\RetriesDelivery;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\Lang;
 
 class WorkspaceInvitation extends Notification implements ShouldQueue
 {
     use Queueable, RetriesDelivery;
 
-    protected $invitation;
+    /** Invitation annulee avant l'envoi : rien a envoyer. */
+    public bool $deleteWhenMissingModels = true;
 
-    public function __construct(WorkspaceInvitationModel $invitation)
+    public function __construct(public readonly Invitation $invitation)
     {
-        $this->invitation = $invitation;
     }
 
     public function via(object $notifiable): array
@@ -27,14 +28,20 @@ class WorkspaceInvitation extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $this->invitation->loadMissing(['workspace', 'role']);
-        $acceptUrl = config('app.frontend_url') . '/invite/' . $this->invitation->token;
+        $this->invitation->loadMissing(['workspace', 'role', 'invitedBy']);
+        $workspace = $this->invitation->workspace->name;
+        $role = $this->invitation->role->name;
 
         return (new MailMessage)
-            ->subject('Invitation to join ' . $this->invitation->workspace->name)
-            ->line('You have been invited to join the workspace "' . $this->invitation->workspace->name . '" as a ' . $this->invitation->role->name . '.')
-            ->action('Accept Invitation', $acceptUrl)
-            ->line('This invitation will expire on ' . $this->invitation->expires_at->format('F j, Y') . '.')
-            ->line('If you did not expect this invitation, you can safely ignore this email.');
+            ->subject(__('mail.invitation.subject', ['workspace' => $workspace]))
+            ->greeting(__('mail.invitation.greeting'))
+            ->line(__('mail.invitation.intro', [
+                'name' => $this->invitation->invitedBy->name,
+                'workspace' => $workspace,
+                'role' => Lang::has("workspace.roles.{$role}") ? __("workspace.roles.{$role}") : $role,
+            ]))
+            ->action(__('mail.invitation.action'), rtrim(config('app.frontend_url'), '/') . '/invite/' . $this->invitation->token)
+            ->line(__('mail.invitation.expires', ['date' => $this->invitation->expires_at->format('d/m/Y')]))
+            ->line(__('mail.invitation.ignore'));
     }
 }

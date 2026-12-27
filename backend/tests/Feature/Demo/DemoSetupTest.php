@@ -23,7 +23,7 @@ function demoPasswords(): array
 /** @return array<string, int> nombre de lignes par table */
 function demoCounts(): array
 {
-    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'audit_logs'];
+    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'roles', 'audit_logs'];
 
     return array_combine($tables, array_map(fn (string $table) => DB::table($table)->count(), $tables));
 }

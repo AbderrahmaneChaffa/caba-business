@@ -22,6 +22,8 @@ class ApiRateLimiter
         'auth.forgot-password',
         'auth.reset-password',
         'auth.resend-verification',
+        'workspaces.invitations.store',
+        'workspaces.invitations.resend',
     ];
 
     public function handle(Request $request, Closure $next)

@@ -6,6 +6,9 @@ use App\Concerns\BelongsToWorkspace;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class AuditLog extends Model
 {
@@ -32,6 +35,37 @@ class AuditLog extends Model
         'new_values' => 'array',
         'changed_attributes' => 'array',
     ];
+
+    /**
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
+     */
+    public static function record(Model $model, string $event, array $old, array $new): void
+    {
+        $workspaceId = $model instanceof Workspace ? $model->id : $model->workspace_id;
+        // Ni technique, ni secret : un attribut masque dans l'API l'est aussi ici
+        $ignored = ['id', 'workspace_id', 'created_at', 'updated_at', 'deleted_at', ...$model->getHidden()];
+        $old = Arr::except($old, $ignored);
+        $new = Arr::except($new, $ignored);
+
+        // Une ligne commune a tous les espaces n'entre dans le journal d'aucun
+        if (!$workspaceId || ($event === 'updated' && !$new)) {
+            return;
+        }
+
+        self::create([
+            'workspace_id' => $workspaceId,
+            'user_id' => Auth::id(),
+            'event' => $event,
+            'auditable_type' => $model->getMorphClass(),
+            'auditable_id' => $model->getKey(),
+            'old_values' => $old ?: null,
+            'new_values' => $new ?: null,
+            'changed_attributes' => $event === 'updated' ? array_keys($new) : null,
+            'ip_address' => request()->ip(),
+            'user_agent' => Str::limit((string) request()->userAgent(), 180) ?: null,
+        ]);
+    }
 
     public function user(): BelongsTo
     {

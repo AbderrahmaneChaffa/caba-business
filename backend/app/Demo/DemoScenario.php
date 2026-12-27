@@ -45,6 +45,7 @@ class DemoScenario
             $this->ratesAndTrips();
             $this->purchases();
             $this->expenses();
+            $this->team();
         });
 
         return $this->created;
@@ -194,6 +195,21 @@ class DemoScenario
                 'currency_id' => $this->ids[$currency], 'amount' => $amount, 'allocation_type' => $method, 'is_estimated' => $estimated,
             ], fn ($value) => $value !== null), $as);
         }
+    }
+
+    /** Un role propre a l'entreprise. Aucune invitation : elle enverrait un vrai e-mail a une adresse fictive. */
+    private function team(): void
+    {
+        if (DB::table('roles')->where('workspace_id', $this->workspace->id)->exists()) {
+            return;
+        }
+        $rights = ['view_dashboard', 'view_trips', 'view_purchases', 'create_purchases', 'edit_purchases', 'view_suppliers', 'create_suppliers', 'edit_suppliers', 'view_products', 'create_products', 'edit_products', 'view_users'];
+        $this->api->post('roles', [
+            'name' => 'Acheteur',
+            'description' => 'Prépare les achats avec les fournisseurs, sans voir ni les dépenses ni les coûts de revient.',
+            'permissions' => DB::table('permissions')->whereIn('name', $rights)->pluck('id')->all(),
+        ]);
+        $this->created++;
     }
 
     private function day(int $offset): string

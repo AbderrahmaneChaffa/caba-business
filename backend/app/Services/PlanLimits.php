@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Models\Document;
 use App\Models\Plan;
 use App\Models\Workspace;
+use App\Models\WorkspaceInvitation;
 use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -37,9 +38,45 @@ class PlanLimits
         }
     }
 
+    /**
+     * Places de l'equipe : membres actifs et invitations en attente. L'invitation en cours
+     * d'acceptation occupe deja la sienne.
+     */
+    public function ensureSeat(string $workspaceId, ?WorkspaceInvitation $accepting = null): void
+    {
+        $workspace = $this->lock($workspaceId);
+        $maximum = $this->read($workspace, 'max_users');
+
+        if ($maximum !== null && $this->seatsUsed($workspace, $accepting) >= $maximum) {
+            throw new ApiException(403, 'QUOTA_EXCEEDED', "Your plan allows {$maximum} people (max_users).");
+        }
+    }
+
+    /** @return array{used: int, maximum: int|null} */
+    public function seats(Workspace $workspace): array
+    {
+        return ['used' => $this->seatsUsed($workspace), 'maximum' => $this->read($workspace, 'max_users')];
+    }
+
+    /** Une seule creation limitee a la fois par espace, jusqu'a la fin de la transaction. */
+    public function lock(string $workspaceId): Workspace
+    {
+        return Workspace::whereKey($workspaceId)->lock('for no key update')->firstOrFail();
+    }
+
+    private function seatsUsed(Workspace $workspace, ?WorkspaceInvitation $except = null): int
+    {
+        return $workspace->members()->where('status', 'active')->count()
+            + $workspace->invitations()->usable()->whereKeyNot($except?->id)->count();
+    }
+
     private function maximum(string $limit): ?int
     {
-        $workspace = Workspace::whereKey(CurrentWorkspace::id())->lock('for no key update')->firstOrFail();
+        return $this->read($this->lock(CurrentWorkspace::id()), $limit);
+    }
+
+    private function read(Workspace $workspace, string $limit): ?int
+    {
         $plan = $workspace->currentSubscription?->plan ?? Plan::where('slug', 'free')->first();
 
         return $plan?->limits[$limit] ?? null;

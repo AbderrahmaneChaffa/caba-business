@@ -214,10 +214,7 @@ test('toute route d\'un espace exige connexion, appartenance et permission decla
     // Listes communes sans donnee d'entreprise sensible, et routes dont le controleur verifie lui-meme le role
     $withoutPermission = [
         'currencies.index', 'payment-methods.index', 'units.index',
-        'workspaces.show', 'workspaces.update', 'workspaces.destroy', 'workspaces.switch',
-        'workspaces.members.store', 'workspaces.members.update', 'workspaces.members.destroy',
-        'workspaces.invitations.store', 'workspaces.invitations.destroy', 'workspaces.invitations.resend',
-        'workspaces.roles.store', 'workspaces.roles.update', 'workspaces.roles.destroy',
+        'workspaces.show', 'workspaces.destroy', 'workspaces.switch',
     ];
 
     $routes = collect(Route::getRoutes())->filter(fn ($route) => str_contains($route->uri(), 'workspaces/{workspace}'));

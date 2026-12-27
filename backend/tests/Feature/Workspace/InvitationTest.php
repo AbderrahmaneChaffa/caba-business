@@ -6,13 +6,13 @@ use App\Models\WorkspaceMember;
 use App\Models\WorkspaceInvitation;
 use App\Models\Role;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 
 uses()->group('invitations');
 
 beforeEach(function () {
-    Mail::fake();
+    Notification::fake();
 
     $this->ownerRole = Role::where('name', 'owner')->whereNull('workspace_id')->first();
     $this->adminRole = Role::where('name', 'admin')->whereNull('workspace_id')->first();
@@ -35,6 +35,12 @@ beforeEach(function () {
         'workspace_id' => $this->workspace->id,
         'role_id' => $this->ownerRole->id,
         'status' => 'active',
+    ]);
+
+    // Tout espace reel a un abonnement ; sans lui, l'offre gratuite n'admet que le proprietaire
+    \App\Models\Subscription::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'plan_id' => \App\Models\Plan::where('slug', 'pro')->sole()->id,
     ]);
 });
 
@@ -63,7 +69,7 @@ test('Owner can create invitation', function () {
     expect($invitation->invited_by)->toBe($this->owner->id);
     expect($invitation->status)->toBe('pending');
     expect($invitation->token)->not->toBeEmpty();
-    expect($invitation->expires_at)->toBeFuture();
+    expect($invitation->expires_at->isFuture())->toBeTrue(); // toBeFuture n'existe pas dans Pest
 });
 
 test('Admin can create invitation', function () {
@@ -182,8 +188,9 @@ test('Invitation email is sent', function () {
 
     $response->assertStatus(201);
 
-    Mail::assertSent(\App\Notifications\WorkspaceInvitation::class, function ($mail) {
-        return $mail->hasTo('emailtest@test.com');
+    // Une notification, pas un Mailable : Mail::assertSent ne pouvait jamais la trouver
+    Notification::assertSentOnDemand(\App\Notifications\WorkspaceInvitation::class, function ($notification, $channels, $notifiable) {
+        return $notifiable->routes['mail'] === 'emailtest@test.com';
     });
 });
 
@@ -196,14 +203,11 @@ test('Invitation email contains correct workspace and role info', function () {
 
     $response->assertStatus(201);
 
-    Mail::assertSent(\App\Notifications\WorkspaceInvitation::class, function ($mail) {
-        $mail->build();
-        $message = $mail->toMail(new class {
-            public function getEmailForVerification() { return 'test@test.com'; }
-        });
-        $rendered = $message->render();
-        return str_contains($rendered, $this->workspace->name) && 
-               str_contains($rendered, 'staff');
+    Notification::assertSentOnDemand(\App\Notifications\WorkspaceInvitation::class, function ($notification, $channels, $notifiable) {
+        app()->setLocale('en');
+        $rendered = (string) $notification->toMail($notifiable)->render();
+        return str_contains($rendered, $this->workspace->name) &&
+               str_contains(strtolower($rendered), 'staff');
     });
 });
 
@@ -220,7 +224,8 @@ test('Invitation token expires after 7 days', function () {
     $response->assertStatus(201);
 
     $invitation = WorkspaceInvitation::where('email', 'expiry@test.com')->first();
-    expect($invitation->expires_at->diffInDays(now()))->toBe(7);
+    // Carbon 3 renvoie un nombre signe et a virgule
+    expect((int) round(now()->diffInDays($invitation->expires_at)))->toBe(7);
 });
 
 test('Expired invitation cannot be accepted', function () {
@@ -313,8 +318,8 @@ test('Owner can cancel pending invitation', function () {
     $response->assertStatus(200)
         ->assertJson(['message' => 'Invitation cancelled successfully.']);
 
-    $invitation->refresh();
-    expect($invitation)->toBeNull(); // Soft deleted
+    // refresh() leve une exception sur une ligne supprimee : elle est relue
+    expect(WorkspaceInvitation::find($invitation->id))->toBeNull();
 });
 
 test('Owner cannot cancel accepted invitation', function () {
@@ -402,7 +407,7 @@ test('Owner can resend invitation', function () {
         ]);
 
     $invitation->refresh();
-    expect($invitation->expires_at)->toBeAfter($originalExpiresAt);
+    expect($invitation->expires_at->isAfter($originalExpiresAt))->toBeTrue(); // toBeAfter n'existe pas dans Pest
 });
 
 test('Admin can resend invitation', function () {

@@ -38,6 +38,12 @@ beforeEach(function () {
         'status' => 'active',
     ]);
 
+    // Tout espace reel a un abonnement ; sans lui, l'offre gratuite n'admet que le proprietaire
+    \App\Models\Subscription::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'plan_id' => \App\Models\Plan::where('slug', 'pro')->sole()->id,
+    ]);
+
     // Create members with different roles
     $this->admin = User::factory()->create(['email' => 'admin@test.com']);
     WorkspaceMember::factory()->create([

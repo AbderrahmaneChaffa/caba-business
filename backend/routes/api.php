@@ -35,6 +35,9 @@ Route::prefix('auth')->group(function () {
     Route::get('/verify-email/{id}', \App\Http\Controllers\Api\AuthController::class.'@verifyEmail')->name('auth.verify-email');
 });
 
+// Lien recu par e-mail : la personne invitee n'a pas forcement de compte
+Route::get('/invitations/{token}', [\App\Http\Controllers\Api\InvitationAcceptanceController::class, 'show'])->name('invitations.show');
+
 // Offres publiques (page d'accueil)
 Route::get('/plans', [\App\Http\Controllers\Api\PlanController::class, 'index'])->name('plans.index');
 
@@ -45,6 +48,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [\App\Http\Controllers\Api\AuthController::class, 'logout'])->name('auth.logout');
 
     Route::middleware('active')->group(function () {
+        Route::post('/invitations/{token}/accept', [\App\Http\Controllers\Api\InvitationAcceptanceController::class, 'accept'])->name('invitations.accept');
         Route::post('/auth/resend-verification', [\App\Http\Controllers\Api\AuthController::class, 'resendVerification'])->name('auth.resend-verification');
         Route::get('/user', [\App\Http\Controllers\Api\UserController::class, 'show'])->middleware('tenant:optional')->name('user.show');
     });
@@ -69,31 +73,46 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
 Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])->group(function () {
 
     Route::get('/workspaces/{workspace}', [\App\Http\Controllers\Api\WorkspaceController::class, 'show'])->name('workspaces.show');
-    Route::put('/workspaces/{workspace}', [\App\Http\Controllers\Api\WorkspaceController::class, 'update'])->name('workspaces.update');
+    Route::put('/workspaces/{workspace}', [\App\Http\Controllers\Api\WorkspaceController::class, 'update'])->middleware('permission:manage_workspace')->name('workspaces.update');
     Route::delete('/workspaces/{workspace}', [\App\Http\Controllers\Api\WorkspaceController::class, 'destroy'])->name('workspaces.destroy');
     Route::post('/workspaces/{workspace}/switch', [\App\Http\Controllers\Api\WorkspaceController::class, 'switch'])->name('workspaces.switch');
 
     Route::get('/workspaces/{workspace}/dashboard', [\App\Http\Controllers\Api\DashboardController::class, 'show'])->middleware('permission:view_dashboard')->name('workspaces.dashboard');
 
-    // Workspace Members
-    Route::get('/workspaces/{workspace}/members', [\App\Http\Controllers\Api\MemberController::class, 'index'])->middleware('permission:view_users')->name('workspaces.members.index');
-    Route::post('/workspaces/{workspace}/members', [\App\Http\Controllers\Api\MemberController::class, 'store'])->name('workspaces.members.store');
-    Route::get('/workspaces/{workspace}/members/{member}', [\App\Http\Controllers\Api\MemberController::class, 'show'])->middleware('permission:view_users')->name('workspaces.members.show');
-    Route::put('/workspaces/{workspace}/members/{member}', [\App\Http\Controllers\Api\MemberController::class, 'update'])->name('workspaces.members.update');
-    Route::delete('/workspaces/{workspace}/members/{member}', [\App\Http\Controllers\Api\MemberController::class, 'destroy'])->name('workspaces.members.destroy');
+    // Equipe : membres, invitations, roles, journal (phase 5 bis)
+    Route::prefix('/workspaces/{workspace}')->name('workspaces.')->group(function () {
+        Route::controller(\App\Http\Controllers\Api\MemberController::class)->prefix('members')->name('members.')->group(function () {
+            Route::get('/', 'index')->middleware('permission:view_users')->name('index');
+            Route::get('/{member}', 'show')->middleware('permission:view_users')->name('show');
+            Route::middleware('permission:manage_users')->group(function () {
+                Route::post('/', 'store')->name('store');
+                Route::put('/{member}', 'update')->name('update');
+                Route::delete('/{member}', 'destroy')->name('destroy');
+            });
+        });
 
-    // Invitations
-    Route::post('/workspaces/{workspace}/invitations', [\App\Http\Controllers\Api\InvitationController::class, 'store'])->name('workspaces.invitations.store');
-    Route::delete('/workspaces/{workspace}/invitations/{invitation}', [\App\Http\Controllers\Api\InvitationController::class, 'destroy'])->name('workspaces.invitations.destroy');
-    Route::post('/workspaces/{workspace}/invitations/{invitation}/resend', [\App\Http\Controllers\Api\InvitationController::class, 'resend'])->name('workspaces.invitations.resend');
+        Route::controller(\App\Http\Controllers\Api\InvitationController::class)->prefix('invitations')->name('invitations.')
+            ->middleware('permission:manage_users')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{invitation}', 'show')->name('show');
+                Route::delete('/{invitation}', 'destroy')->name('destroy');
+                Route::post('/{invitation}/resend', 'resend')->name('resend');
+            });
 
-    // Roles & Permissions
-    Route::get('/workspaces/{workspace}/roles', [\App\Http\Controllers\Api\RoleController::class, 'index'])->middleware('permission:view_roles')->name('workspaces.roles.index');
-    Route::post('/workspaces/{workspace}/roles', [\App\Http\Controllers\Api\RoleController::class, 'store'])->name('workspaces.roles.store');
-    Route::get('/workspaces/{workspace}/roles/{role}', [\App\Http\Controllers\Api\RoleController::class, 'show'])->middleware('permission:view_roles')->name('workspaces.roles.show');
-    Route::put('/workspaces/{workspace}/roles/{role}', [\App\Http\Controllers\Api\RoleController::class, 'update'])->name('workspaces.roles.update');
-    Route::delete('/workspaces/{workspace}/roles/{role}', [\App\Http\Controllers\Api\RoleController::class, 'destroy'])->name('workspaces.roles.destroy');
-    Route::get('/workspaces/{workspace}/permissions', [\App\Http\Controllers\Api\RoleController::class, 'permissions'])->middleware('permission:view_roles')->name('workspaces.permissions.index');
+        Route::controller(\App\Http\Controllers\Api\RoleController::class)->group(function () {
+            Route::get('/roles', 'index')->middleware('permission:view_roles,manage_users')->name('roles.index');
+            Route::get('/roles/{role}', 'show')->middleware('permission:view_roles')->name('roles.show');
+            Route::get('/permissions', 'permissions')->middleware('permission:view_roles')->name('permissions.index');
+            Route::middleware('permission:manage_roles')->group(function () {
+                Route::post('/roles', 'store')->name('roles.store');
+                Route::put('/roles/{role}', 'update')->name('roles.update');
+                Route::delete('/roles/{role}', 'destroy')->name('roles.destroy');
+            });
+        });
+
+        Route::get('/activity', \App\Http\Controllers\Api\ActivityController::class)->middleware('permission:view_audit_logs')->name('activity');
+    });
 
     // ========================================================================
     // REFERENTIELS (phase 1)

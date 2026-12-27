@@ -53,6 +53,12 @@ beforeEach(function () {
         'status' => 'active',
     ]);
 
+    // Tout espace reel a un abonnement ; sans lui, l'offre gratuite n'admet que le proprietaire
+    \App\Models\Subscription::factory()->create([
+        'workspace_id' => $this->workspaceA->id,
+        'plan_id' => \App\Models\Plan::where('slug', 'pro')->sole()->id,
+    ]);
+
     // Create Workspace B with User B (owner)
     $this->userB = User::factory()->create([
         'email' => 'userb@workspaceB.com',

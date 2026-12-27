@@ -4,310 +4,163 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
-use App\Models\Role;
-use App\Models\User;
-use Illuminate\Http\Request;
+use App\Services\PlanLimits;
+use App\Services\TeamService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
+/** Les permissions sont verifiees par les routes ; ici, ce qu'un membre peut faire a un autre. */
 class MemberController extends Controller
 {
-    /**
-     * List workspace members.
-     */
-    public function index(Request $request, Workspace $workspace): JsonResponse
+    public function __construct(private readonly TeamService $team, private readonly PlanLimits $limits)
     {
-        $members = $workspace->members()
-            ->where('status', 'active')
-            ->with(['user', 'role'])
-            ->get()
-            ->map(fn($m) => [
-                'id' => $m->id,
-                'user' => $m->user->only(['id', 'name', 'email', 'avatar', 'locale', 'timezone']),
-                'role' => $m->role?->only(['id', 'name', 'description']),
-                'status' => $m->status,
-                'joined_at' => $m->joined_at,
-            ]);
-
-        return response()->json([
-            'members' => $members,
-        ]);
     }
 
     /**
-     * Add a member to workspace.
+     * Equipe de l'espace. Les acces suspendus ne sont montres qu'a ceux qui peuvent les retablir.
+     */
+    public function index(Request $request, Workspace $workspace): JsonResponse
+    {
+        $actor = $this->actor($request);
+        $canManage = $actor->role->hasPermissionTo('manage_users');
+
+        $members = $workspace->members()
+            ->when(!$canManage, fn ($query) => $query->where('status', 'active'))
+            ->with(['user', 'role'])
+            ->get()
+            ->sortBy(fn (WorkspaceMember $member) => [-$member->role->level, $member->user->name])
+            ->map(fn (WorkspaceMember $member) => [
+                ...$this->format($member),
+                'is_owner' => $member->user_id === $workspace->owner_id,
+                'can_manage' => $canManage && $this->refusal($actor, $member, $workspace) === null,
+            ])
+            ->values();
+
+        return response()->json(['members' => $members, 'seats' => $this->limits->seats($workspace)]);
+    }
+
+    /**
+     * Ajoute une personne qui a deja un compte. L'application passe par une invitation.
      */
     public function store(Request $request, Workspace $workspace): JsonResponse
     {
-        $user = $request->user();
-
-        // Check if user has permission to manage users
-        $membership = $user->workspaceMemberships()
-            ->where('workspace_id', $workspace->id)
-            ->where('status', 'active')
-            ->with('role')
-            ->first();
-
-        if (!$membership || !$membership->role->hasPermissionTo('manage_users')) {
-            return response()->json([
-                'error' => [
-                    'code' => 'ACCESS_DENIED',
-                    'message' => 'You do not have permission to manage workspace members.',
-                ]
-            ], 403);
-        }
-
-        $validator = Validator::make($request->all(), [
+        $data = $request->validate([
             'user_id' => ['required_without:email', 'uuid', 'exists:users,id'],
             'email' => ['required_without:user_id', 'email'],
             'role_id' => ['required', 'uuid', 'exists:roles,id'],
         ]);
+        $role = $this->team->assignableRole($this->actor($request), $data['role_id']);
 
-        if ($validator->fails()) {
-            return $this->validationError($validator->errors()->toArray());
+        $user = isset($data['user_id']) ? User::find($data['user_id']) : User::where('email', $data['email'])->first();
+        if (!$user) {
+            throw new ApiException(404, 'USER_NOT_FOUND', 'User not found. Please use the invitation system instead.');
         }
 
-        // Check if role is workspace-scoped or global
-        $role = Role::findOrFail($request->role_id);
-        if ($role->workspace_id && $role->workspace_id !== $workspace->id) {
-            return response()->json([
-                'error' => [
-                    'code' => 'INVALID_ROLE',
-                    'message' => 'The selected role does not belong to this workspace.',
-                ]
-            ], 400);
-        }
-
-        if (!$membership->outranks($role)) {
-            throw new ApiException(403, 'ACCESS_DENIED', 'You cannot assign a role higher than your own.');
-        }
-
-        // Find or create user
-        if ($request->user_id) {
-            $targetUser = User::findOrFail($request->user_id);
-        } else {
-            $targetUser = User::where('email', $request->email)->first();
-
-            if (!$targetUser) {
-                // Create pending user - they will be invited
-                return response()->json([
-                    'error' => [
-                        'code' => 'USER_NOT_FOUND',
-                        'message' => 'User not found. Please use the invitation system instead.',
-                    ]
-                ], 404);
+        $member = DB::transaction(function () use ($workspace, $user, $role) {
+            $this->limits->lock($workspace->id);
+            if ($workspace->members()->where('user_id', $user->id)->exists()) {
+                throw new ApiException(400, 'ALREADY_MEMBER', 'User is already a member of this workspace.');
             }
-        }
+            $this->limits->ensureSeat($workspace->id);
 
-        // Check if already a member
-        $existingMember = WorkspaceMember::where('workspace_id', $workspace->id)
-            ->where('user_id', $targetUser->id)
-            ->first();
+            return $workspace->members()->create(['user_id' => $user->id, 'role_id' => $role->id, 'status' => 'active', 'joined_at' => now()]);
+        });
 
-        if ($existingMember) {
-            return response()->json([
-                'error' => [
-                    'code' => 'ALREADY_MEMBER',
-                    'message' => 'User is already a member of this workspace.',
-                ]
-            ], 400);
-        }
-
-        // Add member
-        $member = WorkspaceMember::create([
-            'workspace_id' => $workspace->id,
-            'user_id' => $targetUser->id,
-            'role_id' => $request->role_id,
-            'status' => 'active',
-            'joined_at' => now(),
-        ]);
-
-        $member->load(['user', 'role']);
-
-        return response()->json([
-            'message' => 'Member added successfully.',
-            'member' => [
-                'id' => $member->id,
-                'user' => $member->user->only(['id', 'name', 'email', 'avatar']),
-                'role' => $member->role->only(['id', 'name', 'description']),
-                'status' => $member->status,
-                'joined_at' => $member->joined_at,
-            ],
-        ], 201);
+        return response()->json(['message' => 'Member added successfully.', 'member' => $this->format($member)], 201);
     }
 
-    /**
-     * Show member details.
-     */
-    public function show(Request $request, Workspace $workspace, WorkspaceMember $member): JsonResponse
+    public function show(Workspace $workspace, WorkspaceMember $member): JsonResponse
     {
-        if ($member->workspace_id !== $workspace->id) {
-            return response()->json([
-                'error' => [
-                    'code' => 'NOT_FOUND',
-                    'message' => 'Member not found.',
-                ]
-            ], 404);
-        }
+        $this->ensureInWorkspace($workspace, $member);
 
-        $member->load(['user', 'role']);
-
-        return response()->json([
-            'member' => [
-                'id' => $member->id,
-                'user' => $member->user->only(['id', 'name', 'email', 'avatar', 'locale', 'timezone']),
-                'role' => $member->role->only(['id', 'name', 'description']),
-                'status' => $member->status,
-                'joined_at' => $member->joined_at,
-            ],
-        ]);
+        return response()->json(['member' => $this->format($member)]);
     }
 
-    /**
-     * Update member (role, status).
-     */
+    /** Changement de role, suspension ou retablissement de l'acces. */
     public function update(Request $request, Workspace $workspace, WorkspaceMember $member): JsonResponse
     {
-        $user = $request->user();
+        $actor = $this->actor($request);
+        $this->ensureInWorkspace($workspace, $member);
+        $this->ensureManageable($actor, $member, $workspace, 'CANNOT_MODIFY_OWNER');
 
-        // Check permissions
-        $membership = $user->workspaceMemberships()
-            ->where('workspace_id', $workspace->id)
-            ->where('status', 'active')
-            ->with('role')
-            ->first();
-
-        if (!$membership || !$membership->role->hasPermissionTo('manage_users')) {
-            return response()->json([
-                'error' => [
-                    'code' => 'ACCESS_DENIED',
-                    'message' => 'You do not have permission to manage workspace members.',
-                ]
-            ], 403);
-        }
-
-        if ($member->workspace_id !== $workspace->id) {
-            return response()->json([
-                'error' => [
-                    'code' => 'NOT_FOUND',
-                    'message' => 'Member not found.',
-                ]
-            ], 404);
-        }
-
-        if (!$membership->outranks($member->role)) {
-            throw new ApiException(403, 'ACCESS_DENIED', 'You cannot modify a member whose role is higher than your own.');
-        }
-
-        // Prevent removing owner role from owner
-        if ($member->user_id === $workspace->owner_id) {
-            return response()->json([
-                'error' => [
-                    'code' => 'CANNOT_MODIFY_OWNER',
-                    'message' => 'Cannot modify workspace owner.',
-                ]
-            ], 400);
-        }
-
-        $validator = Validator::make($request->all(), [
+        $data = $request->validate([
             'role_id' => ['sometimes', 'uuid', 'exists:roles,id'],
             'status' => ['sometimes', 'string', 'in:active,inactive'],
         ]);
-
-        if ($validator->fails()) {
-            return $this->validationError($validator->errors()->toArray());
+        if (isset($data['role_id'])) {
+            $this->team->assignableRole($actor, $data['role_id']);
         }
 
-        if ($request->has('role_id')) {
-            $role = Role::findOrFail($request->role_id);
-            if ($role->workspace_id && $role->workspace_id !== $workspace->id) {
-                return response()->json([
-                    'error' => [
-                        'code' => 'INVALID_ROLE',
-                        'message' => 'The selected role does not belong to this workspace.',
-                    ]
-                ], 400);
+        DB::transaction(function () use ($workspace, $member, $data) {
+            if (($data['status'] ?? null) === 'active' && $member->status !== 'active') {
+                $this->limits->ensureSeat($workspace->id);
             }
+            $member->update($data);
+        });
 
-            if (!$membership->outranks($role)) {
-                throw new ApiException(403, 'ACCESS_DENIED', 'You cannot assign a role higher than your own.');
-            }
-
-            $member->role_id = $request->role_id;
-        }
-
-        if ($request->has('status')) {
-            $member->status = $request->status;
-        }
-
-        $member->save();
-        $member->load(['user', 'role']);
-
-        return response()->json([
-            'message' => 'Member updated successfully.',
-            'member' => [
-                'id' => $member->id,
-                'user' => $member->user->only(['id', 'name', 'email', 'avatar']),
-                'role' => $member->role->only(['id', 'name', 'description']),
-                'status' => $member->status,
-                'joined_at' => $member->joined_at,
-            ],
-        ]);
+        return response()->json(['message' => 'Member updated successfully.', 'member' => $this->format($member->refresh())]);
     }
 
-    /**
-     * Remove member from workspace.
-     */
+    /** L'acces disparait ; ce que la personne a saisi reste, a son nom. */
     public function destroy(Request $request, Workspace $workspace, WorkspaceMember $member): JsonResponse
     {
-        $user = $request->user();
-
-        // Check permissions
-        $membership = $user->workspaceMemberships()
-            ->where('workspace_id', $workspace->id)
-            ->where('status', 'active')
-            ->with('role')
-            ->first();
-
-        if (!$membership || !$membership->role->hasPermissionTo('manage_users')) {
-            return response()->json([
-                'error' => [
-                    'code' => 'ACCESS_DENIED',
-                    'message' => 'You do not have permission to manage workspace members.',
-                ]
-            ], 403);
-        }
-
-        if ($member->workspace_id !== $workspace->id) {
-            return response()->json([
-                'error' => [
-                    'code' => 'NOT_FOUND',
-                    'message' => 'Member not found.',
-                ]
-            ], 404);
-        }
-
-        if (!$membership->outranks($member->role)) {
-            throw new ApiException(403, 'ACCESS_DENIED', 'You cannot modify a member whose role is higher than your own.');
-        }
-
-        // Prevent removing owner
-        if ($member->user_id === $workspace->owner_id) {
-            return response()->json([
-                'error' => [
-                    'code' => 'CANNOT_REMOVE_OWNER',
-                    'message' => 'Cannot remove workspace owner.',
-                ]
-            ], 400);
-        }
-
+        $this->ensureInWorkspace($workspace, $member);
+        $this->ensureManageable($this->actor($request), $member, $workspace, 'CANNOT_REMOVE_OWNER');
         $member->delete();
 
-        return response()->json([
-            'message' => 'Member removed successfully.',
-        ]);
+        return response()->json(['message' => 'Member removed successfully.']);
+    }
+
+    private function actor(Request $request): WorkspaceMember
+    {
+        return $request->user()->currentWorkspaceMembership;
+    }
+
+    private function ensureInWorkspace(Workspace $workspace, WorkspaceMember $member): void
+    {
+        if ($member->workspace_id !== $workspace->id) {
+            throw new ApiException(404, 'NOT_FOUND', 'Member not found.');
+        }
+    }
+
+    private function ensureManageable(WorkspaceMember $actor, WorkspaceMember $member, Workspace $workspace, string $ownerCode): void
+    {
+        throw_if(
+            $refusal = $this->refusal($actor, $member, $workspace),
+            fn () => match ($refusal) {
+                'owner' => new ApiException(400, $ownerCode, 'The workspace owner cannot be modified or removed.'),
+                'self' => new ApiException(400, 'CANNOT_MODIFY_SELF', 'You cannot change your own role or access.'),
+                'rank' => new ApiException(403, 'ACCESS_DENIED', 'You cannot modify a member whose role is higher than your own.'),
+            },
+        );
+    }
+
+    /** Raison pour laquelle ce membre ne peut pas etre modifie, ou null. */
+    private function refusal(WorkspaceMember $actor, WorkspaceMember $member, Workspace $workspace): ?string
+    {
+        return match (true) {
+            !$actor->outranks($member->role) => 'rank',
+            $member->user_id === $workspace->owner_id => 'owner',
+            $member->is($actor) => 'self',
+            default => null,
+        };
+    }
+
+    /** @return array<string, mixed> */
+    private function format(WorkspaceMember $member): array
+    {
+        $member->loadMissing(['user', 'role']);
+
+        return [
+            'id' => $member->id,
+            'user' => $member->user->only(['id', 'name', 'email', 'avatar', 'locale', 'timezone']),
+            'role' => $member->role?->only(['id', 'name', 'description']),
+            'status' => $member->status,
+            'joined_at' => $member->joined_at,
+        ];
     }
 }

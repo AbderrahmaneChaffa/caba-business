@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\ApiException;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceInvitation;
+use App\Services\TeamService;
 use App\Services\WorkspaceProvisioner;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -23,7 +26,7 @@ use Throwable;
 
 class AuthController extends Controller
 {
-    public function __construct(private readonly WorkspaceProvisioner $provisioner)
+    public function __construct(private readonly WorkspaceProvisioner $provisioner, private readonly TeamService $team)
     {
     }
 
@@ -41,15 +44,22 @@ class AuthController extends Controller
             'password' => ['required', 'confirmed', Password::defaults()],
             'locale' => ['sometimes', 'string', 'in:fr,ar,en'],
             'timezone' => ['sometimes', 'string', 'max:50', 'timezone'],
+            'invitation_token' => ['sometimes', 'string'],
         ]);
 
         if ($validator->fails()) {
             return $this->validationError($validator->errors()->toArray());
         }
 
+        // Une personne invitee rejoint l'espace de l'invitation : aucun autre n'est cree a son nom
+        $invitation = $request->filled('invitation_token')
+            ? WorkspaceInvitation::usable()->where('token', $request->invitation_token)->first()
+                ?? throw new ApiException(410, 'INVITATION_INVALID', 'This invitation is no longer valid.')
+            : null;
+
         try {
             // Tout ou rien : un compte sans workspace ne pourrait rien faire et bloquerait l'adresse e-mail
-            [$user, $workspace] = DB::transaction(function () use ($request) {
+            [$user, $workspace] = DB::transaction(function () use ($request, $invitation) {
                 $user = User::create([
                     'name' => $request->name,
                     'email' => $request->email,
@@ -57,6 +67,13 @@ class AuthController extends Controller
                     'locale' => $request->locale ?? 'fr',
                     'timezone' => $request->timezone ?? 'Africa/Algiers',
                 ]);
+
+                if ($invitation) {
+                    Auth::setUser($user);
+                    $this->team->accept($invitation, $user);
+
+                    return [$user, $invitation->workspace];
+                }
 
                 $workspace = $this->provisioner->create($user, [
                     'name' => $request->workspace_name ?: __('workspace.default_name', ['name' => $user->name], $user->locale),

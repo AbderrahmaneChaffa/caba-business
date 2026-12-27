@@ -16,4 +16,12 @@ return [
         'expires' => 'This link is valid for :minutes minutes.',
         'ignore' => 'If you did not request this, ignore this email: your password stays unchanged.',
     ],
+    'invitation' => [
+        'subject' => 'Join :workspace on Caba Business',
+        'greeting' => 'Hello,',
+        'intro' => ':name invites you to join the workspace ":workspace" with the role ":role".',
+        'action' => 'View the invitation',
+        'expires' => 'This invitation is valid until :date.',
+        'ignore' => 'If you do not know this person, ignore this email.',
+    ],
 ];
