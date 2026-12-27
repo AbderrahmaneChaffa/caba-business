@@ -43,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
             'user' => \App\Models\User::class,
             'workspace' => \App\Models\Workspace::class,
             'trip' => \App\Models\Trip::class,
+            'currency_exchange' => \App\Models\CurrencyExchange::class,
             'supplier' => \App\Models\Supplier::class,
             'product' => \App\Models\Product::class,
             'purchase' => \App\Models\Purchase::class,

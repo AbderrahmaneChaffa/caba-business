@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
+use App\Models\Document;
 use App\Models\Plan;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
@@ -19,12 +20,28 @@ class PlanLimits
      */
     public function ensureRoomFor(string $limit, Builder $existing): void
     {
-        $workspace = Workspace::whereKey(CurrentWorkspace::id())->lockForUpdate()->firstOrFail();
-        $plan = $workspace->currentSubscription?->plan ?? Plan::where('slug', 'free')->first();
-        $maximum = $plan?->limits[$limit] ?? null;
+        $maximum = $this->maximum($limit);
 
         if ($maximum !== null && $existing->count() >= $maximum) {
             throw new ApiException(403, 'QUOTA_EXCEEDED', "Your plan allows {$maximum} records of this type ({$limit}).");
         }
+    }
+
+    /** Meme regle pour l'espace occupe par les fichiers joints. */
+    public function ensureStorageFor(int $bytes): void
+    {
+        $maximum = $this->maximum('max_storage_mb');
+
+        if ($maximum !== null && Document::sum('file_size') + $bytes > $maximum * 1024 * 1024) {
+            throw new ApiException(403, 'QUOTA_EXCEEDED', "Your plan allows {$maximum} MB of files.");
+        }
+    }
+
+    private function maximum(string $limit): ?int
+    {
+        $workspace = Workspace::whereKey(CurrentWorkspace::id())->lockForUpdate()->firstOrFail();
+        $plan = $workspace->currentSubscription?->plan ?? Plan::where('slug', 'free')->first();
+
+        return $plan?->limits[$limit] ?? null;
     }
 }

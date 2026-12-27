@@ -17,6 +17,7 @@ return [
     'list' => 'Le champ :attribute doit être une liste.',
     'lt' => ['numeric' => 'Le champ :attribute est trop grand.'],
     'max' => [
+        'file' => 'Le fichier dépasse 10 Mo.',
         'array' => 'La liste ne peut pas dépasser :max lignes.',
         'string' => 'Le champ :attribute ne doit pas dépasser :max caractères.',
         'numeric' => 'Le champ :attribute ne doit pas dépasser :max.',
@@ -41,11 +42,30 @@ return [
     'url' => 'L\'adresse du site doit commencer par http:// ou https://.',
     'uuid' => 'L\'identifiant n\'est pas valide.',
 
+    'budget_too_small' => 'Le budget total est inférieur à la somme des catégories.',
+    'exchange_unrealistic' => 'Vérifiez les deux montants : le taux obtenu est hors limites.',
+    'return_before_departure' => 'Le retour ne peut pas précéder le départ.',
+    'different' => 'Choisissez deux valeurs différentes.',
+    'mimes' => 'Le fichier doit être une image (JPG, PNG, WebP) ou un PDF.',
+
     'custom' => [
         'email' => ['unique' => 'Un compte existe déjà avec cette adresse e-mail.'],
     ],
 
     'attributes' => [
+        'destination_country' => 'pays de destination',
+        'return_date' => 'date de retour',
+        'departure_date' => 'date de départ',
+        'budget_amount' => 'budget',
+        'paid_amount' => 'montant remis',
+        'received_amount' => 'montant reçu',
+        'received_currency_id' => 'devise reçue',
+        'paid_currency_id' => 'devise remise',
+        'paid_rate' => 'taux',
+        'official_rate' => 'taux officiel',
+        'exchange_date' => 'date',
+        'reason' => 'motif',
+        'file' => 'fichier',
         'name' => 'nom',
         'workspace_name' => 'nom de l\'entreprise',
         'email' => 'adresse e-mail',

@@ -2,29 +2,37 @@
 
 namespace App\Models;
 
+use App\Concerns\BelongsToWorkspace;
+use App\Concerns\RecordsAudit;
+use App\Exceptions\ApiException;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Voyage d'achat. Le budget est en dinars ; la devise du voyage n'est qu'une valeur proposee
+ * dans les saisies. Les totaux sont calcules a la lecture (TripSummary), jamais recopies ici.
+ */
 class Trip extends Model
 {
-    use HasFactory, SoftDeletes, \App\Models\Concerns\HasUuid;
+    use BelongsToWorkspace, HasFactory, RecordsAudit, SoftDeletes, \App\Models\Concerns\HasUuid;
 
-    /**
-     * Indicates if the IDs are auto-incrementing.
-     *
-     * @var bool
-     */
+    /** Statuts accessibles depuis chaque statut. Un voyage termine peut etre rouvert, une annulation corrigee. */
+    public const TRANSITIONS = [
+        'planned' => ['in_progress', 'cancelled'],
+        'in_progress' => ['completed', 'cancelled'],
+        'completed' => ['in_progress'],
+        'cancelled' => ['planned'],
+    ];
+
     public $incrementing = false;
 
-    /**
-     * The "type" of the auto-incrementing ID.
-     *
-     * @var string
-     */
-    protected $keyType = 'uuid';
+    protected $keyType = 'string';
+
+    protected $attributes = ['status' => 'planned'];
 
     protected $fillable = [
         'workspace_id',
@@ -38,17 +46,8 @@ class Trip extends Model
         'destination_city',
         'destination_country',
         'currency_id',
-        'exchange_rate_id',
         'budget_amount',
-        'actual_cost',
-        'total_purchases',
-        'total_expenses',
-        'total_sales',
-        'profit',
-        'margin_percentage',
         'created_by',
-        'approved_by',
-        'approved_at',
         'notes',
     ];
 
@@ -56,19 +55,22 @@ class Trip extends Model
         'departure_date' => 'date',
         'return_date' => 'date',
         'budget_amount' => 'decimal:6',
-        'actual_cost' => 'decimal:6',
-        'total_purchases' => 'decimal:6',
-        'total_expenses' => 'decimal:6',
-        'total_sales' => 'decimal:6',
-        'profit' => 'decimal:6',
-        'margin_percentage' => 'decimal:6',
-        'approved_at' => 'datetime',
         'deleted_at' => 'datetime',
     ];
 
-    public function workspace(): BelongsTo
+    /**
+     * Voyage auquel rattacher une operation : un voyage annule n'en accepte plus. Un voyage termine
+     * en accepte encore, une facture de douane arrive souvent apres le retour.
+     */
+    public static function open(?string $id): ?self
     {
-        return $this->belongsTo(Workspace::class);
+        $trip = $id ? self::findOrFail($id) : null;
+
+        if ($trip?->status === 'cancelled') {
+            throw new ApiException(409, 'TRIP_CANCELLED', 'This trip is cancelled and accepts no more operations.');
+        }
+
+        return $trip;
     }
 
     public function currency(): BelongsTo
@@ -76,24 +78,24 @@ class Trip extends Model
         return $this->belongsTo(Currency::class);
     }
 
-    public function exchangeRate(): BelongsTo
-    {
-        return $this->belongsTo(ExchangeRate::class, 'exchange_rate_id');
-    }
-
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function approvedBy(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'approved_by');
-    }
-
     public function budgets(): HasMany
     {
         return $this->hasMany(TripBudget::class);
+    }
+
+    public function exchanges(): HasMany
+    {
+        return $this->hasMany(CurrencyExchange::class);
+    }
+
+    public function exchangeRates(): HasMany
+    {
+        return $this->hasMany(ExchangeRate::class);
     }
 
     public function purchases(): HasMany
@@ -106,13 +108,8 @@ class Trip extends Model
         return $this->hasMany(Expense::class);
     }
 
-    public function sales(): HasMany
+    public function documents(): MorphMany
     {
-        return $this->hasMany(Sale::class);
-    }
-
-    public function summary(): HasMany
-    {
-        return $this->hasOne(TripSummary::class);
+        return $this->morphMany(Document::class, 'related');
     }
 }

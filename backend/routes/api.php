@@ -118,6 +118,7 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
             Route::middleware('permission:manage_exchange_rates,view_purchases,view_expenses')->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/current', 'current')->name('current');
+                Route::get('/suggest', 'suggest')->name('suggest');
                 Route::get('/convert', 'convert')->name('convert');
             });
             Route::post('/', 'store')->middleware('permission:manage_exchange_rates')->name('store');
@@ -160,14 +161,46 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     });
 
     // ========================================================================
-    // MODULES A VENIR (phases 2 a 12)
+    // VOYAGES ET CHANGE (phase 2)
     // ========================================================================
+    Route::prefix('/workspaces/{workspace}')->group(function () {
+        // Pieces jointes : memes permissions que la fiche a laquelle elles appartiennent
+        $documents = fn (string $type, string $plural) => Route::controller(\App\Http\Controllers\Api\DocumentController::class)
+            ->prefix("{$plural}/{record}/documents")->name("{$plural}.documents.")
+            ->group(function () use ($type, $plural) {
+                Route::get('/', 'index')->middleware("permission:view_{$plural}")->defaults('type', $type)->name('index');
+                Route::post('/', 'store')->middleware("permission:edit_{$plural}")->defaults('type', $type)->name('store');
+                Route::get('/{document}/file', 'file')->middleware("permission:view_{$plural}")->defaults('type', $type)->name('file');
+                Route::delete('/{document}', 'destroy')->middleware("permission:edit_{$plural}")->defaults('type', $type)->name('destroy');
+            });
 
-    // Trips
-    // Route::apiResource('/workspaces/{workspace}/trips', \App\Http\Controllers\Api\TripController::class)->names('trips');
-    // Route::put('/workspaces/{workspace}/trips/{trip}/status', \App\Http\Controllers\Api\TripController::class.'@updateStatus')->name('trips.status');
-    // Route::get('/workspaces/{workspace}/trips/{trip}/summary', \App\Http\Controllers\Api\TripController::class.'@summary')->name('trips.summary');
-    // Route::get('/workspaces/{workspace}/trips/comparison', \App\Http\Controllers\Api\TripController::class.'@comparison')->name('trips.comparison');
+        $documents('trip', 'trips');
+
+        Route::controller(\App\Http\Controllers\Api\TripController::class)->prefix('trips')->name('trips.')->group(function () {
+            Route::get('/', 'index')->middleware('permission:view_trips')->name('index');
+            Route::post('/', 'store')->middleware('permission:create_trips')->name('store');
+            Route::get('/options', 'options')->middleware('permission:view_trips')->name('options');
+            Route::get('/{trip}', 'show')->middleware('permission:view_trips')->name('show');
+            Route::put('/{trip}', 'update')->middleware('permission:edit_trips')->name('update');
+            Route::put('/{trip}/status', 'updateStatus')->middleware('permission:edit_trips')->name('status');
+            Route::delete('/{trip}', 'destroy')->middleware('permission:delete_trips')->name('destroy');
+        });
+
+        Route::controller(\App\Http\Controllers\Api\CurrencyExchangeController::class)->prefix('currency-exchanges')->name('currency-exchanges.')->group(function () {
+            Route::middleware('permission:manage_exchange_rates,view_purchases,view_expenses')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/summary', 'summary')->name('summary');
+                Route::get('/{currencyExchange}', 'show')->name('show');
+            });
+            Route::post('/', 'store')->middleware('permission:manage_exchange_rates')->name('store');
+            Route::put('/{currencyExchange}', 'update')->middleware('permission:manage_exchange_rates')->name('update');
+            Route::post('/{currencyExchange}/cancel', 'cancel')->middleware('permission:manage_exchange_rates')->name('cancel');
+        });
+    });
+
+    // ========================================================================
+    // MODULES A VENIR (phases 3 a 12)
+    // ========================================================================
 
     // Purchases
     // Route::apiResource('/workspaces/{workspace}/purchases', \App\Http\Controllers\Api\PurchaseController::class)->names('purchases');
@@ -181,10 +214,6 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     // Route::apiResource('/workspaces/{workspace}/expenses', \App\Http\Controllers\Api\ExpenseController::class)->names('expenses');
     // Route::post('/workspaces/{workspace}/expenses/bulk-allocate', \App\Http\Controllers\Api\ExpenseController::class.'@bulkAllocate')->name('expenses.bulk-allocate');
     // Route::get('/workspaces/{workspace}/expenses/unallocated', \App\Http\Controllers\Api\ExpenseController::class.'@unallocated')->name('expenses.unallocated');
-
-    // Currency Exchange
-    // Route::apiResource('/workspaces/{workspace}/currency-exchanges', \App\Http\Controllers\Api\CurrencyExchangeController::class)->names('currency-exchanges');
-    // Route::get('/workspaces/{workspace}/currency-exchanges/summary', \App\Http\Controllers\Api\CurrencyExchangeController::class.'@summary')->name('currency-exchanges.summary');
 
     // Inventory
     // Route::get('/workspaces/{workspace}/inventory/stock', \App\Http\Controllers\Api\InventoryController::class.'@stock')->name('inventory.stock');

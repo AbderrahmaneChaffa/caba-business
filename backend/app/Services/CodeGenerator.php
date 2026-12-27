@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -21,7 +22,7 @@ class CodeGenerator
         Workspace::whereKey(CurrentWorkspace::id())->lockForUpdate()->first();
 
         // Les fiches supprimees comptent : un code deja imprime ne designe jamais une autre fiche
-        $last = $model::withTrashed()
+        $last = $model::query()->withoutGlobalScope(SoftDeletingScope::class)
             ->where('code', '~', "^{$prefix}-[0-9]{1,9}$")
             ->max(DB::raw("substring(code from '[0-9]+$')::int"));
 

@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CurrencyResource;
 use App\Http\Resources\ExchangeRateResource;
 use App\Models\Currency;
 use App\Models\ExchangeRate;
+use App\Models\Trip;
 use App\Models\Workspace;
 use App\Rules\InWorkspace;
 use App\Services\ExchangeRateService;
@@ -36,9 +38,11 @@ class ExchangeRateController extends Controller
             'rate_type' => ['nullable', 'in:official,actual,custom,transaction'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
+            'trip_id' => ['nullable', ...InWorkspace::owned('trips', true)],
         ]);
 
-        $rates = ExchangeRate::with(['fromCurrency', 'createdBy'])
+        $rates = ExchangeRate::valid()->with(['fromCurrency', 'createdBy', 'trip'])
+            ->when($filters['trip_id'] ?? null, fn ($query, $id) => $query->where('trip_id', $id))
             ->when($filters['currency_id'] ?? null, fn ($query, $id) => $query->where('from_currency_id', $id))
             ->when($filters['rate_type'] ?? null, fn ($query, $type) => $query->where('rate_type', $type))
             ->when($filters['from'] ?? null, fn ($query, $date) => $query->where('rate_date', '>=', $date))
@@ -65,6 +69,26 @@ class ExchangeRateController extends Controller
             ]),
             'meta' => ['date' => $date, 'base_currency' => $this->rates->base()->code],
         ]);
+    }
+
+    /** Taux propose pour une operation, avec sa provenance. Null si aucun n'est connu a cette date. */
+    public function suggest(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'currency_id' => ['required', ...InWorkspace::shared('currencies')],
+            'trip_id' => ['nullable', ...InWorkspace::owned('trips', true)],
+            'date' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $currency = Currency::findOrFail($data['currency_id']);
+        $date = $data['date'] ?? $this->today();
+        $trip = isset($data['trip_id']) ? Trip::findOrFail($data['trip_id']) : null;
+        $suggestion = $this->rates->suggest($currency, $date, $trip);
+
+        return response()->json(['data' => [
+            'rate' => $suggestion['rate'] ?? null,
+            'origin' => $suggestion['origin'] ?? null,
+            'official_rate' => $currency->is_base ? null : $this->rates->official($currency, $date)?->rate,
+        ]]);
     }
 
     public function convert(Request $request): JsonResponse
@@ -98,7 +122,9 @@ class ExchangeRateController extends Controller
         $data = $request->validate([
             'currency_id' => ['required', ...InWorkspace::shared('currencies'), Rule::notIn([$base->id])],
             // « transaction » est reserve aux taux enregistres par un achat, une depense ou une vente
-            'rate_type' => ['required', 'in:official,actual,custom'],
+            // Un taux officiel est le meme pour tous les voyages
+            'rate_type' => ['required', $request->filled('trip_id') ? 'in:actual,custom' : 'in:official,actual,custom'],
+            'trip_id' => ['nullable', ...InWorkspace::owned('trips', true)],
             'rate' => ['required', 'decimal:0,8', 'gt:0', 'lt:1000000000'],
             'rate_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:' . $this->today()],
             'source' => ['nullable', 'string', 'max:100'],
@@ -112,6 +138,8 @@ class ExchangeRateController extends Controller
             throw ValidationException::withMessages(['rate_date' => __('validation.official_rate_exists')]);
         }
 
+        Trip::open($data['trip_id'] ?? null);
+
         $rate = ExchangeRate::create([
             'from_currency_id' => $data['currency_id'],
             'to_currency_id' => $base->id,
@@ -119,13 +147,18 @@ class ExchangeRateController extends Controller
             ...collect($data)->except('currency_id'),
         ]);
 
-        return (new ExchangeRateResource($rate->refresh()->load(['fromCurrency', 'createdBy'])))->response()->setStatusCode(201);
+        return (new ExchangeRateResource($rate->refresh()->load(['fromCurrency', 'createdBy', 'trip'])))->response()->setStatusCode(201);
     }
 
     /** Correction d'une erreur de saisie, tant que rien n'utilise ce taux. */
     public function destroy(Workspace $workspace, string $exchangeRate): Response
     {
         $rate = ExchangeRate::findOrFail($exchangeRate);
+
+        if ($rate->source_id) {
+            throw new ApiException(409, 'IN_USE', 'This rate comes from an operation. Cancel the operation instead.');
+        }
+
         References::forbid($rate, 'This rate is used by a transaction and must be kept.');
         $rate->delete();
 

@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Exceptions\ApiException;
 use App\Models\Currency;
+use App\Models\CurrencyExchange;
 use App\Models\ExchangeRate;
+use App\Models\Trip;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,6 +30,50 @@ class ExchangeRateService
     public function base(): Currency
     {
         return Currency::whereNull('workspace_id')->where('is_base', true)->firstOrFail();
+    }
+
+    /**
+     * Taux propose pour une operation, a la date de celle-ci. Pour un voyage, l'argent reellement change
+     * prime : c'est le cout moyen des devises en poche. Viennent ensuite un taux saisi pour ce voyage,
+     * puis le taux general de l'entreprise.
+     *
+     * @return array{rate: string, origin: string, exchange_rate: ?ExchangeRate}|null
+     */
+    public function suggest(Currency $currency, string $date, ?Trip $trip = null): ?array
+    {
+        if ($currency->is_base) {
+            return ['rate' => '1.00000000', 'origin' => 'base', 'exchange_rate' => null];
+        }
+
+        if ($trip) {
+            $changed = CurrencyExchange::valid()->where('trip_id', $trip->id)
+                ->where('received_currency_id', $currency->id)->where('exchange_date', '<=', $date)
+                ->selectRaw('sum(amount_dzd) as dzd, sum(received_amount) as received')->toBase()->first();
+
+            if ($changed->received !== null) {
+                return [
+                    'rate' => (string) BigDecimal::of($changed->dzd)->dividedBy($changed->received, self::RATE_SCALE, RoundingMode::HalfEven),
+                    'origin' => 'trip_exchanges',
+                    'exchange_rate' => null,
+                ];
+            }
+
+            $own = $this->ordered(ExchangeRate::valid()->where('trip_id', $trip->id), $date)->where('from_currency_id', $currency->id)->first();
+
+            if ($own) {
+                return ['rate' => $own->rate, 'origin' => 'trip_rate', 'exchange_rate' => $own];
+            }
+        }
+
+        $rate = $this->applicable($currency, $date);
+
+        return $rate ? ['rate' => $rate->rate, 'origin' => 'workspace', 'exchange_rate' => $rate] : null;
+    }
+
+    /** Dernier taux officiel connu a une date. */
+    public function official(Currency $currency, string $date): ?ExchangeRate
+    {
+        return $this->history($date)->where('from_currency_id', $currency->id)->where('rate_type', 'official')->first();
     }
 
     /**
@@ -94,16 +140,22 @@ class ExchangeRateService
         return $value->toScale(self::AMOUNT_SCALE, RoundingMode::HalfEven);
     }
 
-    private function require(Currency $currency, string $date): ExchangeRate
+    public function require(Currency $currency, string $date): ExchangeRate
     {
         return $this->applicable($currency, $date)
             ?? throw new ApiException(422, 'RATE_MISSING', "No exchange rate for {$currency->code} on or before {$date}.");
     }
 
+    /** Taux generaux de l'entreprise : celui d'un voyage ne sert que pour ce voyage. */
     private function history(string $date): Builder
     {
+        return $this->ordered(ExchangeRate::valid()->whereNull('trip_id'), $date);
+    }
+
+    private function ordered(Builder $rates, string $date): Builder
+    {
         // Le taux d'une transaction ne vaut que pour elle
-        return ExchangeRate::where('to_currency_id', $this->base()->id)
+        return $rates->where('to_currency_id', $this->base()->id)
             ->where('rate_type', '<>', 'transaction')
             ->where('rate_date', '<=', $date)
             ->orderByDesc('rate_date')->orderByRaw(self::PRIORITY)->orderByDesc('created_at');

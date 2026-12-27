@@ -17,6 +17,7 @@ return [
     'list' => 'يجب أن يكون الحقل :attribute قائمة.',
     'lt' => ['numeric' => 'قيمة الحقل :attribute كبيرة جدا.'],
     'max' => [
+        'file' => 'حجم الملف يتجاوز 10 ميغابايت.',
         'array' => 'لا يمكن أن تتجاوز القائمة :max سطرا.',
         'string' => 'يجب ألا يتجاوز الحقل :attribute :max حرفا.',
         'numeric' => 'يجب ألا يتجاوز الحقل :attribute :max.',
@@ -41,11 +42,30 @@ return [
     'url' => 'يجب أن يبدأ عنوان الموقع بـ http:// أو https://.',
     'uuid' => 'المعرف غير صالح.',
 
+    'budget_too_small' => 'الميزانية الإجمالية أقل من مجموع الفئات.',
+    'exchange_unrealistic' => 'تحقق من المبلغين: السعر الناتج خارج الحدود.',
+    'return_before_departure' => 'لا يمكن أن تكون العودة قبل المغادرة.',
+    'different' => 'اختر قيمتين مختلفتين.',
+    'mimes' => 'يجب أن يكون الملف صورة (JPG أو PNG أو WebP) أو PDF.',
+
     'custom' => [
         'email' => ['unique' => 'يوجد حساب بهذا البريد الإلكتروني.'],
     ],
 
     'attributes' => [
+        'destination_country' => 'بلد الوجهة',
+        'return_date' => 'تاريخ العودة',
+        'departure_date' => 'تاريخ المغادرة',
+        'budget_amount' => 'الميزانية',
+        'paid_amount' => 'المبلغ المدفوع',
+        'received_amount' => 'المبلغ المستلم',
+        'received_currency_id' => 'العملة المستلمة',
+        'paid_currency_id' => 'العملة المدفوعة',
+        'paid_rate' => 'السعر',
+        'official_rate' => 'السعر الرسمي',
+        'exchange_date' => 'التاريخ',
+        'reason' => 'السبب',
+        'file' => 'الملف',
         'name' => 'الاسم',
         'workspace_name' => 'اسم المؤسسة',
         'email' => 'البريد الإلكتروني',

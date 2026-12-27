@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Concerns\BelongsToWorkspace;
 use App\Concerns\RecordsAudit;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,6 +19,7 @@ class ExchangeRate extends Model
 
     protected $fillable = [
         'workspace_id',
+        'trip_id',
         'from_currency_id',
         'to_currency_id',
         'rate_type',
@@ -35,6 +37,20 @@ class ExchangeRate extends Model
         'rate_date' => 'date',
     ];
 
+    /** Le taux tire d'une operation de change annulee ne vaut plus rien. */
+    public function scopeValid(Builder $query): void
+    {
+        $query->whereNotExists(fn ($exchanges) => $exchanges->from('currency_exchanges')
+            ->whereColumn('currency_exchanges.id', 'exchange_rates.source_id')
+            ->where('exchange_rates.source_type', 'currency_exchange')
+            ->whereNotNull('currency_exchanges.cancelled_at'));
+    }
+
+    public function trip(): BelongsTo
+    {
+        return $this->belongsTo(Trip::class);
+    }
+
     public function fromCurrency(): BelongsTo
     {
         return $this->belongsTo(Currency::class, 'from_currency_id');
@@ -50,7 +66,7 @@ class ExchangeRate extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    /** Achat, depense ou vente dont provient un taux de transaction. */
+    /** Operation dont provient le taux : change, achat, depense ou vente. */
     public function origin(): MorphTo
     {
         return $this->morphTo('origin', 'source_type', 'source_id');
