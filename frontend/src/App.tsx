@@ -11,7 +11,7 @@ import Layout from './layouts/Layout';
 import LoadingScreen from './shared/components/LoadingScreen';
 import ErrorBoundary from './shared/components/ErrorBoundary';
 
-// Lazy load route components
+// Lazy load route components with named exports
 const Dashboard = lazy(() => import('./modules/dashboard/Dashboard').then(m => ({ default: m.Dashboard })));
 const Trips = lazy(() => import('./modules/trips/Trips').then(m => ({ default: m.Trips })));
 const Suppliers = lazy(() => import('./modules/suppliers/Suppliers').then(m => ({ default: m.Suppliers })));

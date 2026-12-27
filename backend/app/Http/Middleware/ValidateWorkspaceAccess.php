@@ -28,7 +28,7 @@ class ValidateWorkspaceAccess
         // Check if user has access to this workspace
         $hasAccess = $user->workspaces()
             ->where('workspaces.id', $workspaceId)
-            ->where('workspace_members.is_active', true)
+            ->where('workspace_members.status', 'active')
             ->exists();
 
         if (!$hasAccess) {

@@ -25,8 +25,8 @@ class ResolveTenant
         $workspaceId = $this->extractWorkspaceId($request);
 
         if (!$workspaceId) {
-            // For web routes, try to get from session
-            if ($request->session()->has('workspace_id')) {
+            // For web routes, try to get from session (only if session is available)
+            if ($request->hasSession() && $request->session()->has('workspace_id')) {
                 $workspaceId = $request->session()->get('workspace_id');
             }
         }
@@ -54,8 +54,10 @@ class ResolveTenant
         App::instance('current_workspace', $workspace);
         config(['workspace.id' => $workspace->id]);
 
-        // Store in session for subsequent requests
-        $request->session()->put('workspace_id', $workspace->id);
+        // Store in session for subsequent requests (only if session is available)
+        if ($request->hasSession()) {
+            $request->session()->put('workspace_id', $workspace->id);
+        }
 
         // Add workspace header to response for debugging
         $response = $next($request);
@@ -79,7 +81,7 @@ class ResolveTenant
             'api/auth/reset-password',
             'api/auth/verify-email',
             'api/auth/resend-verification',
-            'api/workspaces', // List user's workspaces
+            'api/v1/workspaces', // List user's workspaces
         ];
 
         $path = $request->path();
@@ -104,8 +106,12 @@ class ResolveTenant
         }
 
         // Priority 2: Route parameter
-        if ($request->route('workspace')) {
-            return $request->route('workspace');
+        $workspace = $request->route('workspace');
+        if ($workspace) {
+            if ($workspace instanceof \App\Models\Workspace) {
+                return $workspace->id;
+            }
+            return $workspace;
         }
 
         // Priority 3: Subdomain (future)
@@ -123,11 +129,15 @@ class ResolveTenant
     protected function validateWorkspace(string $workspaceId): \App\Models\Workspace
     {
         $workspace = \App\Models\Workspace::where('id', $workspaceId)
-            ->where('is_active', true)
+            ->where('status', '!=', 'cancelled')
             ->first();
 
         if (!$workspace) {
-            throw new NotFoundHttpException('Workspace not found or inactive.');
+            throw new NotFoundHttpException('Workspace not found.');
+        }
+
+        if ($workspace->status !== 'active') {
+            throw new AccessDeniedHttpException('Workspace is not active.');
         }
 
         return $workspace;
@@ -140,7 +150,7 @@ class ResolveTenant
     {
         $membership = $workspace->members()
             ->where('user_id', $user->id)
-            ->where('is_active', true)
+            ->where('status', 'active')
             ->first();
 
         if (!$membership) {

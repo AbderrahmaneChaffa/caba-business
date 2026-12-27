@@ -10,7 +10,7 @@ import { OfflineBanner } from '../shared/components/OfflineBanner';
 import { InstallPrompt } from '../shared/components/InstallPrompt';
 import { useEffect, useState } from 'react';
 
-export function Layout() {
+export default function Layout() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { currentWorkspace, isLoading: workspaceLoading } = useWorkspace();
   const { needRefresh, offlineReady, isOnline } = usePWA();

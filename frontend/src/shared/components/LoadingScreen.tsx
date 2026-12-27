@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export function LoadingScreen() {
+export default function LoadingScreen() {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {

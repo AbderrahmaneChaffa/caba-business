@@ -1,29 +1,6 @@
 /// <reference types="vitest/globals" />
-import { vi } from 'vitest';
+import { vi, beforeAll, afterAll, afterEach, beforeEach, describe, it, test, expect } from 'vitest';
 import '@testing-library/jest-dom';
-
-// Import vitest globals explicitly from @vitest/runner
-import { 
-  beforeAll, 
-  afterAll, 
-  afterEach, 
-  beforeEach, 
-  describe, 
-  it, 
-  test, 
-  expect 
-} from '@vitest/runner';
-
-// Ensure vitest globals are available
-global.beforeAll = beforeAll;
-global.afterAll = afterAll;
-global.afterEach = afterEach;
-global.beforeEach = beforeEach;
-global.describe = describe;
-global.it = it;
-global.test = test;
-global.expect = expect;
-global.vi = vi;
 
 // Mock IntersectionObserver
 global.IntersectionObserver = vi.fn().mockImplementation(() => ({
@@ -96,7 +73,7 @@ beforeAll(() => {
       return;
     }
     originalError.call(console, ...args);
-  });
+  };
 });
 
 afterAll(() => {
@@ -113,5 +90,6 @@ afterEach(() => {
   sessionStorageMock.getItem.mockReset();
   sessionStorageMock.setItem.mockReset();
   sessionStorageMock.removeItem.mockReset();
+  sessionStorageMock.setItem.mockReset();
   sessionStorageMock.clear.mockReset();
 });

@@ -32,8 +32,13 @@ Route::prefix('auth')->group(function () {
     Route::post('/login', \App\Http\Controllers\Api\AuthController::class.'@login')->name('auth.login');
     Route::post('/forgot-password', \App\Http\Controllers\Api\AuthController::class.'@forgotPassword')->name('auth.forgot-password');
     Route::post('/reset-password', \App\Http\Controllers\Api\AuthController::class.'@resetPassword')->name('auth.reset-password');
-    Route::post('/verify-email', \App\Http\Controllers\Api\AuthController::class.'@verifyEmail')->name('auth.verify-email');
+    Route::get('/verify-email/{id}', \App\Http\Controllers\Api\AuthController::class.'@verifyEmail')->name('auth.verify-email');
     Route::post('/resend-verification', \App\Http\Controllers\Api\AuthController::class.'@resendVerification')->name('auth.resend-verification');
+});
+
+// Auth logout requires authentication
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/auth/logout', \App\Http\Controllers\Api\AuthController::class.'@logout')->name('auth.logout');
 });
 
 // ========================================================================
@@ -77,140 +82,140 @@ Route::middleware(['auth:sanctum', 'tenant', 'workspace'])->group(function () {
     Route::get('/workspaces/{workspace}/permissions', \App\Http\Controllers\Api\RoleController::class.'@permissions')->name('workspaces.permissions.index');
 
     // ========================================================================
-    // BUSINESS MODULES (Will be implemented in Phases 4-7)
+    // BUSINESS MODULES (Will be implemented in Phases 4-7) - COMMENTED OUT
     // ========================================================================
 
     // Trips
-    Route::apiResource('/workspaces/{workspace}/trips', \App\Http\Controllers\Api\TripController::class)->names('trips');
-    Route::put('/workspaces/{workspace}/trips/{trip}/status', \App\Http\Controllers\Api\TripController::class.'@updateStatus')->name('trips.status');
-    Route::get('/workspaces/{workspace}/trips/{trip}/summary', \App\Http\Controllers\Api\TripController::class.'@summary')->name('trips.summary');
-    Route::get('/workspaces/{workspace}/trips/comparison', \App\Http\Controllers\Api\TripController::class.'@comparison')->name('trips.comparison');
+    // Route::apiResource('/workspaces/{workspace}/trips', \App\Http\Controllers\Api\TripController::class)->names('trips');
+    // Route::put('/workspaces/{workspace}/trips/{trip}/status', \App\Http\Controllers\Api\TripController::class.'@updateStatus')->name('trips.status');
+    // Route::get('/workspaces/{workspace}/trips/{trip}/summary', \App\Http\Controllers\Api\TripController::class.'@summary')->name('trips.summary');
+    // Route::get('/workspaces/{workspace}/trips/comparison', \App\Http\Controllers\Api\TripController::class.'@comparison')->name('trips.comparison');
 
     // Suppliers
-    Route::apiResource('/workspaces/{workspace}/suppliers', \App\Http\Controllers\Api\SupplierController::class)->names('suppliers');
-    Route::apiResource('/workspaces/{workspace}/suppliers/{supplier}/contacts', \App\Http\Controllers\Api\SupplierContactController::class)->names('suppliers.contacts');
+    // Route::apiResource('/workspaces/{workspace}/suppliers', \App\Http\Controllers\Api\SupplierController::class)->names('suppliers');
+    // Route::apiResource('/workspaces/{workspace}/suppliers/{supplier}/contacts', \App\Http\Controllers\Api\SupplierContactController::class)->names('suppliers.contacts');
 
     // Products
-    Route::apiResource('/workspaces/{workspace}/products', \App\Http\Controllers\Api\ProductController::class)->names('products');
-    Route::apiResource('/workspaces/{workspace}/products/{product}/variants', \App\Http\Controllers\Api\ProductVariantController::class)->names('products.variants');
-    Route::apiResource('/workspaces/{workspace}/products/{product}/images', \App\Http\Controllers\Api\ProductImageController::class)->names('products.images');
-    Route::put('/workspaces/{workspace}/products/{product}/images/{image}/primary', \App\Http\Controllers\Api\ProductImageController::class.'@setPrimary')->name('products.images.primary');
+    // Route::apiResource('/workspaces/{workspace}/products', \App\Http\Controllers\Api\ProductController::class)->names('products');
+    // Route::apiResource('/workspaces/{workspace}/products/{product}/variants', \App\Http\Controllers\Api\ProductVariantController::class)->names('products.variants');
+    // Route::apiResource('/workspaces/{workspace}/products/{product}/images', \App\Http\Controllers\Api\ProductImageController::class)->names('products.images');
+    // Route::put('/workspaces/{workspace}/products/{product}/images/{image}/primary', \App\Http\Controllers\Api\ProductImageController::class.'@setPrimary')->name('products.images.primary');
 
     // Categories & Units
-    Route::apiResource('/workspaces/{workspace}/categories', \App\Http\Controllers\Api\CategoryController::class)->names('categories');
-    Route::apiResource('/workspaces/{workspace}/units', \App\Http\Controllers\Api\UnitController::class)->names('units');
+    // Route::apiResource('/workspaces/{workspace}/categories', \App\Http\Controllers\Api\CategoryController::class)->names('categories');
+    // Route::apiResource('/workspaces/{workspace}/units', \App\Http\Controllers\Api\UnitController::class)->names('units');
 
     // Purchases
-    Route::apiResource('/workspaces/{workspace}/purchases', \App\Http\Controllers\Api\PurchaseController::class)->names('purchases');
-    Route::apiResource('/workspaces/{workspace}/purchases/{purchase}/items', \App\Http\Controllers\Api\PurchaseItemController::class)->names('purchases.items');
-    Route::apiResource('/workspaces/{workspace}/purchases/{purchase}/payments', \App\Http\Controllers\Api\PurchasePaymentController::class)->names('purchases.payments');
-    Route::get('/workspaces/{workspace}/purchases/{purchase}/landed-cost', \App\Http\Controllers\Api\PurchaseController::class.'@landedCost')->name('purchases.landed-cost');
-    Route::get('/workspaces/{workspace}/purchases/{purchase}/suggested-prices', \App\Http\Controllers\Api\PurchaseController::class.'@suggestedPrices')->name('purchases.suggested-prices');
-    Route::post('/workspaces/{workspace}/purchases/{purchase}/allocate-expenses', \App\Http\Controllers\Api\PurchaseController::class.'@allocateExpenses')->name('purchases.allocate-expenses');
+    // Route::apiResource('/workspaces/{workspace}/purchases', \App\Http\Controllers\Api\PurchaseController::class)->names('purchases');
+    // Route::apiResource('/workspaces/{workspace}/purchases/{purchase}/items', \App\Http\Controllers\Api\PurchaseItemController::class)->names('purchases.items');
+    // Route::apiResource('/workspaces/{workspace}/purchases/{purchase}/payments', \App\Http\Controllers\Api\PurchasePaymentController::class)->names('purchases.payments');
+    // Route::get('/workspaces/{workspace}/purchases/{purchase}/landed-cost', \App\Http\Controllers\Api\PurchaseController::class.'@landedCost')->name('purchases.landed-cost');
+    // Route::get('/workspaces/{workspace}/purchases/{purchase}/suggested-prices', \App\Http\Controllers\Api\PurchaseController::class.'@suggestedPrices')->name('purchases.suggested-prices');
+    // Route::post('/workspaces/{workspace}/purchases/{purchase}/allocate-expenses', \App\Http\Controllers\Api\PurchaseController::class.'@allocateExpenses')->name('purchases.allocate-expenses');
 
     // Expenses
-    Route::apiResource('/workspaces/{workspace}/expenses', \App\Http\Controllers\Api\ExpenseController::class)->names('expenses');
-    Route::apiResource('/workspaces/{workspace}/expense-categories', \App\Http\Controllers\Api\ExpenseCategoryController::class)->names('expense-categories');
-    Route::post('/workspaces/{workspace}/expenses/bulk-allocate', \App\Http\Controllers\Api\ExpenseController::class.'@bulkAllocate')->name('expenses.bulk-allocate');
-    Route::get('/workspaces/{workspace}/expenses/unallocated', \App\Http\Controllers\Api\ExpenseController::class.'@unallocated')->name('expenses.unallocated');
+    // Route::apiResource('/workspaces/{workspace}/expenses', \App\Http\Controllers\Api\ExpenseController::class)->names('expenses');
+    // Route::apiResource('/workspaces/{workspace}/expense-categories', \App\Http\Controllers\Api\ExpenseCategoryController::class)->names('expense-categories');
+    // Route::post('/workspaces/{workspace}/expenses/bulk-allocate', \App\Http\Controllers\Api\ExpenseController::class.'@bulkAllocate')->name('expenses.bulk-allocate');
+    // Route::get('/workspaces/{workspace}/expenses/unallocated', \App\Http\Controllers\Api\ExpenseController::class.'@unallocated')->name('expenses.unallocated');
 
     // Exchange Rates
-    Route::apiResource('/workspaces/{workspace}/exchange-rates', \App\Http\Controllers\Api\ExchangeRateController::class)->names('exchange-rates');
-    Route::get('/workspaces/{workspace}/exchange-rates/latest', \App\Http\Controllers\Api\ExchangeRateController::class.'@latest')->name('exchange-rates.latest');
+    // Route::apiResource('/workspaces/{workspace}/exchange-rates', \App\Http\Controllers\Api\ExchangeRateController::class)->names('exchange-rates');
+    // Route::get('/workspaces/{workspace}/exchange-rates/latest', \App\Http\Controllers\Api\ExchangeRateController::class.'@latest')->name('exchange-rates.latest');
 
     // Currency Exchange
-    Route::apiResource('/workspaces/{workspace}/currency-exchanges', \App\Http\Controllers\Api\CurrencyExchangeController::class)->names('currency-exchanges');
-    Route::get('/workspaces/{workspace}/currency-exchanges/summary', \App\Http\Controllers\Api\CurrencyExchangeController::class.'@summary')->name('currency-exchanges.summary');
+    // Route::apiResource('/workspaces/{workspace}/currency-exchanges', \App\Http\Controllers\Api\CurrencyExchangeController::class)->names('currency-exchanges');
+    // Route::get('/workspaces/{workspace}/currency-exchanges/summary', \App\Http\Controllers\Api\CurrencyExchangeController::class.'@summary')->name('currency-exchanges.summary');
 
     // Inventory
-    Route::get('/workspaces/{workspace}/inventory/stock', \App\Http\Controllers\Api\InventoryController::class.'@stock')->name('inventory.stock');
-    Route::get('/workspaces/{workspace}/inventory/valuation', \App\Http\Controllers\Api\InventoryController::class.'@valuation')->name('inventory.valuation');
-    Route::get('/workspaces/{workspace}/inventory/batches', \App\Http\Controllers\Api\InventoryController::class.'@batches')->name('inventory.batches');
-    Route::get('/workspaces/{workspace}/inventory/movements', \App\Http\Controllers\Api\InventoryController::class.'@movements')->name('inventory.movements');
-    Route::get('/workspaces/{workspace}/inventory/low-stock', \App\Http\Controllers\Api\InventoryController::class.'@lowStock')->name('inventory.low-stock');
-    Route::post('/workspaces/{workspace}/inventory/adjustments', \App\Http\Controllers\Api\InventoryController::class.'@adjust')->name('inventory.adjust');
-    Route::post('/workspaces/{workspace}/inventory/transfers', \App\Http\Controllers\Api\InventoryController::class.'@transfer')->name('inventory.transfer');
-    Route::put('/workspaces/{workspace}/inventory/transfers/{transfer}/receive', \App\Http\Controllers\Api\InventoryController::class.'@receiveTransfer')->name('inventory.transfers.receive');
-    Route::apiResource('/workspaces/{workspace}/warehouses', \App\Http\Controllers\Api\WarehouseController::class)->names('warehouses');
+    // Route::get('/workspaces/{workspace}/inventory/stock', \App\Http\Controllers\Api\InventoryController::class.'@stock')->name('inventory.stock');
+    // Route::get('/workspaces/{workspace}/inventory/valuation', \App\Http\Controllers\Api\InventoryController::class.'@valuation')->name('inventory.valuation');
+    // Route::get('/workspaces/{workspace}/inventory/batches', \App\Http\Controllers\Api\InventoryController::class.'@batches')->name('inventory.batches');
+    // Route::get('/workspaces/{workspace}/inventory/movements', \App\Http\Controllers\Api\InventoryController::class.'@movements')->name('inventory.movements');
+    // Route::get('/workspaces/{workspace}/inventory/low-stock', \App\Http\Controllers\Api\InventoryController::class.'@lowStock')->name('inventory.low-stock');
+    // Route::post('/workspaces/{workspace}/inventory/adjustments', \App\Http\Controllers\Api\InventoryController::class.'@adjust')->name('inventory.adjust');
+    // Route::post('/workspaces/{workspace}/inventory/transfers', \App\Http\Controllers\Api\InventoryController::class.'@transfer')->name('inventory.transfer');
+    // Route::put('/workspaces/{workspace}/inventory/transfers/{transfer}/receive', \App\Http\Controllers\Api\InventoryController::class.'@receiveTransfer')->name('inventory.transfers.receive');
+    // Route::apiResource('/workspaces/{workspace}/warehouses', \App\Http\Controllers\Api\WarehouseController::class)->names('warehouses');
 
     // Customers
-    Route::apiResource('/workspaces/{workspace}/customers', \App\Http\Controllers\Api\CustomerController::class)->names('customers');
-    Route::get('/workspaces/{workspace}/customers/{customer}/balance', \App\Http\Controllers\Api\CustomerController::class.'@balance')->name('customers.balance');
-    Route::get('/workspaces/{workspace}/customers/{customer}/statement', \App\Http\Controllers\Api\CustomerController::class.'@statement')->name('customers.statement');
-    Route::get('/workspaces/{workspace}/customers/debtors', \App\Http\Controllers\Api\CustomerController::class.'@debtors')->name('customers.debtors');
+    // Route::apiResource('/workspaces/{workspace}/customers', \App\Http\Controllers\Api\CustomerController::class)->names('customers');
+    // Route::get('/workspaces/{workspace}/customers/{customer}/balance', \App\Http\Controllers\Api\CustomerController::class.'@balance')->name('customers.balance');
+    // Route::get('/workspaces/{workspace}/customers/{customer}/statement', \App\Http\Controllers\Api\CustomerController::class.'@statement')->name('customers.statement');
+    // Route::get('/workspaces/{workspace}/customers/debtors', \App\Http\Controllers\Api\CustomerController::class.'@debtors')->name('customers.debtors');
 
     // Sales
-    Route::apiResource('/workspaces/{workspace}/sales', \App\Http\Controllers\Api\SaleController::class)->names('sales');
-    Route::apiResource('/workspaces/{workspace}/sales/{sale}/items', \App\Http\Controllers\Api\SaleItemController::class)->names('sales.items');
-    Route::apiResource('/workspaces/{workspace}/sales/{sale}/payments', \App\Http\Controllers\Api\SalePaymentController::class)->names('sales.payments');
-    Route::get('/workspaces/{workspace}/sales/{sale}/invoice', \App\Http\Controllers\Api\SaleController::class.'@invoice')->name('sales.invoice');
-    Route::post('/workspaces/{workspace}/sales/{sale}/send-invoice', \App\Http\Controllers\Api\SaleController::class.'@sendInvoice')->name('sales.send-invoice');
-    Route::post('/workspaces/{workspace}/sales/{sale}/returns', \App\Http\Controllers\Api\SaleController::class.'@createReturn')->name('sales.returns');
-    Route::apiResource('/workspaces/{workspace}/returns', \App\Http\Controllers\Api\ReturnController::class)->names('returns');
-    Route::put('/workspaces/{workspace}/returns/{return}/approve', \App\Http\Controllers\Api\ReturnController::class.'@approve')->name('returns.approve');
-    Route::put('/workspaces/{workspace}/returns/{return}/reject', \App\Http\Controllers\Api\ReturnController::class.'@reject')->name('returns.reject');
+    // Route::apiResource('/workspaces/{workspace}/sales', \App\Http\Controllers\Api\SaleController::class)->names('sales');
+    // Route::apiResource('/workspaces/{workspace}/sales/{sale}/items', \App\Http\Controllers\Api\SaleItemController::class)->names('sales.items');
+    // Route::apiResource('/workspaces/{workspace}/sales/{sale}/payments', \App\Http\Controllers\Api\SalePaymentController::class)->names('sales.payments');
+    // Route::get('/workspaces/{workspace}/sales/{sale}/invoice', \App\Http\Controllers\Api\SaleController::class.'@invoice')->name('sales.invoice');
+    // Route::post('/workspaces/{workspace}/sales/{sale}/send-invoice', \App\Http\Controllers\Api\SaleController::class.'@sendInvoice')->name('sales.send-invoice');
+    // Route::post('/workspaces/{workspace}/sales/{sale}/returns', \App\Http\Controllers\Api\SaleController::class.'@createReturn')->name('sales.returns');
+    // Route::apiResource('/workspaces/{workspace}/returns', \App\Http\Controllers\Api\ReturnController::class)->names('returns');
+    // Route::put('/workspaces/{workspace}/returns/{return}/approve', \App\Http\Controllers\Api\ReturnController::class.'@approve')->name('returns.approve');
+    // Route::put('/workspaces/{workspace}/returns/{return}/reject', \App\Http\Controllers\Api\ReturnController::class.'@reject')->name('returns.reject');
 
     // Profitability
-    Route::get('/workspaces/{workspace}/profitability/summary', \App\Http\Controllers\Api\ProfitabilityController::class.'@summary')->name('profitability.summary');
-    Route::get('/workspaces/{workspace}/profitability/trips', \App\Http\Controllers\Api\ProfitabilityController::class.'@trips')->name('profitability.trips');
-    Route::get('/workspaces/{workspace}/profitability/trips/{trip}', \App\Http\Controllers\Api\ProfitabilityController::class.'@trip')->name('profitability.trip');
-    Route::get('/workspaces/{workspace}/profitability/products', \App\Http\Controllers\Api\ProfitabilityController::class.'@products')->name('profitability.products');
-    Route::get('/workspaces/{workspace}/profitability/products/{product}', \App\Http\Controllers\Api\ProfitabilityController::class.'@product')->name('profitability.product');
-    Route::post('/workspaces/{workspace}/profitability/simulate-price', \App\Http\Controllers\Api\ProfitabilityController::class.'@simulatePrice')->name('profitability.simulate-price');
-    Route::get('/workspaces/{workspace}/profitability/trends', \App\Http\Controllers\Api\ProfitabilityController::class.'@trends')->name('profitability.trends');
+    // Route::get('/workspaces/{workspace}/profitability/summary', \App\Http\Controllers\Api\ProfitabilityController::class.'@summary')->name('profitability.summary');
+    // Route::get('/workspaces/{workspace}/profitability/trips', \App\Http\Controllers\Api\ProfitabilityController::class.'@trips')->name('profitability.trips');
+    // Route::get('/workspaces/{workspace}/profitability/trips/{trip}', \App\Http\Controllers\Api\ProfitabilityController::class.'@trip')->name('profitability.trip');
+    // Route::get('/workspaces/{workspace}/profitability/products', \App\Http\Controllers\Api\ProfitabilityController::class.'@products')->name('profitability.products');
+    // Route::get('/workspaces/{workspace}/profitability/products/{product}', \App\Http\Controllers\Api\ProfitabilityController::class.'@product')->name('profitability.product');
+    // Route::post('/workspaces/{workspace}/profitability/simulate-price', \App\Http\Controllers\Api\ProfitabilityController::class.'@simulatePrice')->name('profitability.simulate-price');
+    // Route::get('/workspaces/{workspace}/profitability/trends', \App\Http\Controllers\Api\ProfitabilityController::class.'@trends')->name('profitability.trends');
 
     // AI & Voice Assistant
-    Route::post('/workspaces/{workspace}/ai/extract-purchase', \App\Http\Controllers\Api\AIController::class.'@extractPurchase')->name('ai.extract-purchase');
-    Route::post('/workspaces/{workspace}/ai/extract-expense', \App\Http\Controllers\Api\AIController::class.'@extractExpense')->name('ai.extract-expense');
-    Route::post('/workspaces/{workspace}/ai/extract-sale', \App\Http\Controllers\Api\AIController::class.'@extractSale')->name('ai.extract-sale');
-    Route::post('/workspaces/{workspace}/ai/analyze-profitability', \App\Http\Controllers\Api\AIController::class.'@analyzeProfitability')->name('ai.analyze-profitability');
-    Route::post('/workspaces/{workspace}/ai/chat', \App\Http\Controllers\Api\AIController::class.'@chat')->name('ai.chat');
+    // Route::post('/workspaces/{workspace}/ai/extract-purchase', \App\Http\Controllers\Api\AIController::class.'@extractPurchase')->name('ai.extract-purchase');
+    // Route::post('/workspaces/{workspace}/ai/extract-expense', \App\Http\Controllers\Api\AIController::class.'@extractExpense')->name('ai.extract-expense');
+    // Route::post('/workspaces/{workspace}/ai/extract-sale', \App\Http\Controllers\Api\AIController::class.'@extractSale')->name('ai.extract-sale');
+    // Route::post('/workspaces/{workspace}/ai/analyze-profitability', \App\Http\Controllers\Api\AIController::class.'@analyzeProfitability')->name('ai.analyze-profitability');
+    // Route::post('/workspaces/{workspace}/ai/chat', \App\Http\Controllers\Api\AIController::class.'@chat')->name('ai.chat');
 
-    Route::post('/workspaces/{workspace}/voice/process', \App\Http\Controllers\Api\VoiceController::class.'@process')->name('voice.process');
-    Route::get('/workspaces/{workspace}/voice/history', \App\Http\Controllers\Api\VoiceController::class.'@history')->name('voice.history');
-    Route::post('/workspaces/{workspace}/voice/interactions/{interaction}/retry', \App\Http\Controllers\Api\VoiceController::class.'@retry')->name('voice.retry');
+    // Route::post('/workspaces/{workspace}/voice/process', \App\Http\Controllers\Api\VoiceController::class.'@process')->name('voice.process');
+    // Route::get('/workspaces/{workspace}/voice/history', \App\Http\Controllers\Api\VoiceController::class.'@history')->name('voice.history');
+    // Route::post('/workspaces/{workspace}/voice/interactions/{interaction}/retry', \App\Http\Controllers\Api\VoiceController::class.'@retry')->name('voice.retry');
 
     // OCR
-    Route::post('/workspaces/{workspace}/ocr/process', \App\Http\Controllers\Api\OCRController::class.'@process')->name('ocr.process');
-    Route::get('/workspaces/{workspace}/ocr/history', \App\Http\Controllers\Api\OCRController::class.'@history')->name('ocr.history');
-    Route::post('/workspaces/{workspace}/ocr/results/{result}/confirm', \App\Http\Controllers\Api\OCRController::class.'@confirm')->name('ocr.confirm');
+    // Route::post('/workspaces/{workspace}/ocr/process', \App\Http\Controllers\Api\OCRController::class.'@process')->name('ocr.process');
+    // Route::get('/workspaces/{workspace}/ocr/history', \App\Http\Controllers\Api\OCRController::class.'@history')->name('ocr.history');
+    // Route::post('/workspaces/{workspace}/ocr/results/{result}/confirm', \App\Http\Controllers\Api\OCRController::class.'@confirm')->name('ocr.confirm');
 
-    // Subscriptions
-    Route::get('/workspaces/{workspace}/subscription', \App\Http\Controllers\Api\SubscriptionController::class.'@show')->name('subscription.show');
-    Route::get('/workspaces/{workspace}/subscription/usage', \App\Http\Controllers\Api\SubscriptionController::class.'@usage')->name('subscription.usage');
-    Route::get('/workspaces/{workspace}/plans', \App\Http\Controllers\Api\SubscriptionController::class.'@plans')->name('plans.index');
-    Route::post('/workspaces/{workspace}/subscription/upgrade', \App\Http\Controllers\Api\SubscriptionController::class.'@upgrade')->name('subscription.upgrade');
-    Route::post('/workspaces/{workspace}/subscription/downgrade', \App\Http\Controllers\Api\SubscriptionController::class.'@downgrade')->name('subscription.downgrade');
-    Route::post('/workspaces/{workspace}/subscription/cancel', \App\Http\Controllers\Api\SubscriptionController::class.'@cancel')->name('subscription.cancel');
-    Route::post('/workspaces/{workspace}/subscription/reactivate', \App\Http\Controllers\Api\SubscriptionController::class.'@reactivate')->name('subscription.reactivate');
-    Route::post('/workspaces/{workspace}/subscription/change-cycle', \App\Http\Controllers\Api\SubscriptionController::class.'@changeCycle')->name('subscription.change-cycle');
+    // Subscriptions (Commented - Phase 12)
+    // Route::get('/workspaces/{workspace}/subscription', \App\Http\Controllers\Api\SubscriptionController::class.'@show')->name('subscription.show');
+    // Route::get('/workspaces/{workspace}/subscription/usage', \App\Http\Controllers\Api\SubscriptionController::class.'@usage')->name('subscription.usage');
+    // Route::get('/workspaces/{workspace}/plans', \App\Http\Controllers\Api\SubscriptionController::class.'@plans')->name('plans.index');
+    // Route::post('/workspaces/{workspace}/subscription/upgrade', \App\Http\Controllers\Api\SubscriptionController::class.'@upgrade')->name('subscription.upgrade');
+    // Route::post('/workspaces/{workspace}/subscription/downgrade', \App\Http\Controllers\Api\SubscriptionController::class.'@downgrade')->name('subscription.downgrade');
+    // Route::post('/workspaces/{workspace}/subscription/cancel', \App\Http\Controllers\Api\SubscriptionController::class.'@cancel')->name('subscription.cancel');
+    // Route::post('/workspaces/{workspace}/subscription/reactivate', \App\Http\Controllers\Api\SubscriptionController::class.'@reactivate')->name('subscription.reactivate');
+    // Route::post('/workspaces/{workspace}/subscription/change-cycle', \App\Http\Controllers\Api\SubscriptionController::class.'@changeCycle')->name('subscription.change-cycle');
 
-    // Payments
-    Route::post('/workspaces/{workspace}/payments', \App\Http\Controllers\Api\PaymentController::class.'@store')->name('payments.store');
-    Route::get('/workspaces/{workspace}/payments', \App\Http\Controllers\Api\PaymentController::class.'@index')->name('payments.index');
-    Route::post('/workspaces/{workspace}/payments/{payment}/proof', \App\Http\Controllers\Api\PaymentController::class.'@uploadProof')->name('payments.upload-proof');
-    Route::delete('/workspaces/{workspace}/payments/{payment}/proof', \App\Http\Controllers\Api\PaymentController::class.'@deleteProof')->name('payments.delete-proof');
+    // Payments (Commented - Phase 12)
+    // Route::post('/workspaces/{workspace}/payments', \App\Http\Controllers\Api\PaymentController::class.'@store')->name('payments.store');
+    // Route::get('/workspaces/{workspace}/payments', \App\Http\Controllers\Api\PaymentController::class.'@index')->name('payments.index');
+    // Route::post('/workspaces/{workspace}/payments/{payment}/proof', \App\Http\Controllers\Api\PaymentController::class.'@uploadProof')->name('payments.upload-proof');
+    // Route::delete('/workspaces/{workspace}/payments/{payment}/proof', \App\Http\Controllers\Api\PaymentController::class.'@deleteProof')->name('payments.delete-proof');
 
-    // Invoices
-    Route::get('/workspaces/{workspace}/invoices', \App\Http\Controllers\Api\InvoiceController::class.'@index')->name('invoices.index');
-    Route::get('/workspaces/{workspace}/invoices/{invoice}', \App\Http\Controllers\Api\InvoiceController::class.'@show')->name('invoices.show');
-    Route::get('/workspaces/{workspace}/invoices/{invoice}/pdf', \App\Http\Controllers\Api\InvoiceController::class.'@pdf')->name('invoices.pdf');
+    // Invoices (Commented - Phase 7)
+    // Route::get('/workspaces/{workspace}/invoices', \App\Http\Controllers\Api\InvoiceController::class.'@index')->name('invoices.index');
+    // Route::get('/workspaces/{workspace}/invoices/{invoice}', \App\Http\Controllers\Api\InvoiceController::class.'@show')->name('invoices.show');
+    // Route::get('/workspaces/{workspace}/invoices/{invoice}/pdf', \App\Http\Controllers\Api\InvoiceController::class.'@pdf')->name('invoices.pdf');
 
-    // Reports
-    Route::get('/workspaces/{workspace}/reports/dashboard', \App\Http\Controllers\Api\ReportController::class.'@dashboard')->name('reports.dashboard');
-    Route::get('/workspaces/{workspace}/reports/trips', \App\Http\Controllers\Api\ReportController::class.'@trips')->name('reports.trips');
-    Route::get('/workspaces/{workspace}/reports/purchases', \App\Http\Controllers\Api\ReportController::class.'@purchases')->name('reports.purchases');
-    Route::get('/workspaces/{workspace}/reports/sales', \App\Http\Controllers\Api\ReportController::class.'@sales')->name('reports.sales');
-    Route::get('/workspaces/{workspace}/reports/expenses', \App\Http\Controllers\Api\ReportController::class.'@expenses')->name('reports.expenses');
-    Route::get('/workspaces/{workspace}/reports/inventory', \App\Http\Controllers\Api\ReportController::class.'@inventory')->name('reports.inventory');
-    Route::get('/workspaces/{workspace}/reports/profitability', \App\Http\Controllers\Api\ReportController::class.'@profitability')->name('reports.profitability');
-    Route::get('/workspaces/{workspace}/reports/cash-flow', \App\Http\Controllers\Api\ReportController::class.'@cashFlow')->name('reports.cash-flow');
-    Route::get('/workspaces/{workspace}/reports/exchange-costs', \App\Http\Controllers\Api\ReportController::class.'@exchangeCosts')->name('reports.exchange-costs');
-    Route::post('/workspaces/{workspace}/reports/export', \App\Http\Controllers\Api\ReportController::class.'@export')->name('reports.export');
+    // Reports (Commented - Phase 8)
+    // Route::get('/workspaces/{workspace}/reports/dashboard', \App\Http\Controllers\Api\ReportController::class.'@dashboard')->name('reports.dashboard');
+    // Route::get('/workspaces/{workspace}/reports/trips', \App\Http\Controllers\Api\ReportController::class.'@trips')->name('reports.trips');
+    // Route::get('/workspaces/{workspace}/reports/purchases', \App\Http\Controllers\Api\ReportController::class.'@purchases')->name('reports.purchases');
+    // Route::get('/workspaces/{workspace}/reports/sales', \App\Http\Controllers\Api\ReportController::class.'@sales')->name('reports.sales');
+    // Route::get('/workspaces/{workspace}/reports/expenses', \App\Http\Controllers\Api\ReportController::class.'@expenses')->name('reports.expenses');
+    // Route::get('/workspaces/{workspace}/reports/inventory', \App\Http\Controllers\Api\ReportController::class.'@inventory')->name('reports.inventory');
+    // Route::get('/workspaces/{workspace}/reports/profitability', \App\Http\Controllers\Api\ReportController::class.'@profitability')->name('reports.profitability');
+    // Route::get('/workspaces/{workspace}/reports/cash-flow', \App\Http\Controllers\Api\ReportController::class.'@cashFlow')->name('reports.cash-flow');
+    // Route::get('/workspaces/{workspace}/reports/exchange-costs', \App\Http\Controllers\Api\ReportController::class.'@exchangeCosts')->name('reports.exchange-costs');
+    // Route::post('/workspaces/{workspace}/reports/export', \App\Http\Controllers\Api\ReportController::class.'@export')->name('reports.export');
 
-    // Settings
-    Route::get('/workspaces/{workspace}/settings', \App\Http\Controllers\Api\SettingController::class.'@show')->name('settings.show');
-    Route::put('/workspaces/{workspace}/settings', \App\Http\Controllers\Api\SettingController::class.'@update')->name('settings.update');
+    // Settings (Commented - Phase 9)
+    // Route::get('/workspaces/{workspace}/settings', \App\Http\Controllers\Api\SettingController::class.'@show')->name('settings.show');
+    // Route::put('/workspaces/{workspace}/settings', \App\Http\Controllers\Api\SettingController::class.'@update')->name('settings.update');
 
     // User Settings
     Route::get('/user/settings', \App\Http\Controllers\Api\UserController::class.'@settings')->name('user.settings');
@@ -221,15 +226,15 @@ Route::middleware(['auth:sanctum', 'tenant', 'workspace'])->group(function () {
 
 /*
 |--------------------------------------------------------------------------
-| ADMIN ROUTES (Super Admin only)
+| ADMIN ROUTES (Super Admin only) - Commented for Phase 3
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/workspaces', \App\Http\Controllers\Api\Admin\WorkspaceController::class.'@index')->name('workspaces.index');
-    Route::get('/workspaces/{workspace}', \App\Http\Controllers\Api\Admin\WorkspaceController::class.'@show')->name('workspaces.show');
-    Route::put('/workspaces/{workspace}/suspend', \App\Http\Controllers\Api\Admin\WorkspaceController::class.'@suspend')->name('workspaces.suspend');
-    Route::get('/users', \App\Http\Controllers\Api\Admin\UserController::class.'@index')->name('users.index');
-    Route::get('/stats', \App\Http\Controllers\Api\Admin\StatsController::class.'@index')->name('stats');
-    Route::get('/ai-usage', \App\Http\Controllers\Api\Admin\AIUsageController::class.'@index')->name('ai-usage');
-    Route::get('/audit-logs', \App\Http\Controllers\Api\Admin\AuditLogController::class.'@index')->name('audit-logs');
-});
+// Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+//     Route::get('/workspaces', \App\Http\Controllers\Api\Admin\WorkspaceController::class.'@index')->name('workspaces.index');
+//     Route::get('/workspaces/{workspace}', \App\Http\Controllers\Api\Admin\WorkspaceController::class.'@show')->name('workspaces.show');
+//     Route::put('/workspaces/{workspace}/suspend', \App\Http\Controllers\Api\Admin\WorkspaceController::class.'@suspend')->name('workspaces.suspend');
+//     Route::get('/users', \App\Http\Controllers\Api\Admin\UserController::class.'@index')->name('users.index');
+//     Route::get('/stats', \App\Http\Controllers\Api\Admin\StatsController::class.'@index')->name('stats');
+//     Route::get('/ai-usage', \App\Http\Controllers\Api\Admin\AIUsageController::class.'@index')->name('ai-usage');
+//     Route::get('/audit-logs', \App\Http\Controllers\Api\Admin\AuditLogController::class.'@index')->name('audit-logs');
+// });

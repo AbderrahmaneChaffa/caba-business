@@ -1,0 +1,6 @@
+{
+  "name": "Test User",
+  "email": "testregister@example.com",
+  "password": "StrongPassword123!",
+  "password_confirmation": "StrongPassword123!"
+}
