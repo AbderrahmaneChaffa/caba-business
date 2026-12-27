@@ -205,6 +205,24 @@ describe('connexion', () => {
     expect(storedSession()).toEqual({ session: null, local: null });
   });
 
+  it.each<[string, Reply, string, string]>([
+    [
+      'trop de requêtes',
+      apiError(429, 'RATE_LIMITED', { retry_after: 42 }),
+      'Trop de requêtes en une minute',
+      'Réessayez dans 42 secondes.',
+    ],
+    ['refus', apiError(403, 'ACCOUNT_DEACTIVATED'), 'Connexion au serveur impossible', 'désactivé'],
+  ])('garde la session si le compte ne peut pas être relu : %s', async (_, reply, title, text) => {
+    fakeApi({ 'GET /user': reply });
+    openSession();
+    renderApp('/dashboard');
+
+    expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
+    expect(screen.getByText(text, { exact: false })).toBeInTheDocument();
+    expect(storedSession().session).toContain('jeton-de-test');
+  });
+
   it('dirige un compte non vérifié vers la confirmation de son adresse', async () => {
     const api = fakeApi({
       'POST /auth/login': { body: { user: unverified, token: 't' } },

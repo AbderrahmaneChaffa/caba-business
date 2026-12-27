@@ -9,7 +9,7 @@ interface WorkspaceContextType {
   workspaces: WorkspaceSummary[];
   currentWorkspace: WorkspaceSummary | null;
   isLoading: boolean;
-  isError: boolean;
+  error: unknown;
   switchWorkspace: (id: string) => void;
   createWorkspace: (name: string) => Promise<void>;
   retry: () => Promise<unknown>;
@@ -25,7 +25,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const switchWorkspace = useWorkspaceStore((state) => state.setCurrentWorkspaceId);
 
   // L'API refuse cette liste à un compte non vérifié
-  const { data, isPending, isError, refetch } = useQuery({
+  const { data, isPending, error, refetch } = useQuery({
     queryKey: queryKeys.workspaces.all(),
     queryFn: workspaceApi.list,
     enabled: isVerified,
@@ -51,7 +51,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       workspaces,
       currentWorkspace,
       isLoading: isVerified && isPending,
-      isError: isError && workspaces.length === 0,
+      error: workspaces.length === 0 ? error : null,
       switchWorkspace,
       createWorkspace,
       retry: refetch,
@@ -61,7 +61,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       currentWorkspace,
       isVerified,
       isPending,
-      isError,
+      error,
       switchWorkspace,
       createWorkspace,
       refetch,

@@ -1,6 +1,6 @@
 export { apiClient } from './apiClient';
 export { queryClient, queryKeys } from './queryClient';
-export { catalogApi, type ListParams } from './catalog';
+export { catalogApi, documentApi, type DocumentOwner, type ListParams } from './catalog';
 export { toApiFailure, type ApiFailure } from './errors';
 export {
   authApi,

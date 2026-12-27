@@ -1,4 +1,5 @@
 import type { Messages } from './fr';
+import { trips } from './modules/trips';
 
 export const ar: Messages = {
   'common.appName': 'Caba Business',
@@ -25,6 +26,7 @@ export const ar: Messages = {
   'error.trialExpired': 'انتهت الفترة التجريبية لهذه المساحة.',
   'error.workspaceSuspended': 'مساحة العمل هذه موقوفة.',
   'error.validation': 'صحح الحقول المشار إليها ثم أعد المحاولة.',
+  'error.rateLimitedTitle': 'طلبات كثيرة في دقيقة واحدة',
   'error.unreachableTitle': 'تعذر الاتصال بالخادم',
 
   'nav.home': 'الرئيسية',
@@ -69,7 +71,7 @@ export const ar: Messages = {
 
   'features.title': 'ما الذي يتكفل به Caba Business',
   'features.subtitle':
-    'المنصة في مرحلة الوصول المبكر. يمكن استعمال المورّدين والمنتجات وأسعار الصرف من الآن، أما الوحدات التالية فستفتح تدريجيا.',
+    'المنصة في مرحلة الوصول المبكر. يمكن استعمال المورّدين والمنتجات والسفرات وعمليات الصرف من الآن، أما الوحدات التالية فستفتح تدريجيا.',
   'features.purchases': 'المشتريات الدولية',
   'features.purchasesText':
     'الموردون والطلبيات والمدفوعات بالعملة الأصلية، مرتبطة بالسفرة المعنية.',
@@ -494,4 +496,6 @@ export const ar: Messages = {
   'expenseCategory.professional-services': 'خدمات مهنية',
   'expenseCategory.office-administrative': 'مصاريف إدارية',
   'expenseCategory.other': 'أخرى',
+
+  ...trips.ar,
 };

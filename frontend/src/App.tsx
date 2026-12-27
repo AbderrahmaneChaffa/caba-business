@@ -32,6 +32,12 @@ const Profile = lazy(() =>
   import('./modules/profile/Profile').then((m) => ({ default: m.Profile }))
 );
 const Trips = lazy(() => import('./modules/trips/Trips').then((m) => ({ default: m.Trips })));
+const TripPage = lazy(() =>
+  import('./modules/trips/TripPage').then((m) => ({ default: m.TripPage }))
+);
+const TripForm = lazy(() =>
+  import('./modules/trips/TripForm').then((m) => ({ default: m.TripForm }))
+);
 const Suppliers = lazy(() =>
   import('./modules/suppliers/Suppliers').then((m) => ({ default: m.Suppliers }))
 );
@@ -161,6 +167,12 @@ export function AppRoutes() {
                 <Route path="dashboard" element={<Dashboard />} />
                 <Route path="profile" element={<Profile />} />
 
+                <Route element={<RequireModule href="/trips" />}>
+                  <Route path="trips" element={<Trips />} />
+                  <Route path="trips/new" element={<TripForm />} />
+                  <Route path="trips/:id" element={<TripPage />} />
+                  <Route path="trips/:id/edit" element={<TripForm />} />
+                </Route>
                 <Route element={<RequireModule href="/suppliers" />}>
                   <Route path="suppliers" element={<Suppliers />} />
                   <Route path="suppliers/new" element={<SupplierForm />} />
@@ -176,13 +188,14 @@ export function AppRoutes() {
                 <Route element={<RequireModule href="/exchange-rates" />}>
                   <Route path="exchange-rates" element={<ExchangeRates />} />
                 </Route>
+                <Route element={<RequireModule href="/currency-exchange" />}>
+                  <Route path="currency-exchange" element={<CurrencyExchange />} />
+                </Route>
                 <Route path="reference" element={<Reference />} />
 
                 {/* Modules métier non développés */}
-                <Route path="trips" element={<Trips />} />
                 <Route path="purchases" element={<Purchases />} />
                 <Route path="expenses" element={<Expenses />} />
-                <Route path="currency-exchange" element={<CurrencyExchange />} />
                 <Route path="inventory" element={<Inventory />} />
                 <Route path="sales" element={<Sales />} />
                 <Route path="customers" element={<Customers />} />

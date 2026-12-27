@@ -1,21 +1,31 @@
 import type {
+  AttachedDocument,
   Conversion,
   CostPreview,
   Currency,
+  CurrencyExchange,
   CurrentRate,
   ExchangeRate,
+  ExchangeSummary,
   ExpenseCategory,
   Paginated,
   Product,
   ProductCategory,
+  RateSuggestion,
   Supplier,
   SupplierOption,
+  Trip,
+  TripOption,
+  TripStatus,
   Unit,
 } from '../../shared/types';
 import { apiClient } from './apiClient';
 
 type Payload = Record<string, unknown>;
 export type ListParams = Record<string, string | number | undefined>;
+
+const read = async <T>(url: string, params?: ListParams) =>
+  (await apiClient.get<{ data: T }>(url, { params })).data.data;
 
 /** Opérations communes à toutes les ressources d'un espace. */
 function resource<T>(name: string) {
@@ -49,6 +59,8 @@ export const catalogApi = {
   exchangeRates: resource<ExchangeRate>('exchange-rates'),
   suppliers: resource<Supplier>('suppliers'),
   products: resource<Product>('products'),
+  trips: resource<Trip>('trips'),
+  currencyExchanges: resource<CurrencyExchange>('currency-exchanges'),
 
   supplierOptions: async (workspaceId: string) =>
     (
@@ -80,4 +92,54 @@ export const catalogApi = {
         payload
       )
     ).data.data,
+
+  tripOptions: (workspaceId: string) =>
+    read<TripOption[]>(`/workspaces/${workspaceId}/trips/options`),
+  setTripStatus: async (workspaceId: string, id: string, status: TripStatus) =>
+    (
+      await apiClient.put<{ data: Trip }>(`/workspaces/${workspaceId}/trips/${id}/status`, {
+        status,
+      })
+    ).data.data,
+
+  exchangeSummary: (workspaceId: string, params: ListParams) =>
+    read<ExchangeSummary[]>(`/workspaces/${workspaceId}/currency-exchanges/summary`, params),
+  cancelExchange: async (workspaceId: string, id: string, reason: string) =>
+    (
+      await apiClient.post<{ data: CurrencyExchange }>(
+        `/workspaces/${workspaceId}/currency-exchanges/${id}/cancel`,
+        { reason }
+      )
+    ).data.data,
+  suggestRate: (workspaceId: string, params: ListParams) =>
+    read<RateSuggestion>(`/workspaces/${workspaceId}/exchange-rates/suggest`, params),
+};
+
+/** Fiches qui acceptent des pièces jointes. */
+export type DocumentOwner = 'trips';
+
+const documentsUrl = (workspaceId: string, owner: DocumentOwner, id: string) =>
+  `/workspaces/${workspaceId}/${owner}/${id}/documents`;
+
+export const documentApi = {
+  list: (workspaceId: string, owner: DocumentOwner, id: string) =>
+    read<AttachedDocument[]>(documentsUrl(workspaceId, owner, id)),
+  upload: (workspaceId: string, owner: DocumentOwner, id: string, file: File, type: string) => {
+    const body = new FormData();
+    body.append('file', file);
+    body.append('type', type);
+    return apiClient.post(documentsUrl(workspaceId, owner, id), body, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120_000,
+    });
+  },
+  /** Le fichier passe par l'API, avec la session : aucune adresse publique ne le donne. */
+  file: async (workspaceId: string, owner: DocumentOwner, id: string, documentId: string) =>
+    (
+      await apiClient.get<Blob>(`${documentsUrl(workspaceId, owner, id)}/${documentId}/file`, {
+        responseType: 'blob',
+      })
+    ).data,
+  remove: (workspaceId: string, owner: DocumentOwner, id: string, documentId: string) =>
+    apiClient.delete(`${documentsUrl(workspaceId, owner, id)}/${documentId}`),
 };

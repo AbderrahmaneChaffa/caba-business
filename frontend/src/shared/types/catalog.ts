@@ -57,6 +57,9 @@ export interface ExchangeRate {
   rate: string;
   rate_date: string;
   source: string | null;
+  /** Tiré d'une opération de change : il ne se supprime pas seul. */
+  from_operation?: boolean;
+  trip?: TripReference | null;
   notes: string | null;
   created_by?: string | null;
   created_at: string;
@@ -171,4 +174,107 @@ export interface CostPreview {
   /** Null si aucun taux n'est connu à cette date. */
   prices_in_base: PurchasePrices | null;
   rate: ExchangeRate | null;
+}
+
+export const TRIP_STATUSES = ['planned', 'in_progress', 'completed', 'cancelled'] as const;
+export type TripStatus = (typeof TRIP_STATUSES)[number];
+
+export type TripReference = Pick<Trip, 'id' | 'code' | 'name'>;
+/** Voyage dans une liste déroulante. */
+export type TripOption = Pick<Trip, 'id' | 'code' | 'name' | 'status' | 'currency_id'>;
+
+export interface TripBudget {
+  expense_category_id: string;
+  category: ExpenseCategory;
+  budgeted_amount: string;
+  notes: string | null;
+}
+
+export interface Trip {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  status: TripStatus;
+  next_statuses: TripStatus[];
+  departure_date: string | null;
+  return_date: string | null;
+  departure_city: string | null;
+  destination_city: string | null;
+  destination_country: string | null;
+  currency_id: string;
+  currency?: Currency;
+  /** En dinars, comme tout le budget. */
+  budget_amount: string;
+  /** Absent des listes. */
+  budgets?: TripBudget[];
+  notes: string | null;
+  created_by?: string | null;
+}
+
+/** Écart avec le taux officiel, en dinars et en pourcentage. */
+export interface ExchangeCost {
+  amount: string;
+  percent: string;
+}
+
+export interface CurrencyExchange {
+  id: string;
+  code: string;
+  trip_id: string | null;
+  trip?: TripReference | null;
+  exchange_date: string;
+  paid_currency: Currency;
+  paid_amount: string;
+  paid_rate: string;
+  amount_dzd: string;
+  received_currency: Currency;
+  received_amount: string;
+  effective_rate: string;
+  official_rate: string | null;
+  cost: ExchangeCost | null;
+  provider: string | null;
+  notes: string | null;
+  created_by?: string | null;
+  cancelled_at: string | null;
+  cancelled_by?: string | null;
+  cancel_reason: string | null;
+}
+
+export interface ExchangeSummary {
+  currency: string;
+  currency_id: string;
+  operations: number;
+  received_amount: string;
+  amount_dzd: string;
+  average_rate: string;
+  cost: ExchangeCost | null;
+  without_official: number;
+}
+
+export interface RateSuggestion {
+  rate: string | null;
+  origin: 'base' | 'trip_exchanges' | 'trip_rate' | 'workspace' | null;
+  official_rate: string | null;
+}
+
+export const DOCUMENT_TYPES = [
+  'invoice',
+  'receipt',
+  'shipping',
+  'customs',
+  'label',
+  'other',
+] as const;
+export type DocumentType = (typeof DOCUMENT_TYPES)[number];
+
+export interface AttachedDocument {
+  id: string;
+  type: DocumentType;
+  file_name: string;
+  mime_type: string;
+  file_size: number;
+  notes: string | null;
+  uploaded_by: string | null;
+  created_at: string;
 }

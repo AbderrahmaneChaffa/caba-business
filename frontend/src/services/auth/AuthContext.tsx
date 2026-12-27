@@ -12,7 +12,7 @@ interface AuthContextType {
   /** Un jeton existe mais le compte n'a pas encore été relu depuis l'API. */
   isLoading: boolean;
   /** Le compte n'a pas pu être relu (réseau, panne) : la session n'est pas perdue pour autant. */
-  isError: boolean;
+  error: unknown;
   login: (payload: LoginPayload) => Promise<User | 'two-factor'>;
   register: (payload: RegisterPayload) => Promise<{ user: User; emailQueued: boolean }>;
   /** Révoque le jeton côté serveur. Renvoie false si le serveur n'a pas pu confirmer. */
@@ -27,7 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const token = useAuthStore((state) => state.token);
 
-  const { data, isPending, isError, refetch } = useQuery({
+  const { data, isPending, error, refetch } = useQuery({
     queryKey: queryKeys.auth.user(),
     queryFn: authApi.me,
     enabled: token !== null,
@@ -88,14 +88,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: user !== null,
       isVerified: Boolean(user?.email_verified_at),
       isLoading: token !== null && isPending,
-      isError: token !== null && isError && user === null,
+      error: token !== null && user === null ? error : null,
       login,
       register,
       logout,
       setUser,
       refresh: refetch,
     }),
-    [user, token, isPending, isError, login, register, logout, setUser, refetch]
+    [user, token, isPending, error, login, register, logout, setUser, refetch]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

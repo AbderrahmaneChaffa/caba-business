@@ -1,0 +1,20 @@
+import { useMemo } from 'react';
+import { useI18n } from '../i18n/I18nProvider';
+
+/** Affichage des montants, taux et dates reçus de l'API. L'arrondi n'est que visuel. */
+export function useAmounts() {
+  const { t, formatNumber, formatDate } = useI18n();
+  return useMemo(() => {
+    const amount = (value: string, currency = 'DZD') =>
+      `${formatNumber(Number(value), { maximumFractionDigits: 2 })} ${currency === 'DZD' ? t('common.dzd') : currency}`;
+    return {
+      amount,
+      rate: (value: string) => formatNumber(Number(value), { maximumFractionDigits: 4 }),
+      quantity: (value: string) => formatNumber(Number(value), { maximumFractionDigits: 6 }),
+      /** « +1 000 DA (+4,17 %) » */
+      gap: (cost: { amount: string; percent: string }) =>
+        `${formatNumber(Number(cost.amount), { maximumFractionDigits: 2, signDisplay: 'exceptZero' })} ${t('common.dzd')} (${formatNumber(Number(cost.percent), { maximumFractionDigits: 2, signDisplay: 'exceptZero' })} %)`,
+      day: (date: string) => formatDate(date, { dateStyle: 'medium', timeZone: 'UTC' }),
+    };
+  }, [t, formatNumber, formatDate]);
+}

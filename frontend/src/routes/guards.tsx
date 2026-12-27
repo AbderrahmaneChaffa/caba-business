@@ -12,11 +12,11 @@ import { OPEN_MODULES } from '../shared/navigation';
  * Ces gardes n'organisent que la navigation. La protection des données est assurée par l'API.
  */
 export function RequireAuth() {
-  const { isAuthenticated, isLoading, isError, refresh } = useAuth();
+  const { isAuthenticated, isLoading, error, refresh } = useAuth();
   const location = useLocation();
 
   if (isLoading) return <LoadingScreen />;
-  if (isError) return <ServerUnreachable onRetry={refresh} />;
+  if (error) return <ServerUnreachable error={error} onRetry={refresh} />;
   if (!isAuthenticated)
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   return <Outlet />;
@@ -28,10 +28,10 @@ export function RequireVerified() {
 }
 
 export function RequireWorkspace() {
-  const { currentWorkspace, isLoading, isError, retry } = useWorkspace();
+  const { currentWorkspace, isLoading, error, retry } = useWorkspace();
 
   if (isLoading) return <LoadingScreen />;
-  if (isError) return <ServerUnreachable onRetry={retry} />;
+  if (error) return <ServerUnreachable error={error} onRetry={retry} />;
   return currentWorkspace ? <Outlet /> : <Navigate to="/workspace/select" replace />;
 }
 

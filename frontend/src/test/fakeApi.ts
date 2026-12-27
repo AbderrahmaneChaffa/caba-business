@@ -25,7 +25,13 @@ export function fakeApi(routes: Record<string, Handler>) {
     const request: FakeRequest = {
       method: (config.method ?? 'get').toUpperCase(),
       url: config.url ?? '',
-      body: config.data ? (JSON.parse(config.data as string) as Record<string, unknown>) : {},
+      body:
+        // Un envoi de fichier n'est pas du JSON
+        config.data instanceof FormData
+          ? Object.fromEntries(config.data)
+          : config.data
+            ? (JSON.parse(config.data as string) as Record<string, unknown>)
+            : {},
       params: (config.params ?? {}) as Record<string, unknown>,
       authorization: config.headers.get('Authorization')?.toString(),
       language: config.headers.get('Accept-Language')?.toString(),

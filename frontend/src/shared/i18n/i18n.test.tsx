@@ -45,6 +45,7 @@ describe('traductions', () => {
       gap: '4',
       type: 'E',
       date: 'F',
+      code: 'G',
     };
     for (const id of Object.keys(fr) as MessageId[]) {
       const text = t(id, values);

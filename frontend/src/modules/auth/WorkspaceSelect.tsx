@@ -18,7 +18,7 @@ export function WorkspaceSelect() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { leaving, leave } = useLogout();
-  const { workspaces, isLoading, isError, retry, switchWorkspace, createWorkspace } =
+  const { workspaces, isLoading, error, retry, switchWorkspace, createWorkspace } =
     useWorkspace();
   usePageTitle('workspace.selectTitle');
 
@@ -31,7 +31,7 @@ export function WorkspaceSelect() {
   });
 
   if (isLoading) return <LoadingScreen />;
-  if (isError) return <ServerUnreachable onRetry={retry} />;
+  if (error) return <ServerUnreachable error={error} onRetry={retry} />;
 
   return (
     <>

@@ -1,3 +1,5 @@
+import { trips } from './modules/trips';
+
 /** Textes de référence. ar.ts et en.ts doivent couvrir les mêmes clés (vérifié à la compilation). */
 export const fr = {
   'common.appName': 'Caba Business',
@@ -26,6 +28,7 @@ export const fr = {
   'error.trialExpired': 'La période d’essai de cet espace est terminée.',
   'error.workspaceSuspended': 'Cet espace de travail est suspendu.',
   'error.validation': 'Corrigez les champs signalés, puis réessayez.',
+  'error.rateLimitedTitle': 'Trop de requêtes en une minute',
   'error.unreachableTitle': 'Connexion au serveur impossible',
 
   'nav.home': 'Accueil',
@@ -70,7 +73,7 @@ export const fr = {
 
   'features.title': 'Ce que Caba Business prend en charge',
   'features.subtitle':
-    'La plateforme est en accès anticipé. Les fournisseurs, les produits et les taux de change sont déjà utilisables ; les modules ci-dessous ouvriront progressivement.',
+    'La plateforme est en accès anticipé. Les fournisseurs, les produits, les voyages et le change sont déjà utilisables ; les modules ci-dessous ouvriront progressivement.',
   'features.purchases': 'Achats internationaux',
   'features.purchasesText':
     'Fournisseurs, commandes et paiements dans la devise d’origine, rattachés au voyage concerné.',
@@ -514,6 +517,8 @@ export const fr = {
   'expenseCategory.professional-services': 'Services professionnels',
   'expenseCategory.office-administrative': 'Frais administratifs',
   'expenseCategory.other': 'Autre',
+
+  ...trips.fr,
 } as const;
 
 export type MessageId = keyof typeof fr;

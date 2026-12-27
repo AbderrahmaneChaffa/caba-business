@@ -32,6 +32,7 @@ export interface OpenModule extends ModuleLink {
 
 /** Modules utilisables, affichés selon les permissions du membre. */
 export const OPEN_MODULES: OpenModule[] = [
+  { label: 'module.trips', href: '/trips', icon: MapPin, permissions: ['view_trips'] },
   {
     label: 'module.suppliers',
     href: '/suppliers',
@@ -45,15 +46,19 @@ export const OPEN_MODULES: OpenModule[] = [
     icon: LineChart,
     permissions: ['manage_exchange_rates', 'view_purchases', 'view_expenses'],
   },
+  {
+    label: 'module.currencyExchange',
+    href: '/currency-exchange',
+    icon: ArrowLeftRight,
+    permissions: ['manage_exchange_rates', 'view_purchases', 'view_expenses'],
+  },
   { label: 'module.reference', href: '/reference', icon: Database },
 ];
 
 /** Modules prévus mais non développés. En retirer un d'ici quand il devient utilisable. */
 export const UPCOMING_MODULES: ModuleLink[] = [
-  { label: 'module.trips', href: '/trips', icon: MapPin },
   { label: 'module.purchases', href: '/purchases', icon: ShoppingBag },
   { label: 'module.expenses', href: '/expenses', icon: Receipt },
-  { label: 'module.currencyExchange', href: '/currency-exchange', icon: ArrowLeftRight },
   { label: 'module.inventory', href: '/inventory', icon: Boxes },
   { label: 'module.sales', href: '/sales', icon: ShoppingCart },
   { label: 'module.customers', href: '/customers', icon: Users },

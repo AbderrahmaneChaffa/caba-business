@@ -275,6 +275,14 @@ function History({ canManage }: { canManage: boolean }) {
                             <bdi>
                               1 {code} = {format.rate(rate.rate)} {t('common.dzd')}
                             </bdi>
+                            {rate.trip && (
+                              <Link
+                                to={`/trips/${rate.trip.id}`}
+                                className="block font-normal underline"
+                              >
+                                {rate.trip.name}
+                              </Link>
+                            )}
                           </td>
                           <td className="table-data hidden sm:table-cell">
                             {t(`rate.type.${rate.rate_type}`)}
@@ -287,12 +295,14 @@ function History({ canManage }: { canManage: boolean }) {
                           </td>
                           {canManage && (
                             <td className="table-data w-0 text-end">
-                              <DeleteButton
-                                compact
-                                name={`${code}, ${format.day(rate.rate_date)}`}
-                                consequence={t('rate.deleteHint')}
-                                onDelete={() => remove(rate.id)}
-                              />
+                              {!rate.from_operation && (
+                                <DeleteButton
+                                  compact
+                                  name={`${code}, ${format.day(rate.rate_date)}`}
+                                  consequence={t('rate.deleteHint')}
+                                  onDelete={() => remove(rate.id)}
+                                />
+                              )}
                             </td>
                           )}
                         </tr>

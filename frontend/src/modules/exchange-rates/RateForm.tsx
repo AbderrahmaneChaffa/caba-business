@@ -21,12 +21,14 @@ import {
 
 interface RateFormProps {
   currencyId: string;
+  /** Taux réservé à un voyage. */
+  tripId?: string;
   /** Aujourd'hui par défaut. */
   date?: string;
   onClose: () => void;
 }
 
-export function RateForm({ currencyId, date, onClose }: RateFormProps) {
+export function RateForm({ currencyId, date, tripId, onClose }: RateFormProps) {
   const { t } = useI18n();
   const names = useReferenceNames();
   const { currentWorkspace } = useWorkspace();
@@ -56,6 +58,7 @@ export function RateForm({ currencyId, date, onClose }: RateFormProps) {
   const onSubmit = submit(async (values) => {
     await save(undefined, {
       ...values,
+      trip_id: tripId ?? null,
       rate: decimalOrNull(values.rate),
       source: textOrNull(values.source),
       notes: textOrNull(values.notes),
@@ -65,8 +68,11 @@ export function RateForm({ currencyId, date, onClose }: RateFormProps) {
   });
 
   return (
-    <Modal title={t('rate.add')} onClose={onClose}>
+    <Modal title={t(tripId ? 'trip.fixRate' : 'rate.add')} onClose={onClose}>
       <form onSubmit={(event) => void onSubmit(event)} noValidate className="space-y-4">
+        {tripId && (
+          <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('trip.rateHint')}</p>
+        )}
         <SelectField
           label={t('common.currency')}
           key={currencies.data ? 'ready' : 'loading'}
@@ -102,7 +108,8 @@ export function RateForm({ currencyId, date, onClose }: RateFormProps) {
           error={errors.rate_type?.message}
           {...register('rate_type')}
         >
-          {MANUAL_RATE_TYPES.map((type) => (
+          {/* Le taux officiel est le même pour tous les voyages */}
+          {MANUAL_RATE_TYPES.filter((type) => !tripId || type !== 'official').map((type) => (
             <option key={type} value={type}>
               {t(`rate.type.${type}`)}
             </option>

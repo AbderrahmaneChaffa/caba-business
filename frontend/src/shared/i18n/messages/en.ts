@@ -1,4 +1,5 @@
 import type { Messages } from './fr';
+import { trips } from './modules/trips';
 
 export const en: Messages = {
   'common.appName': 'Caba Business',
@@ -26,6 +27,7 @@ export const en: Messages = {
   'error.trialExpired': 'The trial period of this workspace has ended.',
   'error.workspaceSuspended': 'This workspace is suspended.',
   'error.validation': 'Correct the highlighted fields, then try again.',
+  'error.rateLimitedTitle': 'Too many requests in one minute',
   'error.unreachableTitle': 'Cannot reach the server',
 
   'nav.home': 'Home',
@@ -70,7 +72,7 @@ export const en: Messages = {
 
   'features.title': 'What Caba Business takes care of',
   'features.subtitle':
-    'The platform is in early access. Suppliers, products and exchange rates already work; the modules below will open progressively.',
+    'The platform is in early access. Suppliers, products, trips and currency exchange already work; the modules below will open progressively.',
   'features.purchases': 'International purchases',
   'features.purchasesText':
     'Suppliers, orders and payments in the original currency, linked to the trip.',
@@ -503,4 +505,6 @@ export const en: Messages = {
   'expenseCategory.professional-services': 'Professional services',
   'expenseCategory.office-administrative': 'Office and administration',
   'expenseCategory.other': 'Other',
+
+  ...trips.en,
 };

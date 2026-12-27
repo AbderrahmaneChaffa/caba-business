@@ -22,6 +22,9 @@ const BY_CODE: Record<string, MessageId> = {
   RATE_MISSING: 'error.rateMissing',
   PACKAGING_REQUIRED: 'error.packagingRequired',
   FRACTIONAL_QUANTITY: 'error.fractionalQuantity',
+  TRIP_CANCELLED: 'error.tripCancelled',
+  INVALID_TRANSITION: 'error.invalidTransition',
+  ALREADY_CANCELLED: 'error.alreadyCancelled',
   NETWORK: 'error.network',
 };
 

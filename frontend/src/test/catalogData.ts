@@ -1,4 +1,12 @@
-import type { Currency, ExchangeRate, Product, Supplier, Unit } from '../shared/types';
+import type {
+  Currency,
+  CurrencyExchange,
+  ExchangeRate,
+  Product,
+  Supplier,
+  Trip,
+  Unit,
+} from '../shared/types';
 
 export const unit = (symbol: string, overrides: Partial<Unit> = {}): Unit => ({
   id: `unit-${symbol}`,
@@ -92,4 +100,61 @@ export const product = (overrides: Partial<Product> = {}): Product => ({
 export const paginated = <T>(items: T[], total = items.length) => ({
   data: items,
   meta: { current_page: 1, last_page: Math.max(1, Math.ceil(total / 25)), per_page: 25, total },
+});
+
+export const trip = (overrides: Partial<Trip> = {}): Trip => ({
+  id: 'trip-1',
+  code: 'TRP-0001',
+  name: 'Istanbul',
+  description: null,
+  status: 'planned',
+  next_statuses: ['in_progress', 'cancelled'],
+  departure_date: '2026-12-05',
+  return_date: '2026-12-12',
+  departure_city: 'Alger',
+  destination_city: 'Istanbul',
+  destination_country: 'TR',
+  currency_id: 'cur-EUR',
+  currency: currency('EUR'),
+  budget_amount: '900000.000000',
+  budgets: [
+    {
+      expense_category_id: 'cat-1',
+      category: {
+        id: 'cat-1',
+        name: 'Transport',
+        slug: 'transport-shipping',
+        description: null,
+        is_active: true,
+        is_shared: true,
+      },
+      budgeted_amount: '80000.000000',
+      notes: null,
+    },
+  ],
+  notes: null,
+  ...overrides,
+});
+
+export const exchange = (overrides: Partial<CurrencyExchange> = {}): CurrencyExchange => ({
+  id: 'exc-1',
+  code: 'EXC-0001',
+  trip_id: null,
+  trip: null,
+  exchange_date: '2026-12-10',
+  paid_currency: currency('DZD'),
+  paid_amount: '25000.000000',
+  paid_rate: '1.00000000',
+  amount_dzd: '25000.000000',
+  received_currency: currency('EUR'),
+  received_amount: '100.000000',
+  effective_rate: '250.00000000',
+  official_rate: '240.00000000',
+  cost: { amount: '1000.000000', percent: '4.17' },
+  provider: null,
+  notes: null,
+  cancelled_at: null,
+  cancelled_by: null,
+  cancel_reason: null,
+  ...overrides,
 });

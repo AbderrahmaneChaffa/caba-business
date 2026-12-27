@@ -20,18 +20,22 @@ type Resource =
   | 'expenseCategories'
   | 'exchangeRates'
   | 'suppliers'
-  | 'products';
+  | 'products'
+  | 'trips'
+  | 'currencyExchanges';
 type Item<R extends Resource> = Awaited<ReturnType<(typeof catalogApi)[R]['get']>>;
 
 /** Ce que l'écriture d'une ressource peut changer ailleurs : noms affichés, nombre de produits… */
-const DEPENDENTS: Record<Resource, Resource[]> = {
-  currencies: ['exchangeRates', 'suppliers'],
+const DEPENDENTS: Record<Resource, (Resource | 'suggestedRate')[]> = {
+  currencies: ['exchangeRates', 'suppliers', 'trips', 'currencyExchanges'],
   units: ['products'],
   categories: ['products'],
-  expenseCategories: [],
-  exchangeRates: [],
+  expenseCategories: ['trips'],
+  exchangeRates: ['suggestedRate'],
   suppliers: ['products'],
   products: ['categories'],
+  trips: ['exchangeRates', 'currencyExchanges'],
+  currencyExchanges: ['exchangeRates', 'suggestedRate'],
 };
 
 /** Identifiant de l'espace courant ; RequireWorkspace garantit qu'il existe. */
@@ -57,6 +61,32 @@ export function useSupplierOptions() {
     queryKey: queryKeys.business(workspaceId, 'suppliers', 'options', allowed),
     queryFn: () => (allowed ? catalogApi.supplierOptions(workspaceId) : null),
     enabled: workspaceId !== '',
+  });
+}
+
+/** Tous les voyages, pour une liste déroulante. */
+export function useTripOptions() {
+  const workspaceId = useWorkspaceId();
+  const allowed = usePermissions()('view_trips');
+  return useQuery({
+    queryKey: queryKeys.business(workspaceId, 'trips', 'options', allowed),
+    queryFn: () => (allowed ? catalogApi.tripOptions(workspaceId) : []),
+    enabled: workspaceId !== '',
+  });
+}
+
+/** Taux proposé pour une opération, à sa date et pour son voyage. */
+export function useSuggestedRate(currencyId: string, date: string, tripId: string) {
+  const workspaceId = useWorkspaceId();
+  return useQuery({
+    queryKey: queryKeys.business(workspaceId, 'suggestedRate', currencyId, date, tripId),
+    queryFn: () =>
+      catalogApi.suggestRate(workspaceId, {
+        currency_id: currencyId,
+        date,
+        trip_id: tripId || undefined,
+      }),
+    enabled: workspaceId !== '' && currencyId !== '' && date !== '',
   });
 }
 
@@ -102,14 +132,28 @@ export function useMutations<R extends Resource>(name: R) {
     [queryClient, workspaceId, name]
   );
 
+  /** La réponse contient la fiche à jour : inutile de la redemander. */
+  const store = async (item: Item<R>) => {
+    const key = queryKeys.business(workspaceId, name, 'item', item.id);
+    queryClient.setQueryData(key, item);
+    await refresh(key);
+    return item;
+  };
+
   return {
+    /** Changement d'état d'une fiche. Renvoie faux, avec l'explication affichée, si l'API refuse. */
+    act: async (action: (workspaceId: string) => Promise<Item<R>>) => {
+      try {
+        await store(await action(workspaceId));
+        return true;
+      } catch (error) {
+        toast.error(errorMessage(error), { duration: 8000 });
+        await refresh();
+        return false;
+      }
+    },
     save: async (id: string | undefined, payload: Record<string, unknown>) => {
-      const item = (await catalogApi[name].save(workspaceId, id, payload)) as Item<R>;
-      // La réponse contient la fiche à jour : inutile de la redemander
-      const key = queryKeys.business(workspaceId, name, 'item', item.id);
-      queryClient.setQueryData(key, item);
-      await refresh(key);
-      return item;
+      return store((await catalogApi[name].save(workspaceId, id, payload)) as Item<R>);
     },
     /** Renvoie faux, avec l'explication affichée, si l'API refuse. */
     remove: async (id: string) => {
