@@ -148,3 +148,17 @@ test('le journal d\'activite garde la trace des receptions et de leur annulation
     $entries = DB::table('audit_logs')->where('auditable_id', $reception)->orderBy('created_at')->pluck('event')->all();
     expect($entries)->toEqualCanonicalizing(['created', 'updated']);
 });
+
+test('apres une reception annulee, une ligne de l\'achat peut encore etre retiree', function () {
+    $other = boxedProduct($this->company, ['name' => 'Lampe']);
+    $id = purchase($this->company, ['items' => [['product_id' => $this->product], ['product_id' => $other]]])->assertCreated()->json('data.id');
+    $reception = receive($this->company, $id)->assertCreated()->json('data.0.id');
+    $this->company->post("purchases/{$id}/receptions/{$reception}/cancel", ['reason' => 'Mauvais bon'])->assertOk();
+
+    $kept = collect(($this->purchase)($id)['items'])->firstWhere('product_id', $this->product);
+    $this->company->put("purchases/{$id}", ['items' => [collect($kept)->only(['id', 'product_id', 'unit_id', 'quantity', 'unit_price'])->all()]])
+        ->assertOk()->assertJsonCount(1, 'data.items');
+
+    // Le bon annule reste lisible, meme sans sa ligne
+    $this->company->get("purchases/{$id}/receptions")->assertOk()->assertJsonCount(2, 'data.0.items');
+});

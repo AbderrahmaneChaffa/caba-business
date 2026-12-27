@@ -17,8 +17,9 @@ class PurchaseReceptionResource extends JsonResource
             'warehouse' => $this->warehouse->only(['id', 'code', 'name']),
             'items' => $this->items->map(fn ($line) => [
                 'purchase_item_id' => $line->purchase_item_id,
-                'product' => [...$line->item->product->only(['id', 'code', 'name']), 'base_unit' => new UnitResource($line->item->product->baseUnit)],
-                'variant' => $line->item->variant?->only(['id', 'code', 'name']),
+                // Une ligne peut avoir ete retiree de l'achat apres l'annulation de sa reception
+                'product' => $line->item ? [...$line->item->product->only(['id', 'code', 'name']), 'base_unit' => new UnitResource($line->item->product->baseUnit)] : null,
+                'variant' => $line->item?->variant?->only(['id', 'code', 'name']),
                 'quantity' => $line->quantity,
                 'quantity_missing' => $line->quantity_missing,
             ]),
