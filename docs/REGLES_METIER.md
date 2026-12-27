@@ -214,7 +214,39 @@ Pour un voyage, trois chiffres à ne pas confondre :
 - Un voyage annulé ne figure pas dans la comparaison.
 - Prix conseillés et rentabilité laissent voir les coûts : ces écrans demandent aussi le droit de voir les coûts de revient.
 
-Pas encore géré : impôt sur le bénéfice (à voir avec un comptable), rentabilité par client.
+Le bénéfice par client se lit dans le rapport des ventes. Pas encore géré : impôt sur le bénéfice (à voir avec un comptable).
+
+## Rapports et exports
+
+Code : [Report](../backend/app/Reports/Report.php) et [ReportFile](../backend/app/Services/ReportFile.php). Quinze rapports, un seul moteur.
+
+**Un total, ses groupes et ses opérations viennent de la même lecture.** Chaque montant s'ouvre donc sur les opérations qui le composent, et leur somme est la même. Les ventes sont lues par [SoldLines](../backend/app/Services/SoldLines.php), que la page Rentabilité utilise aussi.
+
+| Rapport | Ce qu'il compte | À quelle date |
+|---|---|---|
+| Résultat par mois | les lignes de la page Rentabilité | celle de chaque opération |
+| Comparaison des voyages | tout ce qu'un voyage a coûté et rapporté, hors voyages annulés | depuis le début |
+| Trésorerie | argent reçu et versé ; une dépense est payée à sa date | celle du paiement |
+| Ventes | ventes confirmées ; un retour compte en moins | celle de la vente, ou du retour |
+| Achats, dépenses, change, corrections de stock | achats commandés, dépenses approuvées, opérations non annulées | celle de l'opération |
+| Créances, à payer, valeur du stock | ce qui reste | aujourd'hui |
+| Relevé de compte client | ventes, retours, paiements et remboursements, avec le solde après chacun | celle de chaque opération |
+| Clients, fournisseurs, produits | fiches et totaux | aujourd'hui |
+
+- **Deux montants pour une vente** : « Ventes » est le prix des marchandises, celui qui sert au bénéfice ; « Facturé » ajoute la taxe et la livraison. Par produit ou par voyage, seul le premier a un sens.
+- Des pièces de produits différents ne s'additionnent pas. La quantité n'apparaît que pour un produit ou un article.
+- « À payer aux fournisseurs » est converti en dinars au taux de l'achat : le taux du paiement à venir n'est pas connu.
+- Le résultat par mois va jusqu'à cinq ans ; les autres rapports remontent au début.
+- Chaque rapport vérifie le droit de voir ce qu'il contient. Un vendeur lit les ventes sans les coûts ni le bénéfice.
+
+Exports :
+- **Excel** : 20 000 lignes au plus. Les cellules gardent toutes les décimales, l'affichage est arrondi au centime. Un texte saisi, même « =1+1 », reste un texte.
+- **PDF** : 500 lignes au plus, en français, arabe ou anglais.
+- « Tout exporter » réunit dans un classeur tous les rapports que la personne peut lire, sauf le relevé, qui dépend d'un client.
+- Exporter demande un droit à part. Chaque export est inscrit au journal de l'espace, avec son auteur. 5 exports par minute et par personne.
+- Toutes les offres peuvent exporter.
+
+À l'écran, dans les PDF et dans l'API, un montant s'arrondit au pair : 9 653,125 s'écrit partout 9 653,12.
 
 ## Assistant de saisie
 

@@ -21,7 +21,7 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | 8 | Factures et créances | **Terminée** (27 décembre 2026) | 7 |
 | 9 | Rentabilité, prix de vente, marges | **Terminée** (27 décembre 2026) | 5, 7 |
 | 10 | IA : voix, extraction, OCR | **Développée** (27 décembre 2026) ; lecture réelle à vérifier avec votre clé NVIDIA | 3, 4, 7 |
-| 11 | Rapports et exports | À faire | 9 |
+| 11 | Rapports et exports | **Terminée** (27 décembre 2026) | 9 |
 | 12 | Abonnements et paiements SaaS | Partielle | 0 |
 | 13 | PWA, synchronisation, notifications | Partielle | 3, 4 |
 | 14 | Sécurité, performances, production | Partielle | toutes |
@@ -243,9 +243,20 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 
 ### Phase 11 : rapports et exports
 
-Indicateurs, tendances, comparaison de voyages, PDF et Excel.
+**Compris**
+- Quinze rapports : résultat, voyages comparés, trésorerie, ventes, achats, dépenses, change, corrections de stock, créances, à payer, relevé de client, stock, et les fichiers clients, fournisseurs et produits.
+- Regroupement par mois, client, produit, voyage… puis détail jusqu'à la fiche de chaque opération.
+- Export en Excel et en PDF, et un classeur avec toutes ses données.
+- Tableau de bord : évolution sur 12 mois, meilleures ventes, voyages en cours. Chaque total ouvre son rapport.
 
 **Validé si** : chaque total d'un rapport se retrouve en ouvrant les opérations qui le composent.
+
+**Résultat** : vérifié rapport par rapport par les tests backend, puis en suivant les liens dans un navigateur. Les totaux sont aussi comparés à ceux du tableau de bord, de la rentabilité, du stock et des créances. [Règles](docs/REGLES_METIER.md#rapports-et-exports).
+
+**Limites connues**
+- Pas d'envoi automatique d'un rapport par e-mail.
+- Le graphique montre 24 mois au plus ; le tableau les montre tous.
+- Les exports sont ouverts à toutes les offres, y compris gratuite. Les réserver à certaines offres est une décision commerciale qui vous revient.
 
 ### Phase 12 : abonnements
 

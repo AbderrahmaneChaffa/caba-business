@@ -5,6 +5,35 @@
 
 ---
 
+## [0.17.0] - 2026-12-27 (phase 11 : rapports et exports)
+
+### Ajouté
+- Page « Rapports » : quinze rapports, du résultat par mois au relevé de compte d'un client. Chaque total s'ouvre sur ses opérations, puis sur la fiche de chacune.
+- Export de chaque rapport en Excel ou en PDF, en français, arabe et anglais.
+- « Tout exporter » : un classeur Excel avec toutes les données que la personne peut lire.
+- Tableau de bord : évolution sur 12 mois, meilleures ventes, voyages en cours. Les totaux s'ouvrent sur leur rapport.
+- Fiche d'un client : bouton « Relevé de compte ».
+- Droits « Consulter les rapports », « Exporter en Excel et PDF » et « Voir la trésorerie » dans l'écran des rôles.
+
+### Modifié
+- Un montant s'arrondit au pair partout : l'écran, un PDF et l'API donnent le même centime. Un montant qui n'est pas rond affiche ses deux décimales (« 13 437,50 DA »).
+
+### Corrigé
+- PDF en arabe : une parenthèse à la fin d'un nom latin reste à sa place, y compris sur les factures.
+- Un PDF refusé par le serveur affiche la vraie raison.
+
+### Sécurité
+- Chaque export est inscrit au journal de l'espace.
+- Un rapport ne montre les coûts et les bénéfices qu'à qui a déjà le droit de les voir.
+
+### Dépendances
+- `openspout/openspout` pour écrire les fichiers Excel. Après la mise à jour : `composer install` dans `backend`.
+
+### Migration
+- Aucune.
+
+---
+
 ## [0.16.0] - 2026-12-27 (phase 10 : assistant de saisie)
 
 ### Ajouté

@@ -1,18 +1,18 @@
 # Caba Business : état du projet
 
-**Mis à jour le 27 décembre 2026**, après la phase 10 (assistant de saisie). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
+**Mis à jour le 27 décembre 2026**, après la phase 11 (rapports et exports). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
 
 ## En bref
 
-**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais, connaître le coût de revient exact de chaque pièce, suivre son stock dépôt par dépôt, vendre à crédit ou au comptant, voir le bénéfice réel de chaque vente, facturer en PDF, suivre ce que doit chaque client, fixer ses prix à partir du coût réel et comparer ses voyages. Un assistant prépare la saisie à partir d'une phrase ou d'une photo, dès qu'une clé NVIDIA est en place. On peut le faire à plusieurs, chacun avec ses droits. La plateforme a son propre espace d'administration, séparé de ceux des commerçants.** Les rapports à exporter et le paiement des abonnements n'existent pas encore.
+**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais, connaître le coût de revient exact de chaque pièce, suivre son stock dépôt par dépôt, vendre à crédit ou au comptant, voir le bénéfice réel de chaque vente, facturer en PDF, suivre ce que doit chaque client, fixer ses prix à partir du coût réel, comparer ses voyages, lire ses résultats en détail et les emporter en Excel ou en PDF. Un assistant prépare la saisie à partir d'une phrase ou d'une photo, dès qu'une clé NVIDIA est en place. On peut le faire à plusieurs, chacun avec ses droits. La plateforme a son propre espace d'administration, séparé de ceux des commerçants.** Le paiement des abonnements n'existe pas encore.
 
 ## Chiffres vérifiés
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 591 réussis, 28 échoués, sur 619 (avant la phase 1 : 144 et 62, sur 206) |
-| Tests frontend | 287 réussis sur 287 |
-| Parcours dans un navigateur (Edge) | 32 réussis sur 32, sur la version compilée, dont un par rôle |
+| Tests backend | 599 réussis, 28 échoués, sur 627 (avant la phase 1 : 144 et 62, sur 206) |
+| Tests frontend | 303 réussis sur 303 |
+| Parcours dans un navigateur (Edge) | 33 réussis sur 33, sur la version compilée, dont un par rôle |
 | `npm run build` | Réussi (audit : échec) |
 | Erreurs TypeScript et ESLint | 0 |
 | Migrations | 84, toutes appliquées |
@@ -33,7 +33,7 @@ Les anciens tests des invitations et de la double authentification passent déso
 | Envoi des e-mails | Opérationnel par SMTP réel ; à confier à un service dédié avant la production |
 | Profil, changement de mot de passe, langue | Opérationnel |
 | Création et choix d'un espace de travail | Opérationnel |
-| Tableau de bord | Opérationnel : ventes, achats, dépenses, bénéfice, créances et stock |
+| Tableau de bord | Opérationnel : totaux qui s'ouvrent sur leur détail, évolution, meilleures ventes, voyages en cours |
 | Fournisseurs, produits (conditionnements, variantes), catégories, unités, devises | Opérationnel |
 | Taux de change historisés, conversion, prix d'achat à la pièce | Opérationnel ; les taux se saisissent à la main |
 | Voyages, budget, carnet de change, pièces jointes | Opérationnel |
@@ -46,7 +46,7 @@ Les anciens tests des invitations et de la double authentification passent déso
 | Factures, avoirs, devis et bons de livraison en PDF (français, arabe, anglais) | Opérationnel ; mentions légales et taxe à faire confirmer par un comptable |
 | Créances par client et par ancienneté | Opérationnel |
 | Prix conseillés et prix décidés, par unité et par variante | Opérationnel |
-| Rentabilité par mois, par voyage et par produit | Opérationnel ; graphiques et exports avec la phase 11 |
+| Rentabilité par mois, par voyage et par produit | Opérationnel |
 | Assistant : phrases, dictée, photos et PDF, questions | Développé et testé avec un service simulé ; **clé NVIDIA à fournir**, lecture réelle à vérifier |
 | Mise à jour de l'application dans le navigateur | Automatique au changement de page ; jamais pendant une saisie |
 | Isolation entre entreprises | Fuite connue corrigée et testée sur les routes existantes ; à retester à chaque nouveau module |
@@ -54,7 +54,7 @@ Les anciens tests des invitations et de la double authentification passent déso
 | Abonnements | Essai de 14 jours créé à l'inscription ; ni paiement ni changement d'offre |
 | Double authentification | Opérationnel ; obligatoire pour un `SuperAdmin`, au choix pour les autres |
 | Administration de la plateforme (`SuperAdmin`) | Opérationnel ; paiements et revenus encaissés avec la phase 12 |
-| Rapports et exports | Non commencés |
+| Rapports, exports Excel et PDF, récupération de toutes ses données | Opérationnel |
 | Docker, développement | Opérationnel |
 | Docker, production et CI/CD | Non validé |
 
