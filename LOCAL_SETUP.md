@@ -372,6 +372,17 @@ docker compose -f docker-compose.test.yml down
 docker compose exec vite npx vitest run
 ```
 
+Browser journey (registration, e-mail, dashboard, logout). It creates accounts, so it has no default
+target: point it at a throwaway stack, never at the development database.
+
+```powershell
+cd frontend
+$env:E2E_BASE_URL = "http://127.0.0.1:15173"       # address of the throwaway stack
+$env:E2E_MAILPIT_URL = "http://127.0.0.1:18025"
+$env:E2E_CHANNEL = "msedge"                        # installed browser to use
+npm run test:e2e
+```
+
 ### 7.2 Test Commands Reference
 
 ```powershell

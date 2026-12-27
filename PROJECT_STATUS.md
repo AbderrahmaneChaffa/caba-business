@@ -1,56 +1,52 @@
 # Caba Business : état du projet
 
-**Mis à jour le 27 décembre 2026**, après audit complet. L'ancienne version, qui annonçait la phase 2 terminée, reste consultable : `git show dff4024a:PROJECT_STATUS.md`.
+**Mis à jour le 27 décembre 2026**, après la livraison de la première version utilisable. L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
 
 ## En bref
 
-**L'application n'est pas utilisable aujourd'hui.** Aucun écran ne s'affiche, un nouveau compte est bloqué, et l'isolation entre entreprises n'est pas assurée. Le socle est récupérable sans tout réécrire. Aucun module métier n'est commencé.
-
-**Phase en cours** : audit terminé, en attente de validation. La stabilisation n'a pas démarré.
+**On peut créer un compte, confirmer son adresse, se connecter et ouvrir son tableau de bord.** Aucun module métier n'est commencé : le tableau de bord affiche donc des états vides.
 
 ## Chiffres vérifiés
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 42 réussis, 103 échoués, sur 145 |
-| Tests frontend | 0 |
-| Build frontend | Échec |
-| Erreurs TypeScript | 81 |
-| Migrations | 63, toutes valides sur PostgreSQL 16 vide |
-| Routes API | 53, aucune métier |
-| Base réelle | 5 rôles ; 0 permission, devise, plan, utilisateur |
-| Fichiers non sauvegardés dans Git | 170, dont tous les contrôleurs et modèles |
+| Tests backend | 138 réussis, 62 échoués, sur 200 (audit : 42 sur 145) |
+| Tests frontend | 55 réussis sur 55 (audit : 0) |
+| Parcours dans un navigateur (Edge) | 5 réussis sur 5, en développement et en production |
+| `npm run build` | Réussi (audit : échec) |
+| Erreurs TypeScript et ESLint | 0 |
+| Migrations | 64, toutes appliquées |
+
+Les 62 échecs backend viennent des modules métier absents, de la double authentification, de l'acceptation des invitations et de deux tests contradictoires sur le filtrage par espace. Aucune assertion n'a été modifiée pour réduire ce nombre.
 
 ## État par domaine
 
 | Domaine | État |
 |---|---|
-| Connexion, déconnexion, mot de passe oublié (API) | Implémentée et testée |
-| Schéma de base de données | Implémenté, corrections nécessaires |
-| Inscription, espaces de travail | Partiellement implémentée |
-| Profil, membres, invitations, 2FA | Défaut confirmé |
-| Rôles et permissions | Défaut confirmé |
-| Isolation entre entreprises | Défaut confirmé, fuite reproduite |
-| Interface React | Défaut confirmé, page blanche |
-| Abonnements | Partiellement implémentée (tables et modèles) |
-| 16 modules de l'interface | Placeholder |
-| Voyages, achats, dépenses, stock, ventes, coût de revient (API) | Absente |
-| IA vocale, OCR, rapports | Absente |
-| Docker, développement | Partiellement implémentée, planificateur en panne |
-| Docker, production et CI/CD | Défaut confirmé par lecture, non construite |
+| Page d'accueil, tarifs | Opérationnel |
+| Inscription, confirmation d'adresse, connexion, déconnexion, mot de passe oublié | Opérationnel |
+| Profil, changement de mot de passe, langue | Opérationnel |
+| Création et choix d'un espace de travail | Opérationnel |
+| Tableau de bord | Opérationnel ; chiffres vides tant que les modules n'existent pas |
+| Isolation entre entreprises | Fuite connue corrigée et testée sur les routes existantes ; à retester à chaque nouveau module |
+| Membres, rôles, invitations | API partielle, sans écran. **Accepter une invitation échoue** (`WorkspaceInvitation.php:81`) |
+| Abonnements | Essai de 14 jours créé à l'inscription ; ni paiement ni changement d'offre |
+| Double authentification | Non disponible (paquet absent), reportée |
+| Voyages, achats, dépenses, change, stock, ventes, rentabilité, rapports, voix | Non commencés |
+| Docker, développement | Opérationnel |
+| Docker, production et CI/CD | Non validé |
 
-## Priorités
+## À traiter avant une mise en production
 
-1. Sauvegarder le travail dans Git, sans les secrets.
-2. Tests fiables sur PostgreSQL.
-3. Isolation entre entreprises.
-4. Rôles et permissions.
-5. Comptes et équipe.
-6. Interface qui démarre et se connecte.
-7. Corrections du schéma, puis modules métier.
+1. Renouveler les secrets déjà exposés (mots de passe PostgreSQL et Redis, `APP_KEY`).
+2. Renseigner `FRONTEND_URL` et un vrai serveur d'envoi d'e-mails.
+3. Passer le jeton de session dans un cookie HttpOnly.
+4. Rédiger les conditions d'utilisation et la politique de confidentialité.
+5. Mettre à jour les dépendances PHP signalées.
 
 ## Rapports détaillés
 
+- [Captures d'écran](docs/captures/)
 - [Structure du projet](docs/audit/PROJECT_STRUCTURE_AUDIT.md)
 - [Backend](docs/audit/BACKEND_AUDIT.md)
 - [Frontend](docs/audit/FRONTEND_AUDIT.md)

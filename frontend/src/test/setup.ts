@@ -1,6 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+
+// Les pages sont importées à la demande : le premier import d'un fichier de test peut dépasser la
+// seconde accordée par défaut, surtout dans Docker sur un dossier Windows monté.
+configure({ asyncUtilTimeout: 8_000 });
 
 // API du navigateur absentes de jsdom. Les stockages (localStorage, sessionStorage) sont ceux de
 // jsdom, réels : la persistance de la session est justement ce qui est testé.

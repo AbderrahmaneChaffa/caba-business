@@ -5,6 +5,24 @@
 
 ---
 
+## [0.3.0] - 2026-12-27
+
+### Ajouté
+- Page d'accueil publique, inscription, connexion, confirmation d'adresse, mot de passe oublié, tableau de bord et profil, reliés à l'API. Interface en français, arabe (droite à gauche) et anglais.
+- Routes `GET /plans` et `GET /workspaces/{id}/dashboard`.
+- Mailpit pour lire les e-mails en local, environnement de test isolé (`docker-compose.test.yml`).
+- 55 tests frontend et 5 parcours dans un vrai navigateur.
+
+### Corrigé
+- Import de `@tanstack/react-query-devtools` et erreurs de compilation du frontend.
+- E-mail de confirmation jamais envoyé, qui bloquait tout nouveau compte.
+- Accès aux données d'un autre espace de travail par l'en-tête `X-Workspace-ID`.
+- Déconnexion : le jeton est révoqué par le serveur.
+- Planificateur qui redémarrait en boucle ; lenteur de l'API en développement.
+- Vite ne voyait pas les fichiers modifiés sous Docker Desktop.
+
+---
+
 ## [0.2.0] - 2026-12-08 (Phase 2 Complete)
 
 ### Added - Docker Infrastructure
