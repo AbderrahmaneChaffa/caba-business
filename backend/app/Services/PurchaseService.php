@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\ApiException;
 use App\Models\Currency;
+use App\Models\Expense;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchasePayment;
@@ -11,7 +12,6 @@ use App\Models\Trip;
 use App\Models\Unit;
 use App\Models\User;
 use Brick\Math\BigDecimal;
-use Brick\Math\RoundingMode;
 use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +29,7 @@ class PurchaseService
         private readonly ExchangeRateService $rates,
         private readonly UnitConverter $units,
         private readonly CodeGenerator $codes,
+        private readonly CostUpdater $costs,
     ) {
     }
 
@@ -44,6 +45,8 @@ class PurchaseService
         return DB::transaction(function () use ($id, $data, $user, $syncItems) {
             $purchase = $id ? Purchase::lockForUpdate()->findOrFail($id) : new Purchase();
             $purchase->ensureEditable();
+            $previousTrip = $purchase->trip_id;
+            $this->costs->lockTrips($previousTrip, $data['trip_id'] ?? null);
 
             // Un achat deja rattache a un voyage annule depuis peut encore etre corrige
             if (($data['trip_id'] ?? null) && $data['trip_id'] !== $purchase->trip_id) {
@@ -54,7 +57,7 @@ class PurchaseService
 
             if (isset($data['exchange_rate']) || !$purchase->exists || $purchase->isDirty('currency_id')) {
                 $this->refuseCurrencyChangeOncePaid($purchase);
-                $purchase->fill($this->rate(
+                $purchase->fill($this->rates->resolve(
                     Currency::findOrFail($purchase->currency_id),
                     $purchase->order_date->toDateString(),
                     $purchase->trip,
@@ -77,9 +80,10 @@ class PurchaseService
             $this->settle($purchase);
             $purchase->save();
             $syncItems($purchase, $result['items']);
+            $this->followTrip($purchase, $previousTrip);
 
             return $purchase;
-        });
+        }, 3);
     }
 
     /**
@@ -106,6 +110,7 @@ class PurchaseService
                 'cancelled_by' => $cancelled ? $user->id : null,
                 'cancel_reason' => $cancelled ? $data['reason'] : null,
             ]);
+            $this->costs->refresh([$purchase->trip_id], [$purchase->id]);
 
             return $purchase;
         });
@@ -135,7 +140,7 @@ class PurchaseService
                 throw ValidationException::withMessages([$sameCurrency ? 'amount' : 'settled_amount' => __('validation.payment_too_large')]);
             }
 
-            $rate = $this->rate(Currency::findOrFail($data['currency_id']), $data['payment_date'], $purchase->trip, $data['exchange_rate'] ?? null)['exchange_rate'];
+            $rate = $this->rates->resolve(Currency::findOrFail($data['currency_id']), $data['payment_date'], $purchase->trip, $data['exchange_rate'] ?? null)['exchange_rate'];
 
             $purchase->payments()->create([
                 ...Arr::only($data, ['payment_method_id', 'currency_id', 'amount', 'payment_date', 'reference', 'notes']),
@@ -170,6 +175,15 @@ class PurchaseService
         });
     }
 
+    /** Les depenses propres a l'achat changent de voyage avec lui, puis toutes sont repartagees. */
+    private function followTrip(Purchase $purchase, ?string $previousTrip): void
+    {
+        if ($previousTrip !== $purchase->trip_id) {
+            $purchase->expenses()->each(fn (Expense $expense) => $expense->update(['trip_id' => $purchase->trip_id]));
+        }
+        $this->costs->refresh([$previousTrip, $purchase->trip_id], [$purchase->id]);
+    }
+
     /** Paye et reste a payer, recalcules depuis les paiements valides. */
     private function settle(Purchase $purchase): void
     {
@@ -188,20 +202,6 @@ class PurchaseService
             'balance_due' => (string) $balance,
             'balance_due_dzd' => (string) $this->rates->amount($balance->multipliedBy($purchase->exchange_rate)),
         ]);
-    }
-
-    /** Un taux saisi prime ; sinon celui du voyage, puis celui de l'entreprise a la date de l'operation. */
-    private function rate(Currency $currency, string $date, ?Trip $trip, ?string $manual): array
-    {
-        $suggested = $this->rates->suggest($currency, $date, $trip);
-
-        if ($manual !== null && !$currency->is_base && !($suggested && BigDecimal::of($manual)->isEqualTo($suggested['rate']))) {
-            return ['exchange_rate' => (string) BigDecimal::of($manual)->toScale(ExchangeRateService::RATE_SCALE, RoundingMode::HalfEven), 'rate_origin' => 'manual', 'exchange_rate_id' => null];
-        }
-
-        return $suggested
-            ? ['exchange_rate' => $suggested['rate'], 'rate_origin' => $suggested['origin'], 'exchange_rate_id' => $suggested['exchange_rate']?->id]
-            : throw new ApiException(422, 'RATE_MISSING', "No exchange rate for {$currency->code} on or before {$date}.");
     }
 
     private function refuseCurrencyChangeOncePaid(Purchase $purchase): void

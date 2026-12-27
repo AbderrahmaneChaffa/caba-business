@@ -177,6 +177,7 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
 
         $documents('trip', 'trips');
         $documents('purchase', 'purchases');
+        $documents('expense', 'expenses');
 
         Route::controller(\App\Http\Controllers\Api\TripController::class)->prefix('trips')->name('trips.')->group(function () {
             Route::get('/', 'index')->middleware('permission:view_trips')->name('index');
@@ -226,16 +227,25 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
                 Route::post('/{purchase}/payments/{payment}/cancel', 'cancelPayment')->middleware('permission:manage_purchase_payments')->name('payments.cancel');
             });
         });
+
+        // Depenses (phase 4) : seule une depense approuvee compte et se repartit
+        Route::controller(\App\Http\Controllers\Api\ExpenseController::class)->prefix('expenses')->name('expenses.')->group(function () {
+            Route::get('/', 'index')->middleware('permission:view_expenses')->name('index');
+            Route::post('/', 'store')->middleware('permission:create_expenses')->name('store');
+            Route::post('/allocation-preview', 'previewAllocation')->middleware('permission:allocate_expenses')->name('allocation-preview');
+            Route::get('/{expense}', 'show')->middleware('permission:view_expenses')->name('show');
+            Route::put('/{expense}', 'update')->middleware('permission:edit_expenses')->name('update');
+            Route::delete('/{expense}', 'destroy')->middleware('permission:delete_expenses')->name('destroy');
+            Route::put('/{expense}/allocation', 'allocate')->middleware('permission:allocate_expenses')->name('allocate');
+            Route::put('/{expense}/approve', 'approve')->middleware('permission:approve_expenses')->name('approve');
+            Route::put('/{expense}/reject', 'reject')->middleware('permission:approve_expenses')->name('reject');
+            Route::put('/{expense}/cancel', 'cancel')->middleware('permission:approve_expenses')->name('cancel');
+        });
     });
 
     // ========================================================================
-    // MODULES A VENIR (phases 4 a 12)
+    // MODULES A VENIR (phases 5 a 12)
     // ========================================================================
-
-    // Expenses
-    // Route::apiResource('/workspaces/{workspace}/expenses', \App\Http\Controllers\Api\ExpenseController::class)->names('expenses');
-    // Route::post('/workspaces/{workspace}/expenses/bulk-allocate', \App\Http\Controllers\Api\ExpenseController::class.'@bulkAllocate')->name('expenses.bulk-allocate');
-    // Route::get('/workspaces/{workspace}/expenses/unallocated', \App\Http\Controllers\Api\ExpenseController::class.'@unallocated')->name('expenses.unallocated');
 
     // Inventory
     // Route::get('/workspaces/{workspace}/inventory/stock', \App\Http\Controllers\Api\InventoryController::class.'@stock')->name('inventory.stock');

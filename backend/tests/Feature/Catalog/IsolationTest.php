@@ -235,7 +235,7 @@ test('toute route d\'un espace exige connexion, appartenance et permission decla
 
 test('tout modele portant workspace_id est cloisonne, ou explicitement en attente de son module', function () {
     // A reduire a chaque phase : ces modeles n'ont encore aucune route
-    $pending = ['Customer', 'ExchangeRateNotebook', 'Expense', 'InventoryBatch', 'Sale', 'UsageTracking', 'Warehouse'];
+    $pending = ['Customer', 'ExchangeRateNotebook', 'InventoryBatch', 'Sale', 'UsageTracking', 'Warehouse'];
     // Lus avant que l'espace soit etabli, ou toujours a travers l'espace lui-meme
     $throughWorkspace = ['Role', 'Subscription', 'User', 'WorkspaceInvitation', 'WorkspaceMember', 'WorkspaceSetting'];
 

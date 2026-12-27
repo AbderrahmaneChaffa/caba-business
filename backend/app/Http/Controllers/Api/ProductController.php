@@ -12,6 +12,7 @@ use App\Models\Unit;
 use App\Models\Workspace;
 use App\Rules\InWorkspace;
 use App\Services\CodeGenerator;
+use App\Services\CostUpdater;
 use App\Services\PlanLimits;
 use App\Services\PurchasePriceCalculator;
 use App\Services\UnitConverter;
@@ -32,6 +33,7 @@ class ProductController extends Controller
         private readonly CodeGenerator $codes,
         private readonly PlanLimits $limits,
         private readonly UnitConverter $units,
+        private readonly CostUpdater $costs,
     ) {
     }
 
@@ -160,6 +162,10 @@ class ProductController extends Controller
     {
         $product->fill(Arr::except($data, ['packagings', 'variants']))->save();
         $product->unsetRelations();
+
+        if (!$product->wasRecentlyCreated && $product->wasChanged(['weight', 'volume'])) {
+            $this->costs->productMeasured($product);
+        }
 
         if (array_key_exists('packagings', $data)) {
             $this->validatePackagings($product, $data['packagings']);

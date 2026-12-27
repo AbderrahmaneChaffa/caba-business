@@ -70,6 +70,24 @@ class ExchangeRateService
         return $rate ? ['rate' => $rate->rate, 'origin' => 'workspace', 'exchange_rate' => $rate] : null;
     }
 
+    /**
+     * Taux a recopier sur une operation : celui saisi, sinon celui propose.
+     *
+     * @return array{exchange_rate: string, rate_origin: string, exchange_rate_id: ?string}
+     */
+    public function resolve(Currency $currency, string $date, ?Trip $trip, ?string $manual): array
+    {
+        $suggested = $this->suggest($currency, $date, $trip);
+
+        if ($manual !== null && !$currency->is_base && !($suggested && BigDecimal::of($manual)->isEqualTo($suggested['rate']))) {
+            return ['exchange_rate' => (string) BigDecimal::of($manual)->toScale(self::RATE_SCALE, RoundingMode::HalfEven), 'rate_origin' => 'manual', 'exchange_rate_id' => null];
+        }
+
+        return $suggested
+            ? ['exchange_rate' => $suggested['rate'], 'rate_origin' => $suggested['origin'], 'exchange_rate_id' => $suggested['exchange_rate']?->id]
+            : throw new ApiException(422, 'RATE_MISSING', "No exchange rate for {$currency->code} on or before {$date}.");
+    }
+
     /** Dernier taux officiel connu a une date. */
     public function official(Currency $currency, string $date): ?ExchangeRate
     {

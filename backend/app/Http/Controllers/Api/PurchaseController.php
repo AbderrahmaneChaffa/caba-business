@@ -100,7 +100,7 @@ class PurchaseController extends Controller
     {
         $purchase = Purchase::findOrFail($purchase);
 
-        if ($purchase->status !== 'draft' || $purchase->payments()->exists()) {
+        if ($purchase->status !== 'draft' || $purchase->payments()->exists() || $purchase->expenses()->exists()) {
             throw new ApiException(409, 'IN_USE', 'Only a draft can be deleted. Cancel this purchase instead.');
         }
         $purchase->delete();

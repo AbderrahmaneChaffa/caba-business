@@ -15,6 +15,8 @@ class ExpenseCategoryResource extends JsonResource
             'name' => $this->name,
             'slug' => $this->slug,
             'description' => $this->description,
+            // Repartition habituelle, a titre de conseil
+            'allocation_type' => $this->allocation_type,
             'is_active' => $this->is_active,
             'is_shared' => $this->isShared(),
         ];

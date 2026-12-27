@@ -6,6 +6,7 @@ use App\Concerns\BelongsToWorkspace;
 use App\Concerns\RecordsAudit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Ligne d'achat. line_total est le prix net de la remise de ligne, dans la devise de l'achat ;
@@ -47,6 +48,11 @@ class PurchaseItem extends Model
     public function purchase(): BelongsTo
     {
         return $this->belongsTo(Purchase::class)->withTrashed();
+    }
+
+    public function allocations(): HasMany
+    {
+        return $this->hasMany(ExpenseAllocation::class);
     }
 
     public function product(): BelongsTo

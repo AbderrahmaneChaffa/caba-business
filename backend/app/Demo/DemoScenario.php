@@ -44,6 +44,7 @@ class DemoScenario
             $this->suppliersAndProducts();
             $this->ratesAndTrips();
             $this->purchases();
+            $this->expenses();
         });
 
         return $this->created;
@@ -166,6 +167,32 @@ class DemoScenario
             if ($received !== null) {
                 $this->api->put("purchases/{$this->ids[$code]}/status", ['status' => 'received', 'received_date' => $this->day($received)], 'staff');
             }
+        }
+    }
+
+    private function expenses(): void
+    {
+        // [voyage, achat, categorie, beneficiaire, jour, devise, montant, repartition, estimee, saisie par]
+        $expenses = [
+            // 485 EUR de frais : avec 100 EUR de marchandise, la montre revient a 365,625 DZD
+            'DEMO-D1' => ['DEMO-IST', null, 'travel-accommodation', 'Compagnie aérienne (fictive)', 0, 'EUR', '210', 'proportional_value', false, 'owner'],
+            'DEMO-D2' => ['DEMO-IST', null, 'travel-accommodation', 'Hôtel, Istanbul', 5, 'EUR', '155', 'proportional_value', false, 'owner'],
+            'DEMO-D3' => ['DEMO-IST', null, 'transport-shipping', 'Taxis et excédent de bagages', 6, 'EUR', '120', 'proportional_weight', false, 'owner'],
+
+            'DEMO-D4' => ['DEMO-CAN', null, 'travel-accommodation', 'Compagnie aérienne (fictive)', 29, 'DZD', '185000', 'proportional_value', false, 'admin'],
+            'DEMO-D5' => ['DEMO-CAN', null, 'transport-shipping', 'Transitaire (fictif), fret groupé', 36, 'USD', '900', 'proportional_weight', true, 'admin'],
+            'DEMO-D6' => ['DEMO-CAN', 'DEMO-A2', 'quality-control', 'Inspection avant départ', 34, 'CNY', '350', 'proportional_quantity', false, 'admin'],
+            // Saisie par un employe : elle attend l'approbation et ne compte pas encore
+            'DEMO-D7' => ['DEMO-CAN', null, 'travel-accommodation', 'Taxi, visite de fournisseurs', 35, 'CNY', '240', null, false, 'staff'],
+            // Sans voyage ni achat : un frais general, qui ne pese sur aucun produit
+            'DEMO-D8' => [null, null, 'office-administrative', 'Abonnement téléphonique', 20, 'DZD', '2500', null, false, 'admin'],
+        ];
+        foreach ($expenses as $code => [$trip, $purchase, $category, $vendor, $day, $currency, $amount, $method, $estimated, $as]) {
+            $this->ensure($code, 'expenses', 'expenses', ['code' => $code], array_filter([
+                'trip_id' => $trip ? $this->ids[$trip] : null, 'purchase_id' => $purchase ? $this->ids[$purchase] : null,
+                'expense_category_id' => $this->ids[$category], 'vendor' => $vendor, 'expense_date' => $this->day($day),
+                'currency_id' => $this->ids[$currency], 'amount' => $amount, 'allocation_type' => $method, 'is_estimated' => $estimated,
+            ], fn ($value) => $value !== null), $as);
         }
     }
 

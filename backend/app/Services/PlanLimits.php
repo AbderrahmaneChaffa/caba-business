@@ -39,7 +39,7 @@ class PlanLimits
 
     private function maximum(string $limit): ?int
     {
-        $workspace = Workspace::whereKey(CurrentWorkspace::id())->lockForUpdate()->firstOrFail();
+        $workspace = Workspace::whereKey(CurrentWorkspace::id())->lock('for no key update')->firstOrFail();
         $plan = $workspace->currentSubscription?->plan ?? Plan::where('slug', 'free')->first();
 
         return $plan?->limits[$limit] ?? null;

@@ -318,8 +318,9 @@ test('Staff can create expenses', function () {
         ->postJson("/api/v1/workspaces/{$this->workspace->id}/expenses", [
             'expense_category_id' => $category->id,
             'code' => 'EXP-STAFF',
+            'expense_date' => '2026-12-20',
             'amount' => 1000,
-            'currency' => 'DZD',
+            'currency_id' => \App\Models\Currency::where('is_base', true)->value('id'),
         ]);
 
     $response->assertStatus(201);

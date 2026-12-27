@@ -22,13 +22,6 @@ beforeEach(function () {
     ])->assertCreated()->json('data.id');
 });
 
-function sumOf(array $rows, string ...$columns): string
-{
-    return (string) array_reduce($rows, fn (BigDecimal $sum, array $row) => array_reduce(
-        $columns, fn (BigDecimal $sum, string $column) => $sum->plus($row[$column]), $sum
-    ), BigDecimal::zero()->toScale(6));
-}
-
 test('10 cartons de 40 pieces a 10 EUR : 100 EUR, 25 000 DZD, 0,25 EUR et 62,50 DZD la piece', function (string $basis, string $price) {
     purchase($this->company, ['items' => [['price_basis' => $basis, 'unit_price' => $price]]])->assertCreated()
         ->assertJsonPath('data.code', 'PUR-0001')
@@ -228,6 +221,7 @@ test('un voyage annule refuse un achat ; un voyage ou un fournisseur utilise ne 
     $this->company->get("trips/{$trip}/summary")->assertOk()->assertExactJson(['data' => [
         'budget_dzd' => '100000.000000',
         'purchases' => ['count' => 1, 'total_dzd' => '25000.000000', 'balance_due_dzd' => '25000.000000'],
+        'expenses' => ['count' => 0, 'total_dzd' => '0', 'pending_dzd' => '0', 'unallocated_dzd' => '0', 'by_category' => []],
         'spent_dzd' => '25000.000000', 'remaining_dzd' => '75000.000000', 'used_percent' => '25.00',
     ]]);
 

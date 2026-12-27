@@ -6,6 +6,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
+use Brick\Math\BigDecimal;
 
 /**
  * Entreprise de test : un espace, et un membre par role demande.
@@ -121,4 +122,12 @@ function purchase(Company $company, array $data = [], string $as = 'owner')
         'supplier_id' => $data['supplier_id'] ?? supplier($company),
         'order_date' => '2026-12-20', 'currency_id' => currency('EUR'), 'exchange_rate' => '250', 'status' => 'ordered', ...$data,
     ], $as);
+}
+
+/** Somme exacte d'une ou plusieurs colonnes. */
+function sumOf(array $rows, string ...$columns): string
+{
+    return (string) array_reduce($rows, fn (BigDecimal $sum, array $row) => array_reduce(
+        $columns, fn (BigDecimal $sum, string $column) => $sum->plus($row[$column]), $sum
+    ), BigDecimal::zero()->toScale(6));
 }

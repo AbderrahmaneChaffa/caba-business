@@ -21,7 +21,7 @@ class DashboardController extends Controller
             'overview' => [
                 'revenue' => $this->total($workspace, 'sales', 'total_amount_dzd', ['confirmed', 'partial', 'delivered']),
                 'purchases' => $this->total($workspace, 'purchases', 'total_amount_dzd', ['ordered', 'partial', 'received']),
-                'expenses' => $this->total($workspace, 'expenses', 'amount_dzd', ['approved', 'allocated']),
+                'expenses' => $this->total($workspace, 'expenses', 'amount_dzd', ['approved']),
                 // La marge depend du cout de revient, calcule par le futur module Rentabilite
                 'margin' => null,
             ],

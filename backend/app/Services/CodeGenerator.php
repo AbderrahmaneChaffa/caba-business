@@ -19,7 +19,8 @@ class CodeGenerator
      */
     public function next(string $model, string $prefix): string
     {
-        Workspace::whereKey(CurrentWorkspace::id())->lockForUpdate()->first();
+        // « no key » : n'arrete pas les ecritures simultanees qui ne font que citer l'espace. Toujours le dernier verrou pris.
+        Workspace::whereKey(CurrentWorkspace::id())->lock('for no key update')->first();
 
         // Les fiches supprimees comptent : un code deja imprime ne designe jamais une autre fiche
         $last = $model::query()->withoutGlobalScope(SoftDeletingScope::class)

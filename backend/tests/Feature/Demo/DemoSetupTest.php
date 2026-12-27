@@ -98,4 +98,11 @@ it('follows the reference scenario of the specifications', function () {
         ->total_amount_dzd->toBe('25000.000000')->balance_due->toBe('0.000000')
         ->and($purchases['DEMO-A2'])->status->toBe('ordered')->total_amount->toBe('3560.000000')->balance_due->toBe('960.000000')
         ->and($purchases['DEMO-A3'])->currency_id->not->toBe($purchases['DEMO-A2']->currency_id)->paid_amount->toBe('0.000000');
+
+    // 485 EUR de frais : 25 000 + 121 250 DZD pour 400 montres, soit 365,625 DZD piece
+    $watches = DB::table('expense_allocations')->join('purchase_items', 'purchase_items.id', '=', 'purchase_item_id')
+        ->where('purchase_id', $purchases['DEMO-A1']->id)->sum('allocated_amount');
+    expect($watches)->toBe('121250.000000')
+        ->and(DB::table('expenses')->pluck('status', 'code')->all())->toMatchArray(['DEMO-D1' => 'approved', 'DEMO-D7' => 'submitted', 'DEMO-D8' => 'approved'])
+        ->and(DB::table('expenses')->whereNotNull('allocation_issue')->count())->toBe(0);
 });

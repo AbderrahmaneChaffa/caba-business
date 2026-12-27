@@ -153,6 +153,12 @@ class Purchase extends Model
         return $this->hasMany(PurchasePayment::class)->orderBy('payment_date')->orderBy('created_at');
     }
 
+    /** Depenses propres a cet achat ; celles du voyage pesent aussi sur lui, par leurs parts. */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
+
     public function documents(): MorphMany
     {
         return $this->morphMany(Document::class, 'related');
