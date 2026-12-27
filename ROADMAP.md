@@ -1,229 +1,151 @@
-# Caba Business - Development Roadmap (Summary)
+# Feuille de route
 
-**Version:** 1.1  
-**Last Updated:** December 8, 2026  
-**Current Phase:** 2 - Project Initialization (COMPLETE)  
-**Next Phase:** 3 - Auth, Workspaces, Tenant Isolation
+**Mise à jour : 27 décembre 2026**, après l'[audit de reprise](docs/audit/AUDIT_REPRISE.md). Elle remplace la version du 8 décembre.
 
----
+Une phase est terminée quand tous ses critères sont vérifiés par des tests, dans un vrai navigateur, et sur PostgreSQL. L'existence des fichiers ne suffit pas.
 
-## Timeline Overview
+## Vue d'ensemble
 
-```
-Dec 2026                    Jan 2027                    Feb 2027
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ Phase 0-1: Analysis & Architecture  ████████████  (COMPLETE - Dec 8)        │
-│ Phase 2: Project Initialization     ████████████  (COMPLETE - Dec 8)        │
-│ Phase 3: Foundation & Auth          ████████████  (Week 1-2)                │
-│ Phase 4-5: Core Business Logic      ████████████████  (Week 3-5)            │
-│ Phase 6: Financial Engine           ████████████  (Week 6)                  │
-│ Phase 7: Inventory & Sales          ████████████████  (Week 7-8)            │
-│ Phase 8-9: Dashboard, UI, PWA       ████████████████  (Week 9-10)           │
-│ Phase 10-11: AI, Voice, OCR         ██████████████████  (Week 11-13)        │
-│ Phase 12: Subscriptions & Payments  ████████████  (Week 14)                 │
-│ Phase 13-14: Hardening & Deploy     ████████████  (Week 15-16)              │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+| # | Phase | État | Dépend de |
+|---|---|---|---|
+| 0 | Socle : comptes, espaces, e-mails, Docker | **Terminée** (sauf double authentification, reportée) | - |
+| 1 | Référentiels : devises, taux, unités, catégories, fournisseurs, produits | **En cours** | 0 |
+| 2 | Voyages, et carnet de change | À faire | 1 |
+| 3 | Achats et lignes d'achat | À faire | 1, 2 |
+| 4 | Dépenses et répartition des frais | À faire | 2, 3 |
+| 5 | Coût de revient réel | À faire | 3, 4 |
+| 5 bis | Équipe et paramètres de l'espace | À faire | 0 |
+| 6 | Stocks | À faire | 5 |
+| 7 | Clients et ventes | À faire | 6 |
+| 8 | Factures et paiements | À faire | 7 |
+| 9 | Rentabilité, prix de vente, marges | À faire | 5, 7 |
+| 10 | IA : voix, extraction, OCR | À faire | 3, 4, 7 |
+| 11 | Rapports et exports | À faire | 9 |
+| 12 | Abonnements et paiements SaaS | Partielle | 0 |
+| 13 | PWA, synchronisation, notifications | Partielle | 3, 4 |
+| 14 | Sécurité, performances, production | Partielle | toutes |
 
----
+### Écarts avec l'ordre demandé
 
-## Phase Details
+L'ordre des 14 phases est conservé. Trois précisions :
 
-### Phase 0-1: Analysis & Architecture ✅ DONE
-**Duration:** 3 days  
-**Deliverables:** 10 architecture documents  
-**Status:** Complete
+- **Carnet de change ajouté à la phase 2.** Il est obligatoire dans les spécifications mais absent des 14 phases. L'argent se change pour un voyage, et le taux réellement payé sert ensuite aux achats.
+- **Phase 5 bis ajoutée.** L'équipe (membres, invitations, rôles) et les paramètres n'étaient dans aucune phase, alors que les offres payantes vendent plusieurs utilisateurs.
+- **Les limites d'une offre sont contrôlées dès qu'un module arrive**, sans attendre la phase 12. Sinon des comptes dépasseraient leur limite avant qu'elle existe.
 
-### Phase 2: Project Initialization ✅ DONE
-**Duration:** 2 days  
-**Completed:** December 8, 2026  
-**Deliverables:**
-- Docker infrastructure (7 services)
-- Laravel 13 modular backend scaffold
-- React 18 + TypeScript + Vite frontend scaffold
-- PWA configuration
-- CI/CD pipeline
-- Developer scripts
-- Documentation
+## Critères de validation communs à toutes les phases
 
-### Phase 3: Auth, Workspaces, Tenant Isolation (Week 1-2)
-**Duration:** 5 days  
-**Target:** Week 1-2 (Dec 9-20)  
-**Tasks:**
-- [ ] User registration, login, email verification
-- [ ] Two-factor authentication (TOTP)
-- [ ] Workspace CRUD, member invitations
-- [ ] Role-based access control (5 roles)
-- [ ] **Tenant isolation middleware + global scopes**
-- [ ] **Automated cross-tenant isolation tests**
-- [ ] Workspace settings (currency, language, timezone)
+1. Un membre d'un autre espace n'obtient rien : lecture, création, modification, suppression, et identifiant étranger glissé dans un formulaire.
+2. Chaque route vérifie une permission. Un rôle non autorisé reçoit un refus de l'API, pas seulement un bouton masqué.
+3. Les calculs se font côté Laravel en décimal exact. Aucun nombre à virgule flottante ne sert à un montant.
+4. Tests sur PostgreSQL isolé. Aucun nouvel échec, aucune assertion modifiée pour faire passer un test.
+5. Parcours complet dans un vrai navigateur, sur bureau et mobile, en français et en arabe.
+6. Aucun bouton sans effet, aucune donnée fictive.
+7. Documentation à jour et commit local.
 
-### Phase 4: Trips, Suppliers, Products, Purchases (Week 3-4)
-**Duration:** 7 days  
-**Target:** Week 3-4 (Dec 23 - Jan 5)  
-**Tasks:**
-- [ ] Trip management (4 statuses, budget, summary)
-- [ ] Supplier management (contacts, history)
-- [ ] Product management (variants, units, images)
-- [ ] Purchase management (multi-currency, items, payments)
-- [ ] Unit conversion system (carton ↔ pieces)
+## Détail des phases
 
-### Phase 5: Expenses & Exchange Rates (Week 5)
-**Duration:** 5 days  
-**Target:** Week 5 (Jan 6-10)  
-**Tasks:**
-- [ ] 12 default expense categories
-- [ ] Expense CRUD with allocation
-- [ ] **Allocation engine (6 methods)**
-- [ ] Currency management (7 default + custom)
-- [ ] Exchange rate types (official, actual, custom, transaction)
-- [ ] Currency exchange notebook
+### Phase 1 : référentiels
 
-### Phase 6: Financial Calculation Engine ⭐ (Week 6)
-**Duration:** 5 days  
-**Priority:** CRITICAL  
-**Target:** Week 6 (Jan 13-17)  
-**Tasks:**
-- [ ] Landed cost calculation
-- [ ] Unit cost calculation
-- [ ] Margin/markup formulas
-- [ ] Price suggestion engine (6 margin tiers + custom)
-- [ ] Algerian rounding (nearest 50 DZD)
-- [ ] Multi-unit simulation
-- [ ] Profitability snapshots (trip, product, period)
-- [ ] **Extensive automated financial tests**
+**Compris**
+- Devises : 8 devises communes (AED ajoutée), devises propres à l'espace.
+- Taux de change : officiel, réel, personnalisé ; historique ; taux applicable à une date ; conversion.
+- Unités communes et propres à l'espace ; conditionnement par produit (« 1 carton = 40 pièces »).
+- Catégories de produits et de dépenses.
+- Fournisseurs avec plusieurs contacts.
+- Produits avec conditionnements et variantes ; limite de l'offre appliquée.
+- Aperçu du prix d'achat par pièce et en dinars, hors frais.
+- Fondations : filtre par espace, codes propres à chaque espace, journal d'audit.
 
-### Phase 7: Inventory & Sales (Week 7-8)
-**Duration:** 7 days  
-**Target:** Week 7-8 (Jan 20-31)  
-**Tasks:**
-- [ ] Warehouses, inventory batches
-- [ ] FIFO & Weighted Average costing
-- [ ] Stock movements, adjustments, transfers
-- [ ] Low stock alerts
-- [ ] Customer management
-- [ ] Sales with multi-unit, invoices
-- [ ] COGS calculation (FIFO/WAC)
-- [ ] Returns & refunds
+**Non compris** : photos des produits (facultatives, demandent le stockage de fichiers), historique des prix fournisseur (vient des achats), alertes de stock (phase 6).
 
-### Phase 8: Dashboard & Reporting (Week 9)
-**Duration:** 5 days  
-**Target:** Week 9 (Feb 3-7)  
-**Tasks:**
-- [ ] KPI dashboard (purchases, expenses, revenue, profit)
-- [ ] Charts (Recharts): trends, comparisons
-- [ ] Trip profitability comparison
-- [ ] PDF/Excel exports
-- [ ] Drill-down to records
+**Validé si**
+- 10 cartons de 40 pièces à 100 EUR donnent 400 pièces, 10 EUR par carton, 0,25 EUR par pièce et 62,50 DZD par pièce à un taux de 250.
+- Un taux enregistré n'est jamais modifié ; une date passée retrouve le taux de l'époque.
+- Deux espaces peuvent utiliser les mêmes codes et codes-barres.
 
-### Phase 9: Responsive UI & PWA (Week 10)
-**Duration:** 5 days  
-**Target:** Week 10 (Feb 10-14)  
-**Tasks:**
-- [ ] Desktop layout (sidebar + top nav)
-- [ ] Mobile layout (bottom nav + drawer)
-- [ ] RTL support (Arabic)
-- [ ] Dark/Light mode
-- [ ] **PWA: Manifest, Service Worker, Offline**
-- [ ] IndexedDB drafts + sync
-- [ ] Install prompt, update notification
+### Phase 2 : voyages et carnet de change
 
-### Phase 10: NVIDIA AI & Voice Assistant (Week 11-12)
-**Duration:** 7 days  
-**Target:** Week 11-12 (Feb 17-28)  
-**Tasks:**
-- [ ] Nemotron provider abstraction
-- [ ] Structured extraction (purchase, expense, sale, query)
-- [ ] Voice pipeline: Audio → STT → Intent → Extract → Confirm → Execute
-- [ ] French, Arabic, mixed language support
-- [ ] Confirmation UI with manual correction
-- [ ] Quota management per workspace
+Voyage (destination, dates, budget, statut), taux propres au voyage, opérations de change avec taux effectif et coût du change par rapport au taux officiel.
 
-### Phase 11: OCR Document Intelligence (Week 13)
-**Duration:** 5 days  
-**Target:** Week 13 (Mar 3-7)  
-**Tasks:**
-- [ ] OCR provider abstraction
-- [ ] Invoice/receipt/label extraction
-- [ ] Verification UI
-- [ ] Duplicate detection
+**Validé si** : payer 25 000 DZD pour 100 EUR donne un taux effectif de 250, et un surcoût de 1 000 DZD (4,17 %) face à un taux officiel de 240. Un voyage annulé n'accepte plus d'opération.
 
-### Phase 12: Subscriptions & Payments (Week 14)
-**Duration:** 5 days  
-**Target:** Week 14 (Mar 10-14)  
-**Tasks:**
-- [ ] 4-tier plans (Free, Starter, Pro, Business)
-- [ ] Usage tracking & enforcement
-- [ ] Upgrade/downgrade with proration
-- [ ] Manual payment workflow (bank transfer + proof)
-- [ ] Admin validation queue
-- [ ] Payment provider interface (CIB/Edahabia ready)
+### Phase 3 : achats
 
-### Phase 13: Security, Performance, Testing (Week 15)
-**Duration:** 5 days  
-**Target:** Week 15 (Mar 17-21)  
-**Tasks:**
-- [ ] Security hardening (headers, rate limits, uploads)
-- [ ] Performance optimization (indexes, caching, queues)
-- [ ] Load testing (k6)
-- [ ] Penetration testing (OWASP ZAP)
-- [ ] Full test suite execution
+Achat rattaché à un fournisseur et à un voyage, lignes par conditionnement, remise par ligne ou globale, paiements partiels, facture jointe. **Le taux utilisé est recopié sur l'achat.**
 
-### Phase 14: Staging & Production Deploy (Week 16)
-**Duration:** 3 days  
-**Target:** Week 16 (Mar 24-26)  
-**Tasks:**
-- [ ] Staging environment
-- [ ] SSL, monitoring, backups
-- [ ] Production deployment
-- [ ] Go-live checklist
-- [ ] Disaster recovery tested
+**Validé si** : modifier ou supprimer un taux ne change aucun achat passé. La remise n'est déduite qu'une fois. Le total de l'achat est la somme exacte de ses lignes.
 
----
+### Phase 4 : dépenses et répartition
 
-## Key Milestones
+Dépense estimée ou réelle, liée à un voyage ou à un achat, reçu joint, répartition par valeur, quantité, poids, volume ou montants saisis.
 
-| Milestone | Target Week | Criteria |
-|-----------|-------------|----------|
-| M1: Foundation Ready | 2 | Auth, workspaces, isolation tests pass |
-| M2: Core Business | 4 | Trips, suppliers, products, purchases working |
-| M3: Financial Engine | 6 | All calculations verified |
-| M4: Complete Operations | 8 | Inventory + Sales functional |
-| M5: Intelligence | 13 | AI + Voice + OCR integrated |
-| M6: SaaS Ready | 14 | Subscriptions + Payments working |
-| M7: Production Ready | 16 | Security, performance, deploy validated |
+**Validé si** : la somme des parts égale toujours la dépense, au millionième près, y compris quand la division ne tombe pas juste. Poids manquant : refus expliqué, pas de part à zéro silencieuse.
 
----
+### Phase 5 : coût de revient réel
 
-## Risk Mitigation
+Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; distinction estimé / réel.
 
-| Risk | Mitigation |
-|------|------------|
-| PHP/Composer not installed | Using Docker-only PHP (Laravel Sail pattern) |
-| AI API unavailable | Fallback to manual entry; queue for retry |
-| Darija STT accuracy low | Make voice optional; test with real recordings |
-| Financial calc bugs | 100+ automated test cases; decimal library |
-| Tenant isolation bypass | Automated tests; code review; RLS |
-| Mobile performance | PWA caching; lazy loading; optimize for 3G |
+**Validé si** : le scénario de référence donne 585 EUR, **1,4625 EUR** et **365,625 DZD** par pièce à un taux de 250. Une dépense arrivée après une vente ne touche que le stock restant.
 
----
+### Phase 5 bis : équipe et paramètres
 
-## Resource Requirements
+Écran des membres, correction de l'acceptation d'une invitation, rôles, paramètres de l'espace.
 
-| Resource | Specification |
-|----------|---------------|
-| **Developer** | 1 (full-stack, all roles) |
-| **PHP** | 8.3+ (via Docker) |
-| **Node.js** | 20+ (via Docker) |
-| **Database** | PostgreSQL 16+ (Docker) |
-| **Cache/Queue** | Redis 7+ (Docker) |
-| **AI API** | NVIDIA Nemotron (API key needed) |
-| **STT API** | Whisper or similar (for voice) |
-| **OCR** | Tesseract (local) or cloud API |
-| **Storage** | S3-compatible (MinIO for dev) |
-| **Monitoring** | Prometheus + Grafana (prod) |
+**Validé si** : une personne invitée rejoint l'espace par son e-mail et ne voit que ce que son rôle permet.
 
----
+### Phase 6 : stocks
 
-**Next Review:** Start of Phase 3  
-**Document Owner:** Principal Architect
+Dépôts, lots, entrées depuis les achats, ajustements, transferts, valorisation FIFO et coût moyen, alertes de stock bas.
+
+**Validé si** : deux sorties simultanées ne peuvent pas rendre le stock négatif. La valeur du stock égale la somme des lots restants.
+
+### Phase 7 : clients et ventes
+
+Clients, ventes par pièce, paquet ou carton, coût des ventes figé, retours.
+
+**Validé si** : une vente qui traverse deux lots prend le coût de chacun. Un retour remet la bonne quantité au bon coût.
+
+### Phase 8 : factures et paiements
+
+Numérotation continue par espace, PDF, paiements partiels, créances par ancienneté.
+
+**Validé si** : pas de trou ni de doublon dans les numéros, même avec des créations simultanées.
+
+### Phase 9 : rentabilité et prix
+
+Marge, taux de marque, prix conseillés arrondis vers le haut, simulation par pièce, paquet et carton, rentabilité par voyage et par produit.
+
+**Validé si** : 365,625 DZD avec 30 % de marge donne 522,32, arrondi à **550 DZD**.
+
+### Phase 10 : IA
+
+Interface indépendante du fournisseur, NVIDIA en premier, voix, OCR, quotas. L'IA propose, la personne confirme, Laravel calcule.
+
+**Validé si** : aucune écriture sans confirmation. L'application reste utilisable quand l'IA est en panne. Les textes envoyés ne contiennent que les données de l'espace concerné.
+
+**Il faut de votre part** : une clé NVIDIA, un choix de service de reconnaissance vocale, des enregistrements réels en français et en arabe algérien.
+
+### Phase 11 : rapports et exports
+
+Indicateurs, tendances, comparaison de voyages, PDF et Excel.
+
+**Validé si** : chaque total d'un rapport se retrouve en ouvrant les opérations qui le composent.
+
+### Phase 12 : abonnements
+
+Changement d'offre, paiement par virement avec justificatif, validation par un administrateur, limites et fonctions par offre, lecture seule à l'expiration.
+
+**Validé si** : un compte expiré garde l'accès à ses données et à leur export, mais ne peut plus rien créer.
+
+### Phase 13 : PWA et notifications
+
+Brouillons hors ligne pour achats et dépenses, synchronisation sans doublon, conflits signalés, notifications.
+
+**Validé si** : une saisie faite hors ligne et envoyée deux fois ne crée qu'une opération.
+
+### Phase 14 : production
+
+Double authentification, jeton dans un cookie protégé, sécurité au niveau des lignes PostgreSQL, secrets renouvelés, sauvegardes automatiques, tests de charge, CI, mise en ligne.
+
+**Validé si** : une sauvegarde restaurée redonne une application qui fonctionne. 100 utilisateurs simultanés, 95 % des réponses sous 500 ms.
