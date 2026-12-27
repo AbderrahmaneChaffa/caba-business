@@ -50,6 +50,29 @@ Calculs : [PurchaseCalculator](../backend/app/Services/PurchaseCalculator.php). 
 
 Pas encore géré : réception partielle (phase 6) et retour au fournisseur.
 
+## Dépenses et répartition
+
+Saisie et approbation : [ExpenseService](../backend/app/Services/ExpenseService.php). Répartition : [CostUpdater](../backend/app/Services/CostUpdater.php).
+
+- Une dépense est payée à quelqu'un d'autre que le fournisseur. Son taux est recopié, comme pour un achat.
+- Rattachée à un achat, elle ne pèse que sur lui. Rattachée à un voyage, elle se partage entre tous ses achats commandés ou reçus. Sans rattachement, c'est un frais général : il compte dans les charges, dans le coût d'aucun produit.
+- **Seule une dépense approuvée compte.** Une personne qui a le droit d'approuver approuve en enregistrant ; pour les autres, la dépense attend. Si elles modifient une dépense approuvée, elle repasse en attente.
+
+| Répartition | Base de calcul |
+|---|---|
+| Selon la valeur | valeur de la ligne en dinars ; la quantité si toutes valent zéro |
+| Selon la quantité | nombre de pièces, soit le même montant par pièce |
+| Selon le poids, le volume | pièces × poids ou volume de la fiche du produit |
+| À la main | parts saisies dans la devise de la dépense ; leur somme doit être exacte |
+| Ne pas répartir | la dépense compte dans le voyage, dans le coût d'aucun produit |
+
+- La somme des parts égale la dépense au millionième près. Le reste d'arrondi va à la plus grosse part.
+- Méthode proposée : celle de la catégorie si les fiches la permettent, sinon la valeur.
+- Un poids ou un volume manquant est refusé, en nommant les produits. Si c'est un achat ajouté ensuite qui en manque, l'achat s'enregistre et la dépense est marquée « À répartir ».
+- Les parts sont recalculées dans la même transaction que l'achat ou la dépense modifiés. Des parts saisies à la main ne sont jamais ajustées seules : si le compte n'y est plus, la dépense est signalée.
+- Une dépense approuvée ne se supprime pas : elle s'annule avec un motif, définitivement.
+- Ordre des verrous en base : achat, voyage, dépenses, puis espace (numérotation). Un nouveau module doit le respecter, sinon deux saisies simultanées se bloquent.
+
 ## Pièces jointes
 
 - JPG, PNG, WebP ou PDF, 10 Mo au plus. Le contenu du fichier est vérifié, pas seulement son nom.

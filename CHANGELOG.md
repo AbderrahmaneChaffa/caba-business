@@ -5,6 +5,24 @@
 
 ---
 
+## [0.8.0] - 2026-12-27 (phase 4 : dépenses)
+
+### Ajouté
+- Dépenses rattachées à un voyage, à un achat ou à aucun des deux (frais général), dans toute devise, estimées ou réelles, avec reçu joint.
+- Répartition entre les produits selon la valeur, la quantité, le poids, le volume ou à la main, avec aperçu pendant la saisie. Elle suit les achats : ajouter, corriger ou annuler un achat repartage les dépenses.
+- Poids ou volume manquant : refus qui nomme les produits. Une dépense impossible à répartir est signalée et se débloque dès que la fiche est complétée.
+- Approbation : la saisie d'une personne sans droit d'approuver attend et ne compte pas. Refus et annulation demandent un motif.
+- Budget du voyage par catégorie : dépensé et prévu.
+- Huit dépenses dans l'espace de démonstration.
+
+### Corrigé
+- Deux achats enregistrés au même instant sur un même voyage pouvaient échouer (interblocage en base). Les verrous sont désormais pris dans un ordre fixe.
+
+### Migration
+- 1 migration additive : taux, achat concerné, estimation et annulation des dépenses, parts par ligne d'achat, contrôles de cohérence en base.
+
+---
+
 ## [0.7.0] - 2026-12-27 (phase 3 : achats)
 
 ### Ajouté
