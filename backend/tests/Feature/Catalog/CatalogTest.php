@@ -37,6 +37,24 @@ test('fournisseur : creation avec contacts, lecture, modification, suppression',
     $this->company->post('suppliers', ['name' => 'Suivant'])->assertJsonPath('data.code', 'SUP-0002'); // code jamais reattribue
 });
 
+test('archiver ne change que l\'etat : contacts, conditionnements et variantes restent', function () {
+    $this->company->join('staff', App\Models\User::factory()->create(['email_verified_at' => now()]));
+    $supplier = $this->company->post('suppliers', ['name' => 'Yiwu', 'contacts' => [['name' => 'Li Wei']]])->json('data.id');
+    $product = $this->company->post('products', [
+        'name' => 'Montre', 'supplier_id' => $supplier, 'variants' => [['name' => 'Rouge']],
+        'packagings' => [['unit_id' => unit('ctn'), 'quantity' => 40]],
+    ])->json('data.id');
+
+    $this->company->put("suppliers/{$supplier}", ['is_active' => false], 'staff')->assertOk()
+        ->assertJsonPath('data.is_active', false)->assertJsonPath('data.contacts.0.name', 'Li Wei');
+    $this->company->put("products/{$product}", ['is_active' => false], 'staff')->assertOk()
+        ->assertJsonPath('data.is_active', false)->assertJsonPath('data.supplier.id', $supplier)
+        ->assertJsonPath('data.packagings.0.quantity', '40.000000')->assertJsonPath('data.variants.0.name', 'Rouge');
+
+    $this->company->get('products?is_active=1')->assertJsonPath('meta.total', 0);
+    $this->company->put("products/{$product}", ['is_active' => true])->assertJsonPath('data.is_active', true);
+});
+
 test('un pays non saisi reste inconnu', function () {
     $this->company->post('suppliers', ['name' => 'F'])->assertCreated()->assertJsonPath('data.country', null);
 });
@@ -146,6 +164,26 @@ test('produit : conditionnements, variantes et categorie', function () {
     $this->company->post('products', ['name' => 'P', 'code' => 'PRD-0001', 'barcode' => '6130000000017', 'variants' => [['name' => 'V', 'code' => 'PRD-0001-1']]])->assertCreated();
 });
 
+test('fournisseur habituel d\'un produit : lecture, filtre, et suppression protegee', function () {
+    [$yiwu, $izmir] = array_map(fn (string $name) => $this->company->post('suppliers', ['name' => $name])->json('data.id'), ['Yiwu', 'Izmir']);
+    $product = boxedProduct($this->company, ['supplier_id' => $yiwu]);
+    $this->company->post('products', ['name' => 'Sans fournisseur'])->assertCreated()->assertJsonPath('data.supplier', null);
+
+    $this->company->get("products/{$product}")->assertJsonPath('data.supplier.name', 'Yiwu');
+    $this->company->get("products?supplier_id={$yiwu}")->assertJsonPath('data.*.id', [$product]);
+    $this->company->get("products?supplier_id={$izmir}")->assertJsonPath('meta.total', 0);
+
+    // Utilise par un produit : il s'archive, il ne se supprime pas
+    $this->company->delete("suppliers/{$yiwu}")->assertStatus(409)->assertJsonPath('error.code', 'IN_USE');
+    $this->company->put("suppliers/{$yiwu}", ['is_active' => false])->assertOk()->assertJsonPath('data.is_active', false);
+    $this->company->get("products/{$product}")->assertJsonPath('data.supplier.is_active', false);
+
+    // Un produit supprime ne retient plus son fournisseur ; un fournisseur supprime ne se choisit plus
+    $this->company->delete("products/{$product}")->assertNoContent();
+    $this->company->delete("suppliers/{$yiwu}")->assertNoContent();
+    $this->company->post('products', ['name' => 'P', 'supplier_id' => $yiwu])->assertJsonValidationErrorFor('supplier_id');
+});
+
 test('les conditionnements incoherents sont refuses et rien n\'est enregistre', function () {
     $post = fn (array $data) => $this->company->post('products', ['name' => 'P', ...$data]);
 
@@ -248,6 +286,6 @@ test('la liste des espaces indique les permissions du membre', function () {
 
     $permissions = fn (string $role) => $this->actingAs($company->members[$role])->getJson('/api/v1/workspaces')->assertOk()->json('workspaces.0.permissions');
 
-    expect($permissions('staff'))->toContain('view_products')->not->toContain('create_products')
+    expect($permissions('staff'))->toContain('create_products')->not->toContain('delete_products')
         ->and($permissions('owner'))->toContain('delete_products');
 });

@@ -14,9 +14,11 @@ use Illuminate\Validation\Rules\Unique;
 final class InWorkspace
 {
     /** @return list<mixed> */
-    public static function owned(string $table): array
+    public static function owned(string $table, bool $softDeletes = false): array
     {
-        return ['bail', 'uuid', Rule::exists($table, 'id')->where('workspace_id', CurrentWorkspace::id())];
+        $rule = Rule::exists($table, 'id')->where('workspace_id', CurrentWorkspace::id());
+
+        return ['bail', 'uuid', $softDeletes ? $rule->withoutTrashed() : $rule];
     }
 
     /**

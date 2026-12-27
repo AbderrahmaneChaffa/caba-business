@@ -6,6 +6,7 @@ use App\Models\ExchangeRate;
 use App\Models\ExpenseCategory;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\Role;
 use App\Models\Supplier;
 use App\Models\Unit;
 use Illuminate\Database\QueryException;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Schema;
 require_once __DIR__ . '/helpers.php';
 
 beforeEach(function () {
-    $this->a = Company::create('staff', 'accountant', 'manager');
+    $this->a = Company::create('admin', 'manager', 'staff', 'accountant');
     $this->b = Company::create();
 
     // Une fiche de chaque sorte dans l'entreprise A
@@ -66,6 +67,8 @@ test('aucune relation ne peut designer une fiche d\'une autre entreprise', funct
     $product = boxedProduct($this->b);
 
     $this->b->put("products/{$product}", ['category_id' => $this->ids['categories']])->assertJsonValidationErrorFor('category_id');
+    $this->b->put("products/{$product}", ['supplier_id' => $this->ids['suppliers']])->assertJsonValidationErrorFor('supplier_id');
+    $this->b->get('products?supplier_id=' . $this->ids['suppliers'])->assertJsonValidationErrorFor('supplier_id');
     $this->b->put("products/{$product}", ['sale_unit_id' => $this->ids['units']])->assertJsonValidationErrorFor('sale_unit_id');
     $this->b->put("products/{$product}", ['packagings' => [['unit_id' => $this->ids['units'], 'quantity' => '5']]])->assertJsonValidationErrorFor('packagings.0.unit_id');
     $this->b->post('suppliers', ['name' => 'F', 'preferred_currency_id' => $this->ids['currencies']])->assertJsonValidationErrorFor('preferred_currency_id');
@@ -73,6 +76,14 @@ test('aucune relation ne peut designer une fiche d\'une autre entreprise', funct
     $this->b->get('products?category_id=' . $this->ids['categories'])->assertJsonValidationErrorFor('category_id');
     $this->b->post("products/{$this->ids['products']}/cost-preview", ['quantity' => '1', 'unit_id' => unit('pcs'), 'total' => '1', 'currency_id' => currency('DZD')])->assertNotFound();
     $this->b->get('exchange-rates/convert?amount=1&from=' . $this->ids['currencies'] . '&to=' . currency('DZD'))->assertJsonValidationErrorFor('from');
+});
+
+test('la liste deroulante des fournisseurs ne contient que ceux de l\'entreprise', function () {
+    $this->b->post('suppliers', ['name' => 'Fournisseur B'])->assertCreated();
+
+    $this->a->get('suppliers/options', 'staff')->assertOk()->assertJsonPath('data.*.name', ['Fournisseur A']);
+    $this->b->get('suppliers/options')->assertOk()->assertJsonPath('data.*.name', ['Fournisseur B']);
+    $this->a->get('suppliers/options', 'accountant')->assertForbidden();
 });
 
 test('le contact ou la variante d\'une autre fiche ne peut pas etre reprise', function () {
@@ -88,11 +99,15 @@ test('le contact ou la variante d\'une autre fiche ne peut pas etre reprise', fu
         ->and($this->a->get('suppliers')->json('meta.total'))->toBe(1); // rien n'a ete cree a moitie
 });
 
-test('PostgreSQL refuse lui-meme un lien entre deux entreprises', function () {
+test('PostgreSQL refuse lui-meme un lien entre deux entreprises', function (string $column, string $resource, string $constraint) {
     $product = boxedProduct($this->b);
 
-    DB::table('products')->where('id', $product)->update(['category_id' => $this->ids['categories']]);
-})->throws(QueryException::class, 'products_category_same_workspace');
+    expect(fn () => DB::table('products')->where('id', $product)->update([$column => $this->ids[$resource]]))
+        ->toThrow(QueryException::class, $constraint);
+})->with([
+    ['category_id', 'categories', 'products_category_same_workspace'],
+    ['supplier_id', 'suppliers', 'products_supplier_same_workspace'],
+]);
 
 test('les taux d\'une entreprise n\'entrent jamais dans les calculs d\'une autre', function () {
     $this->b->get('exchange-rates/convert?amount=1&from=' . currency('EUR') . '&to=' . currency('DZD'))
@@ -134,39 +149,53 @@ test('une ecriture dans un autre espace est refusee par le modele', function () 
         ->and(fn () => Supplier::create(['workspace_id' => $this->a->workspace->id, 'code' => 'X', 'name' => 'X']))->toThrow(LogicException::class);
 });
 
-test('les permissions de chaque role s\'appliquent cote serveur', function () {
+const READ_ONLY = [200, 403, 403, 403];
+const NO_ACCESS = [403, 403, 403, 403];
+const FULL_ACCESS = [200, 201, 200, 204];
+const KEEP = [200, 201, 200, 403]; // tout sauf la suppression definitive
+
+test('les permissions de chaque role s\'appliquent cote serveur', function (string $role, array $expected) {
     $body = ['name' => 'Essai', 'code' => 'ESS', 'symbol' => 'ess', 'type' => 'count',
         'currency_id' => currency('USD'), 'rate_type' => 'actual', 'rate' => '230', 'rate_date' => '2026-12-01'];
 
-    // role => [ressource => [lecture, creation, suppression]]
-    $expected = [
-        'manager' => [
-            'suppliers' => [200, 201, 403], 'products' => [200, 201, 403], 'categories' => [200, 201, 204],
-            'expense-categories' => [200, 201, 204], 'units' => [200, 201, 204], 'currencies' => [200, 201, 204], 'exchange-rates' => [200, 201, 204],
-        ],
-        'staff' => [
-            'suppliers' => [200, 403, 403], 'products' => [200, 403, 403], 'categories' => [200, 403, 403],
-            'expense-categories' => [200, 403, 403], 'units' => [200, 403, 403], 'currencies' => [200, 403, 403], 'exchange-rates' => [200, 403, 403],
-        ],
-        'accountant' => [
-            'suppliers' => [403, 403, 403], 'products' => [403, 403, 403], 'categories' => [403, 403, 403],
-            'expense-categories' => [200, 403, 403], 'units' => [200, 403, 403], 'currencies' => [200, 201, null], 'exchange-rates' => [200, 201, null],
-        ],
-    ];
+    foreach (RESOURCES as $resource) {
+        [$read, $create, $update, $delete] = $expected[$resource];
+        $path = "{$resource}/{$this->ids[$resource]}";
+        $data = $resource === 'currencies' ? ['code' => 'QAR', 'name' => 'Riyal'] : $body;
 
-    foreach (['staff', 'accountant', 'manager'] as $role) {
-        foreach ($expected[$role] as $resource => [$read, $create, $delete]) {
-            $data = $resource === 'currencies' ? ['code' => $role === 'manager' ? 'QAR' : 'KWD', 'name' => $role] : [...$body, 'name' => "Essai {$role}"];
-
-            expect($this->a->get($resource, $role)->status())->toBe($read, "{$role} lit {$resource}")
-                ->and($this->a->post($resource, $data, $role)->status())->toBe($create, "{$role} cree {$resource}");
-            if ($delete) {
-                expect($this->a->delete("{$resource}/{$this->ids[$resource]}", $role)->status())->toBe($delete, "{$role} supprime {$resource}");
-            }
-            $this->a->put("{$resource}/{$this->ids[$resource]}", ['name' => 'Y'], 'staff')
-                ->assertStatus($resource === 'exchange-rates' ? 405 : 403);
-        }
+        expect($this->a->get($resource, $role)->status())->toBe($read, "{$role} lit {$resource}")
+            ->and($this->a->post($resource, $data, $role)->status())->toBe($create, "{$role} cree {$resource}")
+            // Un taux enregistre ne se modifie jamais, quel que soit le role
+            ->and($this->a->put($path, ['name' => 'Y'], $role)->status())->toBe($resource === 'exchange-rates' ? 405 : $update, "{$role} modifie {$resource}")
+            ->and($this->a->delete($path, $role)->status())->toBe($delete, "{$role} supprime {$resource}");
     }
+})->with([
+    'owner' => ['owner', array_fill_keys(RESOURCES, FULL_ACCESS)],
+    'admin' => ['admin', array_fill_keys(RESOURCES, FULL_ACCESS)],
+    'manager' => ['manager', [...array_fill_keys(RESOURCES, FULL_ACCESS), 'suppliers' => KEEP, 'products' => KEEP]],
+    'staff' => ['staff', [...array_fill_keys(RESOURCES, READ_ONLY), 'suppliers' => KEEP, 'products' => KEEP, 'categories' => FULL_ACCESS]],
+    'accountant' => ['accountant', [
+        ...array_fill_keys(RESOURCES, READ_ONLY),
+        'suppliers' => NO_ACCESS, 'products' => NO_ACCESS, 'categories' => NO_ACCESS,
+        'currencies' => FULL_ACCESS, 'exchange-rates' => FULL_ACCESS,
+    ]],
+]);
+
+test('le role staff gere fournisseurs et produits, sans recevoir d\'autre droit', function () {
+    $supplier = $this->a->post('suppliers', ['name' => 'Saisi par un employe', 'contacts' => [['name' => 'Li']]], 'staff')->assertCreated()->json('data.id');
+    $product = $this->a->post('products', ['name' => 'Sac', 'supplier_id' => $supplier, 'variants' => [['name' => 'Noir']]], 'staff')->assertCreated()->json('data.id');
+    $this->a->put("suppliers/{$supplier}", ['is_active' => false], 'staff')->assertOk(); // archivage
+    $this->a->put("products/{$product}", ['is_active' => false], 'staff')->assertOk();
+
+    $granted = Role::where('name', 'staff')->whereNull('workspace_id')->sole()->permissions->pluck('name')->sort()->values()->all();
+    expect($granted)->toBe([
+        'create_expenses', 'create_products', 'create_purchases', 'create_sales', 'create_suppliers',
+        'edit_expenses', 'edit_products', 'edit_purchases', 'edit_sales', 'edit_suppliers',
+        'manage_customers', 'manage_ocr', 'manage_product_variants', 'receive_purchases',
+        'use_ai_extraction', 'use_voice_assistant',
+        'view_ai_usage', 'view_dashboard', 'view_expenses', 'view_inventory', 'view_low_stock_alerts', 'view_products',
+        'view_purchases', 'view_reports', 'view_sales', 'view_suppliers', 'view_trips', 'view_users', 'view_workspace',
+    ]);
 });
 
 test('un membre desactive perd immediatement l\'acces', function () {

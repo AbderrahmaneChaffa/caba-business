@@ -38,6 +38,7 @@ class Product extends Model
         'description',
         'origin_country',
         'category_id',
+        'supplier_id',
         'brand_id',
         'base_unit_id',
         'purchase_unit_id',
@@ -78,6 +79,12 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(ProductCategory::class, 'category_id');
+    }
+
+    /** Fournisseur habituel. Un achat peut en designer un autre. */
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
     }
 
     public function baseUnit(): BelongsTo

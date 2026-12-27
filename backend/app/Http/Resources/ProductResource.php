@@ -21,6 +21,8 @@ class ProductResource extends JsonResource
             'origin_country' => $this->origin_country,
             'category_id' => $this->category_id,
             'category' => new CategoryResource($this->whenLoaded('category')),
+            'supplier_id' => $this->supplier_id,
+            'supplier' => $this->whenLoaded('supplier', fn () => $this->supplier?->only(['id', 'code', 'name', 'is_active'])),
             'base_unit_id' => $this->base_unit_id,
             'base_unit' => new UnitResource($this->whenLoaded('baseUnit')),
             'purchase_unit_id' => $this->purchase_unit_id,

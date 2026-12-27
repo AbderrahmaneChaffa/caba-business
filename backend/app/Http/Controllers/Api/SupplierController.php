@@ -43,6 +43,12 @@ class SupplierController extends Controller
         return SupplierResource::collection($suppliers);
     }
 
+    /** Tous les fournisseurs, sans pagination : listes deroulantes. */
+    public function options(): JsonResponse
+    {
+        return response()->json(['data' => Supplier::orderBy('name')->get(['id', 'code', 'name', 'is_active'])]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate($this->rules('required'));
@@ -83,7 +89,7 @@ class SupplierController extends Controller
     public function destroy(Workspace $workspace, string $supplier): Response
     {
         $supplier = Supplier::findOrFail($supplier);
-        References::forbid($supplier, 'This supplier has purchases. Deactivate it instead.');
+        References::forbid($supplier, 'This supplier has products or purchases. Deactivate it instead.');
         $supplier->delete();
 
         return response()->noContent();

@@ -40,15 +40,17 @@ class ProductController extends Controller
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'category_id' => ['nullable', ...InWorkspace::owned('product_categories')],
+            'supplier_id' => ['nullable', ...InWorkspace::owned('suppliers')],
             'is_active' => ['nullable', 'in:0,1'],
             'sort' => ['nullable', 'in:name,-name,code,-code,created_at,-created_at'],
         ]);
 
-        $products = Product::with(['category', 'baseUnit', 'packagings.unit'])
+        $products = Product::with(['category', 'supplier', 'baseUnit', 'packagings.unit'])
             ->when($filters['search'] ?? null, fn ($query, $search) => $this->search($query, $search, [
                 'name', 'name_fr', 'name_ar', 'code', 'barcode',
             ]))
             ->when($filters['category_id'] ?? null, fn ($query, $id) => $query->where('category_id', $id))
+            ->when($filters['supplier_id'] ?? null, fn ($query, $id) => $query->where('supplier_id', $id))
             ->when(isset($filters['is_active']), fn ($query) => $query->where('is_active', $filters['is_active'] === '1'))
             ->tap(fn ($query) => $this->sort($query, $filters['sort'] ?? 'name'))
             ->paginate($this->perPage($request));
@@ -221,7 +223,7 @@ class ProductController extends Controller
 
     private function resource(Product $product): ProductResource
     {
-        return new ProductResource($product->refresh()->load(['category', 'baseUnit', 'packagings.unit', 'variants']));
+        return new ProductResource($product->refresh()->load(['category', 'supplier', 'baseUnit', 'packagings.unit', 'variants']));
     }
 
     private function rules(string $presence, ?Product $product = null): array
@@ -235,6 +237,7 @@ class ProductController extends Controller
             'description' => ['nullable', 'string', 'max:5000'],
             'origin_country' => ['nullable', 'string', 'regex:/^[A-Z]{2}$/'],
             'category_id' => ['nullable', ...InWorkspace::owned('product_categories')],
+            'supplier_id' => ['nullable', ...InWorkspace::owned('suppliers', softDeletes: true)],
             'base_unit_id' => ['nullable', ...InWorkspace::shared('units')],
             'purchase_unit_id' => ['nullable', ...InWorkspace::shared('units')],
             'sale_unit_id' => ['nullable', ...InWorkspace::shared('units')],

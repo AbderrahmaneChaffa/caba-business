@@ -73,6 +73,7 @@ return [
         'quantity' => 'الكمية',
         'unit_id' => 'الوحدة',
         'category_id' => 'الفئة',
+        'supplier_id' => 'المورد',
         'weight' => 'الوزن',
         'volume' => 'الحجم',
         'min_stock_level' => 'الحد الأدنى للمخزون',

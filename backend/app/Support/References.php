@@ -4,7 +4,9 @@ namespace App\Support;
 
 use App\Exceptions\ApiException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Une fiche deja utilisee ne se supprime pas : elle se desactive.
@@ -23,9 +25,15 @@ final class References
             join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
             where c.contype = 'f' and c.confdeltype <> 'c' and c.confrelid = ?::regclass
             SQL, [$model->getTable()]);
+        // Un produit supprime ne retient pas son fournisseur. Une fiche effacee pour de bon (unite, devise)
+        // reste au contraire bloquee : PostgreSQL refuserait de casser le lien.
+        $archived = in_array(SoftDeletes::class, class_uses_recursive($model), true);
 
         foreach ($foreignKeys as $key) {
-            if (DB::table($key->table_name)->where($key->column_name, $model->getKey())->exists()) {
+            $rows = DB::table($key->table_name)->where($key->column_name, $model->getKey())
+                ->when($archived && Schema::hasColumn($key->table_name, 'deleted_at'), fn ($query) => $query->whereNull('deleted_at'));
+
+            if ($rows->exists()) {
                 return true;
             }
         }

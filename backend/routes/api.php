@@ -141,6 +141,7 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
         Route::controller(\App\Http\Controllers\Api\SupplierController::class)->prefix('suppliers')->name('suppliers.')->group(function () {
             Route::get('/', 'index')->middleware('permission:view_suppliers')->name('index');
             Route::post('/', 'store')->middleware('permission:create_suppliers')->name('store');
+            Route::get('/options', 'options')->middleware('permission:view_suppliers')->name('options');
             Route::get('/{supplier}', 'show')->middleware('permission:view_suppliers')->name('show');
             Route::put('/{supplier}', 'update')->middleware('permission:edit_suppliers')->name('update');
             Route::delete('/{supplier}', 'destroy')->middleware('permission:delete_suppliers')->name('destroy');

@@ -73,6 +73,7 @@ return [
         'quantity' => 'quantité',
         'unit_id' => 'unité',
         'category_id' => 'catégorie',
+        'supplier_id' => 'fournisseur',
         'weight' => 'poids',
         'volume' => 'volume',
         'min_stock_level' => 'stock minimum',
