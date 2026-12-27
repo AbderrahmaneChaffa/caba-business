@@ -23,7 +23,7 @@ function demoPasswords(): array
 /** @return array<string, int> nombre de lignes par table */
 function demoCounts(): array
 {
-    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'roles', 'audit_logs', 'platform_logs', 'announcements', 'support_accesses', 'subscriptions', 'warehouses', 'purchase_receptions', 'inventory_batches', 'stock_movements', 'inventory_adjustments', 'inventory_transfers'];
+    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'roles', 'audit_logs', 'platform_logs', 'announcements', 'support_accesses', 'subscriptions', 'warehouses', 'purchase_receptions', 'inventory_batches', 'stock_movements', 'inventory_adjustments', 'inventory_transfers', 'customers', 'sales', 'sale_items', 'sale_payments', 'sale_returns'];
 
     return array_combine($tables, array_map(fn (string $table) => DB::table($table)->count(), $tables));
 }
@@ -135,9 +135,22 @@ it('shows goods in two places, some on their way, some damaged and some still ex
         ->selectRaw("products.code || case when is_default then ' depot ' else ' boutique ' end || inventory_batches.status as place, sum(quantity_remaining)::int as quantity")->pluck('quantity', 'place')->sortKeys()->all();
 
     expect($stock)->toBe([
-        'COQUE depot active' => 1000, 'ECOUTEUR boutique in_transit' => 100, 'ECOUTEUR depot active' => 500, 'MONTRE boutique active' => 120, 'MONTRE depot active' => 277,
-    ])->and(DB::table('inventory_batches')->where('landed_unit_cost', '365.625')->sum('quantity_remaining'))->toBe('397.000000')
+        'COQUE depot active' => 800, 'ECOUTEUR boutique in_transit' => 100, 'ECOUTEUR depot active' => 450, 'MONTRE boutique active' => 117, 'MONTRE depot active' => 101,
+    ])->and(DB::table('inventory_batches')->where('landed_unit_cost', '365.625')->sum('quantity_remaining'))->toBe('218.000000')
         ->and((int) DB::table('purchase_items')->join('purchases', 'purchases.id', '=', 'purchase_id')->where('purchases.code', 'DEMO-A2')->sum(DB::raw('quantity_base - quantity_received')))->toBe(400);
+});
+
+it('sells the watches for cash, on credit and with a return, at their exact landed cost', function () {
+    Artisan::call('demo:setup');
+    $sales = DB::table('sales')->orderBy('code')->get()->keyBy('code');
+
+    // 80 montres vendues 500, 4 rendues et remboursees : 76 x (500 - 365,625)
+    expect($sales['DEMO-V1'])->returned_amount->toBe('2000.000000')->balance_due->toBe('0.000000')->gross_profit->toBe('10212.500000')
+        ->and($sales['DEMO-V2'])->customer_id->toBeNull()->balance_due->toBe('0.000000')
+        // 100 a 520, 2 000 de remise, 20 000 verses : le reste est en retard
+        ->and($sales['DEMO-V3'])->revenue->toBe('50000.000000')->gross_profit->toBe('13437.500000')->balance_due->toBe('30000.000000')
+        ->and($sales['DEMO-V4'])->status->toBe('confirmed')
+        ->and($sales['DEMO-V5'])->status->toBe('draft');
 });
 
 it('completes a workspace installed before the stock module', function () {
@@ -145,12 +158,12 @@ it('completes a workspace installed before the stock module', function () {
     $demo = Workspace::where('name', DemoAccounts::WORKSPACE)->sole();
     // Etat d'avant le module : des achats, aucune ligne de stock
     DB::statement('SET LOCAL session_replication_role = replica');
-    foreach (['stock_movements', 'inventory_batches', 'inventory_adjustments', 'inventory_transfers', 'purchase_reception_items', 'purchase_receptions', 'warehouses'] as $table) {
+    foreach (['sale_return_batches', 'sale_return_items', 'sale_returns', 'sale_item_batches', 'sale_payments', 'sale_items', 'sales', 'customers', 'stock_movements', 'inventory_batches', 'inventory_adjustments', 'inventory_transfers', 'purchase_reception_items', 'purchase_receptions', 'warehouses'] as $table) {
         DB::table($table)->where('workspace_id', $demo->id)->delete();
     }
     DB::statement('SET LOCAL session_replication_role = DEFAULT');
     DB::table('purchase_items')->where('workspace_id', $demo->id)->update(['quantity_received' => 0]);
     DB::table('purchases')->where('code', 'DEMO-A2')->update(['status' => 'ordered']);
 
-    expect(Artisan::call('demo:setup'))->toBe(0)->and(DB::table('inventory_batches')->sum('quantity_remaining'))->toBe('1997.000000');
+    expect(Artisan::call('demo:setup'))->toBe(0)->and(DB::table('inventory_batches')->sum('quantity_remaining'))->toBe('1568.000000');
 });

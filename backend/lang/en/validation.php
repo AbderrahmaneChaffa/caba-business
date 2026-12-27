@@ -17,6 +17,13 @@ return [
     'stock_not_tracked' => 'The stock of this product is not tracked.',
     'stock_not_empty' => 'Not possible while this product is still in stock.',
     'variant_in_stock' => 'A variant still in stock cannot be deleted.',
+    'credit_needs_customer' => 'Choose a customer: without one, the sale must be fully paid.',
+    'refund_too_large' => 'This refund exceeds what you owe the customer.',
+    'sale_without_items' => 'Add at least one line to the sale.',
+    'due_before_sale' => 'The due date cannot be before the sale.',
+    'return_before_sale' => 'The return cannot be before the sale.',
+    'return_too_large' => 'The customer can only return :remaining more.',
+    'nothing_returned' => 'Enter at least one returned quantity.',
     'nothing_received' => 'Enter at least one received quantity.',
     'reception_too_large' => 'Only :remaining left to receive.',
 

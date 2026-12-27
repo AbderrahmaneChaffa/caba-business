@@ -34,7 +34,7 @@ Ce document décrit ce que l'application applique aujourd'hui, module par module
 
 ## Achats
 
-Calculs : [PurchaseCalculator](../backend/app/Services/PurchaseCalculator.php). Enregistrement et paiements : [PurchaseService](../backend/app/Services/PurchaseService.php).
+Calculs : [TotalsCalculator](../backend/app/Services/TotalsCalculator.php). Enregistrement et paiements : [PurchaseService](../backend/app/Services/PurchaseService.php).
 
 - Ligne = quantité × prix − remise. Le prix vaut pour une unité achetée, pour une pièce ou pour toute la ligne. La remise est un pourcentage ou un montant, jamais les deux.
 - Total = somme des lignes − remise globale + transport + taxe + autres frais **facturés par ce fournisseur**. Les frais de voyage, de fret et de douane payés à d'autres sont des dépenses, pas des achats.

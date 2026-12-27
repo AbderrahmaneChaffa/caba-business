@@ -12,6 +12,8 @@ use App\Models\InventoryBatch;
 use App\Models\InventoryTransfer;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\Sale;
+use App\Models\SaleReturn;
 use App\Models\StockMovement;
 use App\Models\Workspace;
 use App\Rules\InWorkspace;
@@ -95,7 +97,7 @@ class InventoryController extends Controller
         ]);
 
         return InventoryBatchResource::collection(
-            InventoryBatch::with(['warehouse', 'variant', 'product.baseUnit', 'purchaseItem.purchase.supplier', 'adjustment'])
+            InventoryBatch::with(['warehouse', 'variant', 'product.baseUnit', 'purchaseItem.purchase.supplier', 'originPurchaseItem.purchase.supplier', 'adjustment'])
                 ->when($filters['product_id'] ?? null, fn ($query, $id) => $query->where('product_id', $id))
                 ->when($filters['warehouse_id'] ?? null, fn ($query, $id) => $query->where('warehouse_id', $id))
                 ->when(($filters['open'] ?? '1') === '1', fn ($query) => $query->owned())
@@ -122,10 +124,11 @@ class InventoryController extends Controller
             ->when(!$request->user()->seesCosts(), fn (Builder $query) => $query->where('type', '<>', 'revaluation'))
             ->orderByDesc('sequence')->paginate($this->perPage($request));
 
-        foreach (['purchase' => Purchase::class, 'adjustment' => InventoryAdjustment::class, 'transfer' => InventoryTransfer::class] as $type => $model) {
+        $sources = ['purchase' => Purchase::class, 'adjustment' => InventoryAdjustment::class, 'transfer' => InventoryTransfer::class, 'sale' => Sale::class, 'return' => SaleReturn::class];
+        foreach ($sources as $type => $model) {
             $mine = $movements->where('source_type', $type);
-            $codes = $model::whereKey($mine->pluck('source_id')->unique())->pluck('code', 'id');
-            $mine->each(fn (StockMovement $movement) => $movement->setAttribute('source_code', $codes[$movement->source_id] ?? null));
+            $records = $model::findMany($mine->pluck('source_id')->unique())->keyBy('id');
+            $mine->each(fn (StockMovement $movement) => $movement->setAttribute('source', $records->get($movement->source_id)));
         }
 
         return StockMovementResource::collection($movements);

@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Models\InventoryBatch;
 use App\Models\Product;
 use App\Models\PurchaseItem;
+use App\Models\SaleItemBatch;
 use App\Models\StockMovement;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\DB;
  *
  * - FIFO : le lot le plus ancien sort d'abord, a son propre cout.
  * - Cout moyen (WAC) : les pieces sortent dans le meme ordre, mais toutes au cout moyen du produit.
+ * - Une piece rendue revient au cout auquel elle etait sortie : le cout d'une vente ne change jamais.
  *
  * Verrous : les produits, dans l'ordre de leur identifiant, toujours apres tous les autres (achat, voyage,
  * depenses, espace). Deux sorties simultanees d'un meme produit se suivent donc.
@@ -117,7 +119,7 @@ class StockLedger
     public function ship(InventoryBatch $from, BigDecimal $quantity, BigDecimal $carried, string $warehouse, string $transfer): InventoryBatch
     {
         return InventoryBatch::create([
-            ...$from->only(['product_id', 'variant_id', 'purchase_item_id', 'received_date', 'unit_cost', 'landed_unit_cost']),
+            ...$from->only(['product_id', 'variant_id', 'purchase_item_id', 'origin_purchase_item_id', 'received_date', 'unit_cost', 'landed_unit_cost']),
             'warehouse_id' => $warehouse,
             'transfer_id' => $transfer,
             'quantity_received' => (string) $quantity,
@@ -144,7 +146,7 @@ class StockLedger
         $untouched = fn (string $quantity) => BigDecimal::of($quantity)->isEqualTo($batch->quantity_received);
 
         if ($batch->status !== 'active' || !$untouched($batch->quantity_remaining) || !$untouched($batch->carried_quantity)) {
-            throw new ApiException(409, 'STOCK_USED', 'Some of these goods have already left the stock.', ['product' => $batch->product->name]);
+            $this->refuseUsed($batch);
         }
         $quantity = BigDecimal::of($batch->quantity_received);
         $value = $this->value($batch->product_id, $batch->variant_id)->minus($quantity->multipliedBy($batch->landed_unit_cost));
@@ -152,6 +154,69 @@ class StockLedger
         $batch->update(['quantity_remaining' => '0', 'carried_quantity' => '0', 'unit_cost' => $batch->landed_unit_cost, 'status' => 'cancelled']);
         $this->move($batch, $quantity->negated(), 'out', $source);
         $this->average($batch->product, $batch->variant_id, $value);
+    }
+
+    /**
+     * Des pieces vendues reviennent (vente annulee, retour d'un client), au cout qu'elles avaient en sortant.
+     * Elles reprennent leur place dans leur lot tant qu'il est dans ce depot et a ce meme cout ; sinon, elles
+     * forment un lot a part, a leur date d'arrivee d'origine.
+     *
+     * @param  Source  $source
+     */
+    public function giveBack(SaleItemBatch $part, BigDecimal $quantity, string $warehouse, array $source): InventoryBatch
+    {
+        $origin = $part->batch()->firstOrFail();
+
+        if ($origin->product->costing_method === 'FIFO' && $origin->warehouse_id === $warehouse && $origin->status !== 'cancelled'
+            && BigDecimal::of($origin->landed_unit_cost)->isEqualTo($part->unit_cost)) {
+            $origin->update([
+                'unit_cost' => $origin->landed_unit_cost,
+                'quantity_remaining' => (string) $quantity->plus($origin->quantity_remaining),
+                'carried_quantity' => (string) $quantity->plus($origin->carried_quantity),
+                'status' => 'active',
+            ]);
+            $this->move($origin, $quantity, 'return', $source);
+
+            return $origin;
+        }
+        // Toujours au cout de son achat, le nouveau lot suivra comme les autres ses depenses tardives ; sinon il garde le sien
+        $isCurrent = BigDecimal::of($origin->landed_unit_cost)->isEqualTo($part->unit_cost);
+
+        return $this->enter([
+            ...$origin->only(['product_id', 'variant_id', 'adjustment_id', 'received_date']),
+            'warehouse_id' => $warehouse,
+            'purchase_item_id' => $isCurrent ? $origin->purchase_item_id : null,
+            'origin_purchase_item_id' => $isCurrent ? $origin->origin_purchase_item_id : $part->purchase_item_id,
+            'quantity_received' => (string) $quantity,
+            'landed_unit_cost' => $part->unit_cost,
+        ], 'return', $source);
+    }
+
+    /**
+     * Retire des pieces que « giveBack » avait remises en stock. Impossible si elles sont reparties, ou si
+     * leur cout a change depuis.
+     *
+     * @param  Source  $source
+     */
+    public function takeBack(SaleItemBatch $part, InventoryBatch $batch, BigDecimal $quantity, array $source): void
+    {
+        $isOwnBatch = $batch->id !== $part->batch_id;
+
+        if (!BigDecimal::of($batch->landed_unit_cost)->isEqualTo($part->unit_cost) || (!$isOwnBatch && $quantity->isGreaterThan($batch->carried_quantity))) {
+            $this->refuseUsed($batch);
+        }
+        if ($isOwnBatch) {
+            $this->reverse($batch, $source);
+
+            return;
+        }
+        $remaining = BigDecimal::of($batch->quantity_remaining)->minus($quantity);
+        $batch->update([
+            'quantity_remaining' => (string) $remaining,
+            'carried_quantity' => (string) BigDecimal::of($batch->carried_quantity)->minus($quantity),
+            'status' => $remaining->isZero() ? 'depleted' : 'active',
+        ]);
+        $this->move($batch, $quantity->negated(), 'out', $source);
     }
 
     /**
@@ -197,6 +262,11 @@ class StockLedger
         $batches = InventoryBatch::where('product_id', $product)->where('status', '<>', 'cancelled')->orderByDesc('sequence');
 
         return (clone $batches)->where('variant_id', $variant)->value('unit_cost') ?? $batches->value('unit_cost');
+    }
+
+    private function refuseUsed(InventoryBatch $batch): never
+    {
+        throw new ApiException(409, 'STOCK_USED', 'Some of these goods have already left the stock.', ['product' => $batch->product->name]);
     }
 
     /** Valeur de tout ce que l'entreprise possede de ce produit, y compris en route. */

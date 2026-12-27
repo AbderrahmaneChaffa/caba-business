@@ -7,7 +7,7 @@ use Brick\Math\RoundingMode;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Totaux d'un achat (FINANCIAL_BUSINESS_RULES, section 2).
+ * Totaux d'un achat ou d'une vente (FINANCIAL_BUSINESS_RULES, section 2).
  *
  *   ligne       = quantite x prix - remise de ligne
  *   sous-total  = somme des lignes
@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  * La remise globale et les frais sont repartis entre les lignes selon leur valeur : la somme des lignes
  * egale exactement le total, dans la devise de l'achat comme en dinars.
  */
-class PurchaseCalculator
+class TotalsCalculator
 {
     private const LIMIT = '1000000000000';
 
@@ -46,9 +46,10 @@ class PurchaseCalculator
             throw ValidationException::withMessages(['items' => __('validation.amount_unrealistic')]);
         }
 
-        $shares = Allocator::splitByValue($extra, $values, $quantities);
+        // Un brouillon peut n'avoir encore aucune ligne
+        $shares = $items ? Allocator::splitByValue($extra, $values, $quantities) : [];
         $full = array_map(fn (BigDecimal $value, BigDecimal $share) => $value->plus($share), $values, $shares);
-        $dzd = Allocator::splitByValue($totalDzd, $full, $quantities);
+        $dzd = $items ? Allocator::splitByValue($totalDzd, $full, $quantities) : [];
 
         return [
             'items' => array_map(fn (array $item, array $line, int $index) => [

@@ -2,71 +2,42 @@
 
 namespace App\Models;
 
+use App\Concerns\BelongsToWorkspace;
+use App\Concerns\RecordsAudit;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/** Client de l'entreprise. Ce qu'il doit se calcule toujours depuis ses ventes. */
 class Customer extends Model
 {
-    use HasFactory, SoftDeletes, \App\Models\Concerns\HasUuid;
-
-    /**
-     * Indicates if the IDs are auto-incrementing.
-     *
-     * @var bool
-     */
-    public $incrementing = false;
-
-    /**
-     * The "type" of the auto-incrementing ID.
-     *
-     * @var string
-     */
-    protected $keyType = 'uuid';
+    use BelongsToWorkspace, Concerns\HasUuid, HasFactory, RecordsAudit, SoftDeletes;
 
     protected $fillable = [
-        'workspace_id',
-        'code',
-        'name',
-        'phone',
-        'email',
-        'address',
-        'city',
-        'tax_id',
-        'preferred_currency_id',
-        'price_list_id',
-        'credit_limit',
-        'current_balance',
-        'notes',
-        'is_active',
+        'workspace_id', 'code', 'name', 'phone', 'email', 'address', 'city', 'tax_id', 'credit_limit', 'notes', 'is_active',
     ];
 
     protected $casts = [
         'credit_limit' => 'decimal:6',
-        'current_balance' => 'decimal:6',
         'is_active' => 'boolean',
-        'deleted_at' => 'datetime',
     ];
 
-    public function workspace(): BelongsTo
+    /** « balance » : reste a payer sur toutes ses ventes ; negatif si c'est l'entreprise qui lui doit. */
+    public function scopeWithBalance(Builder $query): void
     {
-        return $this->belongsTo(Workspace::class);
-    }
+        $sales = fn (string $select) => Sale::committed()->whereColumn('customer_id', 'customers.id')->selectRaw($select);
 
-    public function preferredCurrency(): BelongsTo
-    {
-        return $this->belongsTo(Currency::class, 'preferred_currency_id');
+        $query->select('customers.*')
+            ->selectSub($sales('coalesce(sum(balance_due), 0)::numeric(18, 6)'), 'balance')
+            ->selectSub($sales('coalesce(sum(total_amount - returned_amount), 0)::numeric(18, 6)'), 'sales_total')
+            ->selectSub($sales('count(*)'), 'sales_count')
+            ->selectSub($sales('max(sale_date)'), 'last_sale_date');
     }
 
     public function sales(): HasMany
     {
         return $this->hasMany(Sale::class);
-    }
-
-    public function payments(): HasMany
-    {
-        return $this->hasMany(SalePayment::class);
     }
 }

@@ -28,6 +28,7 @@ class ActivityController extends Controller
                 Models\WorkspaceMember::class => ['user'],
                 Models\ExchangeRate::class => ['currency'],
                 Models\PurchasePayment::class => ['purchase'],
+                Models\SalePayment::class => ['sale'],
             ])])
             ->latest('created_at')->orderByDesc('id')
             ->paginate($this->perPage($request));
@@ -53,6 +54,7 @@ class ActivityController extends Controller
             $model instanceof Models\WorkspaceMember => $model->user?->name,
             $model instanceof Models\ExchangeRate => $model->currency?->code,
             $model instanceof Models\PurchasePayment => $model->purchase?->code,
+            $model instanceof Models\SalePayment => $model->sale?->code,
             default => collect([$model?->getAttributes(), $log->new_values, $log->old_values])
                 ->map(fn (?array $values) => collect(self::LABELS)->map(fn (string $key) => $values[$key] ?? null)->first(fn ($value) => $value !== null))
                 ->first(fn ($label) => $label !== null),

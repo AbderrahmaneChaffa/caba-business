@@ -368,25 +368,47 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     });
 
     // ========================================================================
-    // MODULES A VENIR (phases 7 a 12)
+    // CLIENTS ET VENTES (phase 7)
     // ========================================================================
+    Route::prefix('/workspaces/{workspace}')->group(function () {
+        Route::controller(\App\Http\Controllers\Api\CustomerController::class)->prefix('customers')->name('customers.')->group(function () {
+            Route::middleware('permission:manage_customers,view_sales')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/options', 'options')->name('options');
+                Route::get('/{customer}', 'show')->name('show');
+            });
+            Route::middleware('permission:manage_customers')->group(function () {
+                Route::post('/', 'store')->name('store');
+                Route::put('/{customer}', 'update')->name('update');
+                Route::delete('/{customer}', 'destroy')->name('destroy');
+            });
+        });
 
-    // Customers
-    // Route::apiResource('/workspaces/{workspace}/customers', \App\Http\Controllers\Api\CustomerController::class)->names('customers');
-    // Route::get('/workspaces/{workspace}/customers/{customer}/balance', \App\Http\Controllers\Api\CustomerController::class.'@balance')->name('customers.balance');
-    // Route::get('/workspaces/{workspace}/customers/{customer}/statement', \App\Http\Controllers\Api\CustomerController::class.'@statement')->name('customers.statement');
-    // Route::get('/workspaces/{workspace}/customers/debtors', \App\Http\Controllers\Api\CustomerController::class.'@debtors')->name('customers.debtors');
+        Route::controller(\App\Http\Controllers\Api\SaleController::class)->group(function () {
+            Route::get('/products/{product}/sales', 'ofProduct')->middleware('permission:view_sales')->name('products.sales');
 
-    // Sales
-    // Route::apiResource('/workspaces/{workspace}/sales', \App\Http\Controllers\Api\SaleController::class)->names('sales');
-    // Route::apiResource('/workspaces/{workspace}/sales/{sale}/items', \App\Http\Controllers\Api\SaleItemController::class)->names('sales.items');
-    // Route::apiResource('/workspaces/{workspace}/sales/{sale}/payments', \App\Http\Controllers\Api\SalePaymentController::class)->names('sales.payments');
-    // Route::get('/workspaces/{workspace}/sales/{sale}/invoice', \App\Http\Controllers\Api\SaleController::class.'@invoice')->name('sales.invoice');
-    // Route::post('/workspaces/{workspace}/sales/{sale}/send-invoice', \App\Http\Controllers\Api\SaleController::class.'@sendInvoice')->name('sales.send-invoice');
-    // Route::post('/workspaces/{workspace}/sales/{sale}/returns', \App\Http\Controllers\Api\SaleController::class.'@createReturn')->name('sales.returns');
-    // Route::apiResource('/workspaces/{workspace}/returns', \App\Http\Controllers\Api\ReturnController::class)->names('returns');
-    // Route::put('/workspaces/{workspace}/returns/{return}/approve', \App\Http\Controllers\Api\ReturnController::class.'@approve')->name('returns.approve');
-    // Route::put('/workspaces/{workspace}/returns/{return}/reject', \App\Http\Controllers\Api\ReturnController::class.'@reject')->name('returns.reject');
+            Route::prefix('sales')->name('sales.')->group(function () {
+                Route::get('/', 'index')->middleware('permission:view_sales')->name('index');
+                Route::post('/', 'store')->middleware('permission:create_sales')->name('store');
+                Route::get('/hint', 'hint')->middleware('permission:create_sales,edit_sales')->name('hint');
+                Route::get('/{sale}', 'show')->middleware('permission:view_sales')->name('show');
+                Route::put('/{sale}', 'update')->middleware('permission:edit_sales')->name('update');
+                Route::put('/{sale}/status', 'updateStatus')->middleware('permission:create_sales,edit_sales')->name('status');
+                Route::delete('/{sale}', 'destroy')->middleware('permission:delete_sales')->name('destroy');
+                Route::post('/{sale}/payments', 'pay')->middleware('permission:manage_sale_payments')->name('payments.store');
+                Route::post('/{sale}/payments/{payment}/cancel', 'cancelPayment')->middleware('permission:manage_sale_payments')->name('payments.cancel');
+            });
+        });
+
+        Route::controller(\App\Http\Controllers\Api\SaleReturnController::class)->middleware('permission:manage_returns')->prefix('sales/{sale}/returns')->name('sales.returns.')->group(function () {
+            Route::post('/', 'store')->name('store');
+            Route::post('/{return}/cancel', 'cancel')->name('cancel');
+        });
+    });
+
+    // ========================================================================
+    // MODULES A VENIR (phases 8 a 12)
+    // ========================================================================
 
     // Profitability
     // Route::get('/workspaces/{workspace}/profitability/summary', \App\Http\Controllers\Api\ProfitabilityController::class.'@summary')->name('profitability.summary');

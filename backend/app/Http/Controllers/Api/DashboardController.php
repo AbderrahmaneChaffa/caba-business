@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Sale;
 use App\Models\Workspace;
 use App\Services\StockReport;
+use App\Support\Margin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,11 +28,12 @@ class DashboardController extends Controller
         return response()->json([
             'currency' => 'DZD',
             'overview' => [
-                'revenue' => $this->total($workspace, 'sales', 'total_amount_dzd', ['confirmed', 'partial', 'delivered']),
+                // Factures aux clients, retours deduits
+                'revenue' => $this->total($workspace, 'sales', 'total_amount_dzd - returned_amount', Sale::COMMITTED),
+                'receivable' => $this->total($workspace, 'sales', 'balance_due_dzd', Sale::COMMITTED, 'balance_due_dzd > 0'),
                 'purchases' => $this->total($workspace, 'purchases', 'total_amount_dzd', ['ordered', 'partial', 'received']),
                 'expenses' => $this->total($workspace, 'expenses', 'amount_dzd', ['approved']),
-                // La marge depend du cout de revient, calcule par le futur module Rentabilite
-                'margin' => null,
+                'margin' => $user->seesCosts() ? $this->margin() : null,
             ],
             'stock' => $user->currentWorkspaceMembership->role->hasPermissionTo('view_low_stock_alerts') ? [
                 'low' => $this->stock->lowCount(),
@@ -46,19 +49,34 @@ class DashboardController extends Controller
     }
 
     /**
+     * @param  string  $amount  expression SQL ecrite ici, jamais une saisie
      * @param  list<string>  $statuses
      * @return array{count: int, total: string}
      */
-    private function total(Workspace $workspace, string $table, string $column, array $statuses): array
+    private function total(Workspace $workspace, string $table, string $amount, array $statuses, string $condition = 'true'): array
     {
         $row = DB::table($table)
             ->where('workspace_id', $workspace->id)
             ->whereNull('deleted_at')
             ->whereIn('status', $statuses)
-            ->selectRaw("count(*) as count, coalesce(sum({$column}), 0) as total")
+            ->whereRaw($condition)
+            ->selectRaw("count(*) as count, coalesce(sum({$amount}), 0) as total")
             ->first();
 
         return ['count' => (int) $row->count, 'total' => (string) $row->total];
+    }
+
+    /**
+     * Profit brut des ventes : ce qu'elles rapportent, moins le cout de revient des pieces vendues. Les frais
+     * generaux n'y sont pas. Null tant que rien n'a ete vendu.
+     *
+     * @return array{gross_profit: string, margin_percentage: ?string, markup_percentage: ?string}|null
+     */
+    private function margin(): ?array
+    {
+        $sales = Sale::committed()->toBase()->selectRaw('count(*) as count, coalesce(sum(revenue - returned_revenue), 0) as revenue, coalesce(sum(total_cogs - returned_cost), 0) as cost')->first();
+
+        return $sales->count ? Margin::of($sales->revenue, $sales->cost) : null;
     }
 
     /**

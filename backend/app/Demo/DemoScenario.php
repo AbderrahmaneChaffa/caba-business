@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
  * - Guangzhou (en cours) comporte plusieurs fournisseurs, produits et devises. Un achat est arrive en
  *   partie, l'autre est encore attendu.
  * - Dubai (prevu) n'a qu'un budget.
+ * - Les montres d'Istanbul se vendent au grossiste et a la boutique : comptant, a credit, avec un retour.
  *
  * Chaque etape est ignoree si son resultat existe deja : la commande complete l'espace au fur et a
  * mesure que des modules s'ajoutent, sans rien dupliquer ni remplacer.
@@ -47,6 +48,7 @@ class DemoScenario
             $this->purchases();
             $this->expenses();
             $this->stock();
+            $this->sales();
             $this->team();
         });
 
@@ -234,10 +236,54 @@ class DemoScenario
         }
     }
 
-    /** La personne a pu vider le depot en essayant l'application : l'etape est alors laissee de cote. */
-    private function hasStock(string $product, string $quantity): bool
+    /** Un grossiste, un revendeur en retard de paiement, un passant, une erreur d'article et une vente en preparation. */
+    private function sales(): void
     {
-        return DB::table('inventory_batches')->where('product_id', $this->ids[$product])->where('warehouse_id', $this->ids['DEPOT'])
+        $customers = [
+            'C-BARAKA' => ['Boutique El Baraka (démo)', 'Alger', '0550 00 00 01', '500000'],
+            'C-SAMIR' => ['Samir Électronique (démo)', 'Oran', '0550 00 00 02', '100000'],
+            'C-NADIA' => ['Nadia Cadeaux (démo)', 'Sétif', '0550 00 00 03', null],
+        ];
+        foreach ($customers as $code => [$name, $city, $phone, $limit]) {
+            $this->ensure($code, 'customers', 'customers', ['code' => $code], ['name' => $name, 'city' => $city, 'phone' => $phone, 'credit_limit' => $limit], as: 'staff');
+        }
+
+        // [client, depot, jour, echeance, remise, lignes [produit, unite, quantite, prix, pieces], encaisse, brouillon ?]
+        $sales = [
+            'DEMO-V1' => ['C-BARAKA', 'DEPOT', 12, null, '0', [['MONTRE', 'ctn', '2', '20000', '80']], '40000', false],
+            'DEMO-V2' => [null, 'BOUTIQUE', 15, null, '0', [['MONTRE', 'pcs', '3', '650', '3']], '1950', false],
+            'DEMO-V3' => ['C-SAMIR', 'DEPOT', 25, 35, '2000', [['MONTRE', 'pcs', '100', '520', '100']], '20000', false],
+            'DEMO-V4' => ['C-BARAKA', 'DEPOT', 40, 60, '0', [['ECOUTEUR', 'pcs', '50', '1250', '50'], ['COQUE', 'ctn', '1', '45000', '200']], null, false],
+            'DEMO-V5' => ['C-NADIA', 'DEPOT', 40, null, '0', [['LAMPE', 'pcs', '20', '3900', '0']], null, true],
+        ];
+        foreach ($sales as $code => [$customer, $warehouse, $day, $due, $discount, $lines, $paid, $isDraft]) {
+            if (array_filter($lines, fn (array $line) => !$this->hasStock($line[0], $line[4], $warehouse))) {
+                continue;
+            }
+            $isNew = $this->ensure($code, 'sales', 'sales', ['code' => $code], [
+                'customer_id' => $customer ? $this->ids[$customer] : null, 'warehouse_id' => $this->ids[$warehouse],
+                'sale_date' => $this->day($day), 'due_date' => $due ? $this->day($due) : null, 'discount_amount' => $discount,
+                'items' => array_map(fn (array $line) => ['product_id' => $this->ids[$line[0]], 'unit_id' => $this->ids[$line[1]], 'quantity' => $line[2], 'unit_price' => $line[3]], $lines),
+                'status' => $isDraft ? 'draft' : 'confirmed',
+                ...($paid ? ['payment' => ['payment_method_id' => $this->ids['Cash'], 'amount' => $paid]] : []),
+            ], as: 'staff');
+
+            if ($isNew && $code === 'DEMO-V1') {
+                // Quatre montres d'un autre modele que celui demande : remises en rayon et remboursees
+                $this->api->post("sales/{$this->ids[$code]}/returns", [
+                    'return_date' => $this->day(14), 'reason' => 'wrong_item', 'notes' => 'Le client attendait le modèle à bracelet noir',
+                    'items' => [['sale_item_id' => DB::table('sale_items')->where('sale_id', $this->ids[$code])->value('id'), 'quantity' => '4']],
+                    'refund' => ['payment_method_id' => $this->ids['Cash'], 'amount' => '2000'],
+                ], 'manager');
+                $this->created++;
+            }
+        }
+    }
+
+    /** La personne a pu vider le depot en essayant l'application : l'etape est alors laissee de cote. */
+    private function hasStock(string $product, string $quantity, string $warehouse = 'DEPOT'): bool
+    {
+        return DB::table('inventory_batches')->where('product_id', $this->ids[$product])->where('warehouse_id', $this->ids[$warehouse])
             ->where('status', 'active')->sum('quantity_remaining') >= (int) $quantity;
     }
 

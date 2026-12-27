@@ -8,7 +8,6 @@ use App\Models\PurchaseItem;
 use App\Models\PurchaseReception;
 use App\Models\User;
 use Brick\Math\BigDecimal;
-use Brick\Math\RoundingMode;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -24,6 +23,7 @@ class ReceptionService
         private readonly CodeGenerator $codes,
         private readonly StockService $stock,
         private readonly StockLedger $ledger,
+        private readonly LineQuantities $quantities,
     ) {
     }
 
@@ -163,7 +163,7 @@ class ReceptionService
         foreach ($data['items'] ?? [] as $index => $line) {
             $item = $items->get($line['purchase_item_id'])
                 ?? throw ValidationException::withMessages(["items.{$index}.purchase_item_id" => __('validation.exists', ['attribute' => __('validation.attributes.product_id')])]);
-            $given[$item->id] = $this->quantity($item, $line, $index);
+            $given[$item->id] = $this->quantities->part($item, $line, $item->remainingToReceive(), $index, 'reception_too_large');
         }
         $isMissing = ($data['rest'] ?? 'later') === 'missing';
         $lines = [];
@@ -178,28 +178,5 @@ class ReceptionService
         }
 
         return $lines ?: throw ValidationException::withMessages(['items' => __('validation.nothing_received')]);
-    }
-
-    /** @param  array{quantity: string, unit_id?: ?string}  $line */
-    private function quantity(PurchaseItem $item, array $line, int $index): BigDecimal
-    {
-        $refuse = fn (string $message, array $values = []) => throw ValidationException::withMessages(["items.{$index}.quantity" => __("validation.{$message}", $values)]);
-        $quantity = BigDecimal::of($line['quantity']);
-
-        // Le contenu du carton est celui de l'achat, meme si le produit a change de conditionnement depuis
-        if (($line['unit_id'] ?? $item->product->base_unit_id) === $item->unit_id) {
-            $exact = $quantity->toBigRational()->multipliedBy($item->quantity_base)->dividedBy($item->quantity);
-            $quantity = $exact->toScale(6, RoundingMode::HalfEven);
-        } elseif (isset($line['unit_id']) && $line['unit_id'] !== $item->product->base_unit_id) {
-            throw ValidationException::withMessages(["items.{$index}.unit_id" => __('validation.exists', ['attribute' => __('validation.attributes.unit_id')])]);
-        }
-        if ($item->product->baseUnit->type === 'count' && $quantity->strippedOfTrailingZeros()->getScale() > 0) {
-            $refuse('fractional_quantity');
-        }
-        if ($quantity->isGreaterThan($item->remainingToReceive())) {
-            $refuse('reception_too_large', ['remaining' => $item->remainingToReceive()->strippedOfTrailingZeros()]);
-        }
-
-        return $quantity->toScale(6);
     }
 }

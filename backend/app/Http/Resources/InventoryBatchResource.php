@@ -13,7 +13,7 @@ class InventoryBatchResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        $purchase = $this->purchaseItem?->purchase;
+        $purchase = ($this->purchaseItem ?? $this->originPurchaseItem)?->purchase;
 
         return [
             'id' => $this->id,

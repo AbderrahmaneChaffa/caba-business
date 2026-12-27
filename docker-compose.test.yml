@@ -8,6 +8,8 @@ name: caba-test
 services:
   postgres:
     image: postgres:16-alpine
+    # Plusieurs series de tests recreent toutes les tables en meme temps
+    command: postgres -c max_locks_per_transaction=512
     environment:
       POSTGRES_DB: caba_test
       POSTGRES_USER: caba_test

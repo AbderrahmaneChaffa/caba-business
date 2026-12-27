@@ -5,11 +5,9 @@ namespace App\Services;
 use App\Exceptions\ApiException;
 use App\Models\Currency;
 use App\Models\Expense;
-use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchasePayment;
 use App\Models\Trip;
-use App\Models\Unit;
 use App\Models\User;
 use Brick\Math\BigDecimal;
 use Closure;
@@ -25,9 +23,9 @@ class PurchaseService
     private const CHARGES = ['discount_amount', 'tax_amount', 'shipping_cost', 'other_charges'];
 
     public function __construct(
-        private readonly PurchaseCalculator $calculator,
+        private readonly TotalsCalculator $calculator,
         private readonly ExchangeRateService $rates,
-        private readonly UnitConverter $units,
+        private readonly LineQuantities $quantities,
         private readonly CodeGenerator $codes,
         private readonly CostUpdater $costs,
         private readonly ReceptionService $receptions,
@@ -70,7 +68,7 @@ class PurchaseService
                 'id', 'product_id', 'variant_id', 'unit_id', 'quantity', 'quantity_base', 'unit_price', 'price_basis',
                 'discount_percentage', 'discount_amount', 'notes',
             ])->all();
-            $items = isset($data['items']) ? $this->withBaseQuantities($data['items'], $current) : array_values($current);
+            $items = isset($data['items']) ? $this->quantities->resolve($data['items'], $current) : array_values($current);
             $result = $this->calculator->calculate($items, $this->charges($data, $purchase), $purchase->exchange_rate);
 
             if (!$purchase->exists) {
@@ -217,50 +215,6 @@ class PurchaseService
         if ($purchase->exists && $purchase->isDirty('currency_id') && $purchase->payments()->valid()->exists()) {
             throw new ApiException(409, 'HAS_PAYMENTS', 'Cancel the payments of this purchase before changing its currency.');
         }
-    }
-
-    /**
-     * Quantites en unites de base, avec le conditionnement du produit au moment de la saisie. Une ligne
-     * inchangee garde sa quantite, meme si le conditionnement du produit a change depuis.
-     *
-     * @param  list<array<string, mixed>>  $items
-     * @param  array<string, array<string, mixed>>  $current  lignes deja enregistrees, par identifiant
-     * @return list<array<string, mixed>>
-     */
-    private function withBaseQuantities(array $items, array $current): array
-    {
-        $products = Product::withTrashed()->with(['baseUnit', 'packagings', 'variants'])->findMany(array_column($items, 'product_id'))->keyBy('id');
-        $units = Unit::findMany(array_column($items, 'unit_id'))->keyBy('id');
-
-        foreach ($items as $index => &$item) {
-            $product = $products[$item['product_id']];
-            $item['price_basis'] ??= 'unit';
-
-            if (isset($item['variant_id']) && !$product->variants()->withTrashed()->whereKey($item['variant_id'])->exists()) {
-                throw ValidationException::withMessages(["items.{$index}.variant_id" => __('validation.exists', ['attribute' => __('validation.attributes.variant_id')])]);
-            }
-
-            $before = $current[$item['id'] ?? ''] ?? null;
-
-            if ($before && $before['product_id'] === $item['product_id'] && $before['unit_id'] === $item['unit_id']
-                && BigDecimal::of($item['quantity'])->isEqualTo($before['quantity'])) {
-                $item['quantity_base'] = $before['quantity_base'];
-
-                continue;
-            }
-
-            try {
-                $item['quantity_base'] = (string) $this->units->toBase($product, (string) $item['quantity'], $units[$item['unit_id']]);
-            } catch (ApiException $error) {
-                // L'erreur se montre sur la ligne concernee, pas en tete du formulaire
-                throw ValidationException::withMessages(["items.{$index}.quantity" => __($error->errorCode === 'PACKAGING_REQUIRED' ? 'validation.packaging_required' : 'validation.fractional_quantity')]);
-            }
-            if (BigDecimal::of($item['quantity_base'])->isZero()) {
-                throw ValidationException::withMessages(["items.{$index}.quantity" => __('validation.fractional_quantity')]);
-            }
-        }
-
-        return $items;
     }
 
     /** @return array<string, mixed> */

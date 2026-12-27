@@ -23,7 +23,7 @@ class InventoryBatch extends Model
     protected $attributes = ['status' => 'active'];
 
     protected $fillable = [
-        'workspace_id', 'warehouse_id', 'product_id', 'variant_id', 'purchase_item_id', 'reception_id', 'adjustment_id',
+        'workspace_id', 'warehouse_id', 'product_id', 'variant_id', 'purchase_item_id', 'origin_purchase_item_id', 'reception_id', 'adjustment_id',
         'transfer_id', 'received_date', 'quantity_received', 'quantity_remaining', 'carried_quantity', 'unit_cost',
         'landed_unit_cost', 'status',
     ];
@@ -67,6 +67,12 @@ class InventoryBatch extends Model
     public function purchaseItem(): BelongsTo
     {
         return $this->belongsTo(PurchaseItem::class);
+    }
+
+    /** Pieces rendues par un client, a un cout qui n'est plus celui de leur achat. */
+    public function originPurchaseItem(): BelongsTo
+    {
+        return $this->belongsTo(PurchaseItem::class, 'origin_purchase_item_id');
     }
 
     public function adjustment(): BelongsTo
