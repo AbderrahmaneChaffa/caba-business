@@ -1,21 +1,21 @@
 # Caba Business : état du projet
 
-**Mis à jour le 27 décembre 2026**, après la phase 4 (dépenses). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
+**Mis à jour le 27 décembre 2026**, après la phase 5 (coût de revient). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
 
 ## En bref
 
-**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, puis répartir ses frais entre les produits.** Le coût de revient complet, le stock et les ventes n'existent pas encore : aucune marge n'est donc calculée.
+**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais et connaître le coût de revient exact de chaque pièce.** Le stock et les ventes n'existent pas encore : aucune marge n'est donc calculée.
 
 ## Chiffres vérifiés
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 358 réussis, 49 échoués, sur 407 (avant la phase 1 : 144 et 62, sur 206) |
-| Tests frontend | 143 réussis sur 143 |
+| Tests backend | 367 réussis, 49 échoués, sur 416 (avant la phase 1 : 144 et 62, sur 206) |
+| Tests frontend | 150 réussis sur 150 |
 | Parcours dans un navigateur (Edge) | 19 réussis sur 19, sur la version compilée, dont un par rôle |
 | `npm run build` | Réussi (audit : échec) |
 | Erreurs TypeScript et ESLint | 0 |
-| Migrations | 75, toutes appliquées |
+| Migrations | 76, toutes appliquées |
 
 Les 49 échecs backend existaient avant la phase 1. Ils viennent surtout de modules absents, de la double authentification et des invitations ; l'[audit de reprise](docs/audit/AUDIT_REPRISE.md) les classe un par un. Aucune assertion n'a été modifiée pour réduire ce nombre.
 
@@ -34,6 +34,7 @@ Les 49 échecs backend existaient avant la phase 1. Ils viennent surtout de modu
 | Voyages, budget, carnet de change, pièces jointes | Opérationnel |
 | Achats, remises, paiements partiels, réception | Opérationnel ; réception partielle prévue avec le stock |
 | Dépenses, approbation, répartition entre les produits | Opérationnel |
+| Coût de revient par pièce, par achat et par voyage, avec ses versions | Opérationnel |
 | Mise à jour de l'application dans le navigateur | Automatique au changement de page ; jamais pendant une saisie |
 | Isolation entre entreprises | Fuite connue corrigée et testée sur les routes existantes ; à retester à chaque nouveau module |
 | Membres, rôles, invitations | API partielle, sans écran. **Accepter une invitation échoue** (`WorkspaceInvitation.php:81`) |

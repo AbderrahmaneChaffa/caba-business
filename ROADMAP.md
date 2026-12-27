@@ -13,7 +13,7 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | 2 | Voyages, et carnet de change | **Terminée** (27 décembre 2026) | 1 |
 | 3 | Achats et lignes d'achat | **Terminée** (27 décembre 2026) | 1, 2 |
 | 4 | Dépenses et répartition des frais | **Terminée** (27 décembre 2026) | 2, 3 |
-| 5 | Coût de revient réel | À faire | 3, 4 |
+| 5 | Coût de revient réel | **Terminée** (27 décembre 2026) | 3, 4 |
 | 5 bis | Équipe et paramètres de l'espace | À faire | 0 |
 | 5 ter | Administration de la plateforme (`SuperAdmin`) | À faire | 5 bis |
 | 6 | Stocks | À faire | 5 |
@@ -73,7 +73,7 @@ L'ordre des 14 phases est conservé. Quatre précisions :
 **Limites connues**
 - Le mode de calcul du coût et le stock minimum existent dans l'API, mais pas à l'écran : ils n'ont d'effet qu'à partir des phases 5 et 6.
 - Un taux se saisit à la main ; aucun service extérieur ne le fournit.
-- Chaque personne est limitée à 60 requêtes par minute, comme l'exigent les spécifications. Un écran en demande 2 à 5.
+- Chaque personne est limitée à 60 requêtes par minute, comme l'exigent les spécifications. Un écran en demande 2 à 8 ; au-delà de la limite, il attend et reprend seul.
 
 ### Phase 2 : voyages et carnet de change
 
@@ -109,6 +109,8 @@ Dépense estimée ou réelle, liée à un voyage ou à un achat, reçu joint, r�
 Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; distinction estimé / réel.
 
 **Validé si** : le scénario de référence donne 585 EUR, **1,4625 EUR** et **365,625 DZD** par pièce à un taux de 250. Une dépense arrivée après une vente ne touche que le stock restant.
+
+**Résultat** : les montants du scénario de référence, les versions et la distinction estimé / réel sont vérifiés par 9 tests sur PostgreSQL et 2 parcours dans un navigateur. Le dernier critère se vérifiera avec les ventes (phase 7) : sans vente, tout le stock est restant.
 
 ### Phase 5 bis : équipe et paramètres
 

@@ -73,6 +73,25 @@ Saisie et approbation : [ExpenseService](../backend/app/Services/ExpenseService.
 - Une dépense approuvée ne se supprime pas : elle s'annule avec un motif, définitivement.
 - Ordre des verrous en base : achat, voyage, dépenses, puis espace (numérotation). Un nouveau module doit le respecter, sinon deux saisies simultanées se bloquent.
 
+## Coût de revient
+
+Calcul : [LandedCostRecorder](../backend/app/Services/LandedCostRecorder.php). Lecture : [LandedCostReport](../backend/app/Services/LandedCostReport.php).
+
+- **Coût d'une ligne = sa valeur en dinars + ses parts de dépenses approuvées.** Divisé par le nombre de pièces, il donne le coût par pièce. Divisé aussi par le taux de l'achat, il donne ce coût dans la devise de l'achat.
+- Exemple de référence : 400 pièces à 100 EUR et 485 EUR de frais, au taux de 250, soit 146 250 DZD, **365,625 DZD** ou 1,4625 EUR par pièce.
+- Coût d'un voyage = coût de ses achats + dépenses qu'aucun produit ne porte.
+- **Une version ne se modifie jamais.** Elle est ajoutée dans la transaction qui a changé un montant, avec la date et l'auteur. Corriger une remarque ou un fournisseur n'en crée pas.
+- Un achat annulé ou remis en brouillon n'a plus de coût en vigueur ; ses versions restent.
+
+| État | Sens |
+|---|---|
+| Incomplet | une dépense du voyage ou de l'achat attend une approbation ou une répartition |
+| Estimé | rien ne manque, mais une dépense au moins est une estimation |
+| Réel | toutes les dépenses connues sont comptées et réelles |
+
+- « Réel » ne garantit pas qu'une facture n'arrivera plus : tant que le voyage n'est pas terminé, l'écran le rappelle.
+- `php artisan costs:refresh` recalcule tout et n'écrit rien quand les coûts sont justes.
+
 ## Pièces jointes
 
 - JPG, PNG, WebP ou PDF, 10 Mo au plus. Le contenu du fichier est vérifié, pas seulement son nom.

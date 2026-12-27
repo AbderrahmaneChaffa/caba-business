@@ -5,6 +5,27 @@
 
 ---
 
+## [0.9.0] - 2026-12-27 (phase 5 : coût de revient)
+
+### Ajouté
+- Coût de revient par pièce, en dinars et dans la devise de l'achat, sur la fiche d'un achat et d'un voyage, avec le détail par catégorie de dépense.
+- État du coût : réel, estimé, ou incomplet avec le montant qui manque.
+- Versions : chaque dépense ou correction en ajoute une, les anciennes ne changent jamais.
+- Coût total du voyage, y compris les dépenses qu'aucun produit ne porte.
+- Coût de revient rappelé dans l'historique des prix d'un produit.
+- Commande `php artisan costs:refresh`, qui calcule les coûts des achats antérieurs et vérifie les autres.
+
+### Modifié
+- Quand la limite de 60 requêtes par minute est atteinte, les listes et les fiches l'indiquent et reprennent d'elles-mêmes, sans erreur à l'écran.
+
+### Sécurité
+- Le coût de revient est réservé aux rôles propriétaire, administrateur, gérant et comptable. L'API ne le transmet pas à un employé.
+
+### Migration
+- 1 migration sur `landed_costs`, table jusqu'ici vide : colonnes figées par type de frais remplacées par le détail par dépense, numéro de version, une seule version en vigueur garantie par la base. Lancer ensuite `php artisan costs:refresh`.
+
+---
+
 ## [0.8.0] - 2026-12-27 (phase 4 : dépenses)
 
 ### Ajouté
