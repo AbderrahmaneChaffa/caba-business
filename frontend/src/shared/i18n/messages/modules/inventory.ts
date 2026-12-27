@@ -161,6 +161,7 @@ export const inventory = translations(
       'La marchandise ressort du stock et redevient attendue. Impossible si des pièces ont déjà été sorties ou déplacées.',
     'reception.cancelled': 'Réception annulée.',
     'reception.cancelledBy': 'Annulée par {name} : {label}',
+    'reception.removedLine': 'Une marchandise retirée de l’achat depuis',
     'reception.reopenHint':
       'Toute la marchandise reçue ressort du stock et l’achat redevient modifiable.',
 
@@ -193,7 +194,7 @@ export const inventory = translations(
 
     'error.insufficientStock': 'Il n’y a pas assez de stock.',
     'error.stockUsed':
-      'Des pièces de cette réception ont déjà été sorties ou déplacées. Corrigez plutôt le stock.',
+      'Certaines de ces pièces ont déjà été sorties ou déplacées. Corrigez plutôt le stock.',
     'error.stockNotEmpty': 'Ce dépôt contient encore de la marchandise. Déplacez-la d’abord.',
     'error.defaultWarehouse': 'C’est le dépôt par défaut. Choisissez-en d’abord un autre.',
   },
@@ -355,6 +356,7 @@ export const inventory = translations(
       'The goods leave the stock and are expected again. Not possible once pieces have been taken out or moved.',
     'reception.cancelled': 'Delivery cancelled.',
     'reception.cancelledBy': 'Cancelled by {name}: {label}',
+    'reception.removedLine': 'Goods removed from the purchase since',
     'reception.reopenHint':
       'All the goods received leave the stock and the purchase can be edited again.',
 
@@ -387,7 +389,7 @@ export const inventory = translations(
 
     'error.insufficientStock': 'There is not enough stock.',
     'error.stockUsed':
-      'Pieces of this delivery have already been taken out or moved. Correct the stock instead.',
+      'Some of these pieces have already been taken out or moved. Correct the stock instead.',
     'error.stockNotEmpty': 'This warehouse still holds goods. Move them first.',
     'error.defaultWarehouse': 'This is the default warehouse. Choose another one first.',
   },
@@ -547,6 +549,7 @@ export const inventory = translations(
       'تخرج البضاعة من المخزون وتعود منتظرة. لا يمكن ذلك إذا خرجت منها قطع أو نُقلت.',
     'reception.cancelled': 'تم إلغاء الاستلام.',
     'reception.cancelledBy': 'ألغاه {name}: {label}',
+    'reception.removedLine': 'بضاعة حُذفت من الشراء بعد ذلك',
     'reception.reopenHint': 'تخرج كل البضاعة المستلمة من المخزون ويصبح الشراء قابلًا للتعديل.',
 
     'product.stock': 'المخزون',
@@ -577,7 +580,7 @@ export const inventory = translations(
     'activity.type.warehouse': 'مخزن',
 
     'error.insufficientStock': 'المخزون غير كافٍ.',
-    'error.stockUsed': 'خرجت قطع من هذا الاستلام أو نُقلت. صحّح المخزون بدلًا من ذلك.',
+    'error.stockUsed': 'خرج بعض هذه القطع أو نُقل. صحّح المخزون بدلًا من ذلك.',
     'error.stockNotEmpty': 'ما زالت في هذا المخزن بضاعة. انقلها أولًا.',
     'error.defaultWarehouse': 'هذا هو المخزن الافتراضي. اختر مخزنًا آخر أولًا.',
   }

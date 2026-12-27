@@ -13,6 +13,7 @@ import type { Product, Unit } from '../../shared/types';
 import { isZero } from '../../shared/utils/decimal';
 import { ProductStockCard } from '../inventory/ProductStockCard';
 import { PriceHistory } from '../purchases/PriceHistory';
+import { ProductSales } from '../sales/ProductSales';
 import { CostPreviewCard } from './CostPreviewCard';
 
 export function ProductPage() {
@@ -161,6 +162,7 @@ function ProductDetails({ product, units }: { product: Product; units: Unit[] })
       )}
 
       {can('view_purchases') && <PriceHistory product={product} />}
+      {can('view_sales') && <ProductSales product={product} />}
 
       <DetailSection id="product-variants" title={t('product.variants')}>
         {variants.length === 0 ? (

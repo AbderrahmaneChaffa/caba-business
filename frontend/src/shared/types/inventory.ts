@@ -18,7 +18,7 @@ export interface Warehouse {
 
 type Place = Pick<Warehouse, 'id' | 'code' | 'name'>;
 type VariantReference = Pick<ProductVariant, 'id' | 'code' | 'name'>;
-type ProductNames = Pick<Product, 'id' | 'code' | 'name'> &
+export type ProductNames = Pick<Product, 'id' | 'code' | 'name'> &
   Partial<Pick<Product, 'name_fr' | 'name_ar'>> & { base_unit: Unit };
 
 export const STOCK_STATES = ['in_stock', 'low', 'out'] as const;
@@ -75,6 +75,7 @@ export type MovementType = (typeof MOVEMENT_TYPES)[number];
 export interface StockMovement {
   id: string;
   type: MovementType;
+  /** Pour un retour, « id » est celui de la vente. */
   source: { type: string; id: string | null; code: string | null };
   moved_on: string;
   warehouse: Place;
@@ -139,8 +140,9 @@ export interface PurchaseReception {
   received_date: string;
   warehouse: Place;
   items: {
-    purchase_item_id: string;
-    product: ProductNames;
+    /** Null, comme le produit, si la ligne a été retirée de l'achat après l'annulation. */
+    purchase_item_id: string | null;
+    product: ProductNames | null;
     variant: VariantReference | null;
     quantity: string;
     quantity_missing: string;

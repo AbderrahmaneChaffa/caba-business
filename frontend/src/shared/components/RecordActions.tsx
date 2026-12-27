@@ -10,20 +10,31 @@ import { Button } from './Button';
 import { DeleteButton } from './DeleteButton';
 
 interface RecordActionsProps {
-  resource: 'suppliers' | 'products';
+  resource: 'suppliers' | 'products' | 'customers';
   id: string;
   name: string;
   active: boolean;
+  /** Ouvre la fiche dans une fenêtre ; sinon elle a sa propre page. */
+  onEdit?: () => void;
 }
 
 /** Modifier, archiver ou supprimer une fiche, selon les permissions du membre. */
-export function RecordActions({ resource, id, name, active }: RecordActionsProps) {
+export function RecordActions({ resource, id, name, active, onEdit }: RecordActionsProps) {
   const { t } = useI18n();
   const can = usePermissions();
   const navigate = useNavigate();
   const errorMessage = useErrorMessage();
   const { save, remove } = useMutations(resource);
   const [saving, setSaving] = useState(false);
+  // Un seul droit couvre toute la gestion des clients
+  const right = (action: 'edit' | 'delete') =>
+    resource === 'customers' ? 'manage_customers' : `${action}_${resource}`;
+  const edit = (
+    <>
+      <Pencil className="h-4 w-4" aria-hidden="true" />
+      {t('common.edit')}
+    </>
+  );
 
   const toggleArchive = async () => {
     setSaving(true);
@@ -38,14 +49,15 @@ export function RecordActions({ resource, id, name, active }: RecordActionsProps
 
   return (
     <>
-      {can(`edit_${resource}`) && (
+      {can(right('edit')) && (
         <>
-          <Button asChild>
-            <Link to={`/${resource}/${id}/edit`}>
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-              {t('common.edit')}
-            </Link>
-          </Button>
+          {onEdit ? (
+            <Button onClick={onEdit}>{edit}</Button>
+          ) : (
+            <Button asChild>
+              <Link to={`/${resource}/${id}/edit`}>{edit}</Link>
+            </Button>
+          )}
           <Button variant="outline" loading={saving} onClick={() => void toggleArchive()}>
             {active ? (
               <Archive className="h-4 w-4" aria-hidden="true" />
@@ -56,7 +68,7 @@ export function RecordActions({ resource, id, name, active }: RecordActionsProps
           </Button>
         </>
       )}
-      {can(`delete_${resource}`) && (
+      {can(right('delete')) && (
         <DeleteButton
           name={name}
           onDelete={async () => {

@@ -224,7 +224,8 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
         Route::controller(\App\Http\Controllers\Api\ProductController::class)->prefix('products')->name('products.')->group(function () {
             Route::get('/', 'index')->middleware('permission:view_products')->name('index');
             Route::post('/', 'store')->middleware('permission:create_products')->name('store');
-            Route::get('/options', 'options')->middleware('permission:view_products')->name('options');
+            // Aussi pour qui achete ou vend sans tenir le catalogue
+            Route::get('/options', 'options')->middleware('permission:view_products,create_purchases,edit_purchases,create_sales,edit_sales')->name('options');
             Route::get('/{product}', 'show')->middleware('permission:view_products')->name('show');
             Route::put('/{product}', 'update')->middleware('permission:edit_products')->name('update');
             Route::delete('/{product}', 'destroy')->middleware('permission:delete_products')->name('destroy');

@@ -27,24 +27,29 @@ type Resource =
   | 'currencyExchanges'
   | 'paymentMethods'
   | 'purchases'
-  | 'expenses';
+  | 'expenses'
+  | 'customers'
+  | 'sales';
 type Item<R extends Resource> = Awaited<ReturnType<(typeof catalogApi)[R]['get']>>;
 
 /** Ce que l'écriture d'une ressource peut changer ailleurs : noms affichés, nombre de produits… */
 const DEPENDENTS: Record<Resource, (Resource | 'suggestedRate' | 'dashboard' | 'stock')[]> = {
   currencies: ['exchangeRates', 'suppliers', 'trips', 'currencyExchanges', 'purchases', 'expenses'],
-  units: ['products', 'purchases', 'stock'],
+  units: ['products', 'purchases', 'sales', 'stock'],
   categories: ['products', 'stock'],
   expenseCategories: ['trips', 'purchases', 'expenses'],
   exchangeRates: ['suggestedRate'],
   suppliers: ['products', 'purchases', 'stock'],
+  customers: ['sales'],
   // Un poids renseigné peut débloquer la répartition d'une dépense
-  products: ['categories', 'purchases', 'expenses', 'trips', 'stock', 'dashboard'],
+  products: ['categories', 'purchases', 'expenses', 'trips', 'stock', 'sales', 'dashboard'],
   trips: ['exchangeRates', 'currencyExchanges', 'purchases', 'expenses'],
   currencyExchanges: ['exchangeRates', 'suggestedRate'],
-  paymentMethods: ['purchases'],
+  paymentMethods: ['purchases', 'sales'],
   // Bilan du voyage, historique de prix du produit, totaux du tableau de bord, marchandise reçue
   purchases: ['trips', 'products', 'expenses', 'dashboard', 'stock'],
+  // Solde du client, pièces sorties, chiffre d'affaires
+  sales: ['customers', 'stock', 'dashboard'],
   // Une dépense tardive change le coût des pièces encore en stock
   expenses: ['trips', 'purchases', 'dashboard', 'stock'],
 };

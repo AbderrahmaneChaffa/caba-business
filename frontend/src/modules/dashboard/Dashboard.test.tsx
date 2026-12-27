@@ -32,7 +32,9 @@ describe('tableau de bord', () => {
     expect(await screen.findByText('Aucune vente enregistrée')).toBeInTheDocument();
     expect(screen.getByText('Aucun achat enregistré')).toBeInTheDocument();
     expect(screen.getByText('Aucune dépense enregistrée')).toBeInTheDocument();
-    expect(screen.getByText('Calculée à partir des achats et des ventes')).toBeInTheDocument();
+    expect(screen.getByText('Aucun client ne vous doit d’argent')).toBeInTheDocument();
+    // La marge révèle les coûts : ce membre ne les voit pas
+    expect(screen.queryByText('Marge')).not.toBeInTheDocument();
     expect(screen.getByText('Essai de l’offre Starter : 14 jours restants.')).toBeInTheDocument();
     expect(screen.getByText('Espace « Atelier Belkacem » créé')).toBeInTheDocument();
     const header = within(screen.getByRole('banner'));
@@ -47,6 +49,7 @@ describe('tableau de bord', () => {
         body: makeDashboard({
           overview: {
             revenue: { count: 2, total: '45000.000000' },
+            receivable: { count: 0, total: '0.000000' },
             purchases: { count: 0, total: '0.000000' },
             expenses: { count: 0, total: '0.000000' },
             margin: null,
@@ -57,6 +60,45 @@ describe('tableau de bord', () => {
     renderApp('/dashboard');
     expect(await screen.findByText('2 opérations')).toBeInTheDocument();
     expect(screen.getByText(/45.?000 DA/)).toBeInTheDocument();
+  });
+
+  it('montre la marge à qui voit les coûts, et ce qu’il reste à encaisser', async () => {
+    let margin: Dashboard['overview']['margin'] = null;
+    const revenue = { count: 2, total: '45000.000000' };
+    fakeApi({
+      ...connectedRoutes(),
+      'GET /workspaces': {
+        body: { workspaces: [makeWorkspace({ permissions: ['manage_landed_costs'] })] },
+      },
+      'GET /workspaces/ws-1/dashboard': () => ({
+        body: makeDashboard({
+          overview: {
+            ...makeDashboard().overview,
+            revenue,
+            receivable: { count: 1, total: '30000.000000' },
+            margin,
+          },
+        }),
+      }),
+    });
+    const { unmount } = renderApp('/dashboard');
+    expect(
+      await screen.findByText('Calculée à partir des achats et des ventes')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Reste à encaisser').parentElement).toHaveTextContent(
+      /30.?000 DA1 opération/
+    );
+    unmount();
+    queryClient.clear();
+
+    margin = {
+      gross_profit: '10212.500000',
+      margin_percentage: '22.69',
+      markup_percentage: '29.35',
+    };
+    renderApp('/dashboard');
+    expect(await screen.findByText('22,7 % du prix de vente')).toBeInTheDocument();
+    expect(screen.getByText('Marge').parentElement).toHaveTextContent('10 213 DA');
   });
 
   it('affiche la valeur du stock et ce qu’il faut racheter, selon les droits', async () => {
@@ -100,9 +142,9 @@ describe('tableau de bord', () => {
     const modules = await screen.findByRole('region', { name: 'Modules à venir' });
     expect(within(modules).getByText('Bientôt disponible')).toBeInTheDocument();
 
-    await user.click(within(modules).getByRole('link', { name: 'Ventes' }));
+    await user.click(within(modules).getByRole('link', { name: 'Rentabilité' }));
     expect(await screen.findByText(/Ce module n’est pas encore développé/)).toBeInTheDocument();
-    expect(currentPath()).toBe('/sales');
+    expect(currentPath()).toBe('/profitability');
   });
 
   it('ouvre la navigation dans un tiroir sur petit écran', async () => {

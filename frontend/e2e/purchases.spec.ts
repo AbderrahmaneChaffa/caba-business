@@ -58,7 +58,9 @@ test('achat : commande, deux paiements, écart de change, réception et historiq
   await page.getByRole('button', { name: 'Annuler l’achat' }).click();
   await dialog.getByLabel('Motif').fill('Essai');
   await dialog.getByRole('button', { name: 'Annuler l’achat' }).click();
-  await expect(page.getByText('Cet achat a des paiements. Annulez-les d’abord.')).toBeVisible();
+  await expect(
+    page.getByText('Des paiements sont enregistrés. Annulez-les d’abord.')
+  ).toBeVisible();
 
   await page.getByRole('button', { name: 'Réceptionner' }).click();
   await dialog.getByRole('button', { name: 'Enregistrer la réception' }).click();

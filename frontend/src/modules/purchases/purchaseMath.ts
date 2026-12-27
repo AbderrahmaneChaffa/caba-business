@@ -12,7 +12,7 @@ import {
 } from '../../shared/utils/decimal';
 
 /*
- * Aperçu des totaux pendant la saisie. Mêmes règles que PurchaseCalculator côté serveur, qui reste
+ * Aperçu des totaux pendant la saisie. Mêmes règles que TotalsCalculator côté serveur, qui reste
  * seul à décider des montants enregistrés.
  */
 
@@ -38,14 +38,22 @@ export function unitFactor(product: Product, unit: Unit | undefined): string | n
 
 const amountOf = (text: string) => (text.trim() ? parseDecimal(text) : '0');
 
+/** Quantité d'une ligne en unités de base, connue avant son prix. */
+export function lineBase(line: Pick<LineInput, 'quantity'>, factor: string | null) {
+  const quantity = parseDecimal(line.quantity);
+  if (!quantity || factor === null) return null;
+  const base = round(multiply(quantity, factor), 6);
+  return isZero(base) ? null : base;
+}
+
 /** Quantité en unités de base et montant net d'une ligne. Null tant que la ligne est incomplète. */
 export function linePreview(line: LineInput, factor: string | null) {
   const quantity = parseDecimal(line.quantity);
   const price = parseDecimal(line.unit_price);
   const discount = amountOf(line.discount);
-  if (!quantity || isZero(quantity) || !price || discount === null || factor === null) return null;
+  const base = lineBase(line, factor);
+  if (!quantity || !price || discount === null || base === null) return null;
 
-  const base = round(multiply(quantity, factor), 6);
   const gross = round(
     line.price_basis === 'total'
       ? price
@@ -58,7 +66,7 @@ export function linePreview(line: LineInput, factor: string | null) {
       ? divide(multiply(gross, discount), '100', 6)
       : round(discount, 6)
   );
-  return isNegative(total) || isZero(base) ? null : { base, total };
+  return isNegative(total) ? null : { base, total };
 }
 
 export interface ChargesInput {

@@ -53,6 +53,18 @@ export const PERMISSION_GROUPS = [
       'view_low_stock_alerts',
     ],
   },
+  {
+    id: 'sales',
+    names: [
+      'view_sales',
+      'create_sales',
+      'edit_sales',
+      'manage_sale_payments',
+      'manage_returns',
+      'manage_customers',
+      'delete_sales',
+    ],
+  },
   { id: 'team', names: ['view_users', 'manage_users', 'view_roles', 'manage_roles'] },
 ] as const;
 
@@ -61,6 +73,13 @@ export type PermissionName = (typeof PERMISSION_GROUPS)[number]['names'][number]
 export const PERMISSIONS: readonly PermissionName[] = PERMISSION_GROUPS.flatMap(
   ({ names }) => names as readonly PermissionName[]
 );
+
+/** Données de base ouvertes à tous, et clients : ces droits se suffisent. */
+const STANDALONE: readonly PermissionName[] = [
+  'manage_units',
+  'manage_expense_categories',
+  'manage_customers',
+];
 
 /** Modifier sans voir ne sert à rien : le droit de consulter accompagne les autres. */
 const NEEDS: Partial<Record<PermissionName, PermissionName>> = {
@@ -77,13 +96,11 @@ for (const { names } of PERMISSION_GROUPS) {
       'view_suppliers',
       'view_products',
       'view_inventory',
+      'view_sales',
     ].includes(view)
   )
     continue;
-  // Les catégories de dépenses et les unités se gèrent dans les données de base, ouvertes à tous
-  for (const name of names)
-    if (name !== view && name !== 'manage_units' && name !== 'manage_expense_categories')
-      NEEDS[name] = view;
+  for (const name of names) if (name !== view && !STANDALONE.includes(name)) NEEDS[name] = view;
 }
 
 /** Sélection après avoir coché ou décoché un droit. */

@@ -126,7 +126,7 @@ export const purchases = translations(
     'error.purchaseLocked':
       'Cet achat est reçu ou annulé : ses lignes et ses montants ne changent plus.',
     'error.purchaseNotOrdered': 'Seul un achat commandé ou reçu peut être payé.',
-    'error.hasPayments': 'Cet achat a des paiements. Annulez-les d’abord.',
+    'error.hasPayments': 'Des paiements sont enregistrés. Annulez-les d’abord.',
     'validation.percent': 'Saisissez un pourcentage entre 0 et 100.',
     'common.confirm': 'Confirmer',
   },
@@ -252,7 +252,7 @@ export const purchases = translations(
     'error.purchaseLocked':
       'This purchase is received or cancelled: its lines and amounts can no longer change.',
     'error.purchaseNotOrdered': 'Only an ordered or received purchase can be paid.',
-    'error.hasPayments': 'This purchase has payments. Cancel them first.',
+    'error.hasPayments': 'There are recorded payments. Cancel them first.',
     'validation.percent': 'Enter a percentage between 0 and 100.',
     'common.confirm': 'Confirm',
   },
@@ -375,7 +375,7 @@ export const purchases = translations(
 
     'error.purchaseLocked': 'هذا الشراء مستلم أو ملغى: لا يمكن تغيير أسطره ومبالغه.',
     'error.purchaseNotOrdered': 'لا يمكن دفع إلا شراء مطلوب أو مستلم.',
-    'error.hasPayments': 'لهذا الشراء مدفوعات. ألغِها أولًا.',
+    'error.hasPayments': 'توجد مدفوعات مسجلة. ألغِها أولًا.',
     'validation.percent': 'أدخل نسبة بين 0 و100.',
     'common.confirm': 'تأكيد',
   }

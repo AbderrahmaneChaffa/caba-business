@@ -298,7 +298,7 @@ describe('achats', () => {
     await user.type(within(dialog).getByLabelText('Motif'), 'Erreur de saisie');
     await user.click(within(dialog).getByRole('button', { name: 'Annuler la réception' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'Des pièces de cette réception ont déjà été sorties ou déplacées.'
+      'Certaines de ces pièces ont déjà été sorties ou déplacées.'
     );
   });
 
@@ -374,7 +374,7 @@ describe('achats', () => {
     await user.type(within(dialog).getByLabelText('Motif'), 'Doublon');
     await user.click(within(dialog).getByRole('button', { name: 'Annuler l’achat' }));
     expect(
-      await screen.findByText('Cet achat a des paiements. Annulez-les d’abord.')
+      await screen.findByText('Des paiements sont enregistrés. Annulez-les d’abord.')
     ).toBeInTheDocument();
   });
 

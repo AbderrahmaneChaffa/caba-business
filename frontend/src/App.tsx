@@ -93,8 +93,17 @@ const StockPage = lazy(() =>
   import('./modules/inventory/StockPage').then((m) => ({ default: m.StockPage }))
 );
 const Sales = lazy(() => import('./modules/sales/Sales').then((m) => ({ default: m.Sales })));
+const SalePage = lazy(() =>
+  import('./modules/sales/SalePage').then((m) => ({ default: m.SalePage }))
+);
+const SaleForm = lazy(() =>
+  import('./modules/sales/SaleForm').then((m) => ({ default: m.SaleForm }))
+);
 const Customers = lazy(() =>
   import('./modules/customers/Customers').then((m) => ({ default: m.Customers }))
+);
+const CustomerPage = lazy(() =>
+  import('./modules/customers/CustomerPage').then((m) => ({ default: m.CustomerPage }))
 );
 const Profitability = lazy(() =>
   import('./modules/profitability/Profitability').then((m) => ({ default: m.Profitability }))
@@ -232,6 +241,16 @@ export function AppRoutes() {
                   <Route path="inventory" element={<Inventory />} />
                   <Route path="inventory/:id" element={<StockPage />} />
                 </Route>
+                <Route element={<RequireModule href="/sales" />}>
+                  <Route path="sales" element={<Sales />} />
+                  <Route path="sales/new" element={<SaleForm />} />
+                  <Route path="sales/:id" element={<SalePage />} />
+                  <Route path="sales/:id/edit" element={<SaleForm />} />
+                </Route>
+                <Route element={<RequireModule href="/customers" />}>
+                  <Route path="customers" element={<Customers />} />
+                  <Route path="customers/:id" element={<CustomerPage />} />
+                </Route>
                 <Route path="reference" element={<Reference />} />
                 <Route element={<RequireModule href="/team" />}>
                   <Route path="team" element={<Team />} />
@@ -241,8 +260,6 @@ export function AppRoutes() {
                 </Route>
 
                 {/* Modules métier non développés */}
-                <Route path="sales" element={<Sales />} />
-                <Route path="customers" element={<Customers />} />
                 <Route path="profitability" element={<Profitability />} />
                 <Route path="voice-assistant" element={<VoiceAssistant />} />
                 <Route path="reports" element={<Reports />} />

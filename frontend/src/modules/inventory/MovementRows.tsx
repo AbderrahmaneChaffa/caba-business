@@ -4,13 +4,25 @@ import { useAmounts } from '../../shared/hooks/useAmounts';
 import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import { ADJUSTMENT_REASONS, type AdjustmentReason, type StockMovement } from '../../shared/types';
+import type { MessageId } from '../../shared/i18n/messages/fr';
+import { ADJUSTMENT_REASONS, RETURN_REASONS, type StockMovement } from '../../shared/types';
 import { isNegative, isZero } from '../../shared/utils/decimal';
 import { useQuantities } from './useQuantities';
 
 const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
-const REASONS = Object.values(ADJUSTMENT_REASONS).flat() as readonly string[];
-const isReason = (text: string): text is AdjustmentReason => REASONS.includes(text);
+/** Raisons choisies dans une liste ; les autres ont été écrites par quelqu'un. */
+const REASON_LABELS: Record<string, MessageId | undefined> = Object.fromEntries<MessageId>([
+  ...RETURN_REASONS.map((reason) => [reason, `return.reason.${reason}`] as const),
+  ...Object.values(ADJUSTMENT_REASONS)
+    .flat()
+    .map((reason) => [reason, `adjust.reason.${reason}`] as const),
+]);
+/** Opérations qui ont leur page. Un retour s'ouvre dans la vente d'où il vient. */
+const PAGES: Record<string, { path: string; permission: string } | undefined> = {
+  purchase: { path: '/purchases', permission: 'view_purchases' },
+  sale: { path: '/sales', permission: 'view_sales' },
+  return: { path: '/sales', permission: 'view_sales' },
+};
 
 /** Entrées et sorties, la plus récente d'abord. */
 export function MovementRows({
@@ -38,6 +50,8 @@ function Row({ movement, showProduct }: { movement: StockMovement; showProduct: 
   const { amount, day } = useAmounts();
   const { of, change } = useQuantities();
   const { product, source, reason } = movement;
+  const page = PAGES[source.type];
+  const reasonId = reason && REASON_LABELS[reason];
   const unit = product.base_unit;
   const onlyCost = isZero(movement.quantity);
 
@@ -46,12 +60,12 @@ function Row({ movement, showProduct }: { movement: StockMovement; showProduct: 
       <div className="min-w-0">
         <p className="break-words">
           <span className="font-medium">{t(`movement.type.${movement.type}`)}</span>
-          {reason && ` · ${isReason(reason) ? t(`adjust.reason.${reason}`) : reason}`}
+          {reason && ` · ${reasonId ? t(reasonId) : reason}`}
           {source.code && (
             <>
               {' · '}
-              {source.type === 'purchase' && can('view_purchases') ? (
-                <Link to={`/purchases/${source.id}`} className="underline">
+              {page && can(page.permission) ? (
+                <Link to={`${page.path}/${source.id}`} className="underline">
                   <bdi className="whitespace-nowrap">{source.code}</bdi>
                 </Link>
               ) : (

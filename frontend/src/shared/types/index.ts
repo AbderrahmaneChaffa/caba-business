@@ -1,6 +1,9 @@
+import type { Margin } from './sales';
+
 export * from './admin';
 export * from './catalog';
 export * from './inventory';
+export * from './sales';
 export * from './team';
 
 /** Réponse de GET /user. */
@@ -63,8 +66,10 @@ export interface Dashboard {
     revenue: DashboardTotal;
     purchases: DashboardTotal;
     expenses: DashboardTotal;
-    /** Null tant que le module Rentabilité n'existe pas. */
-    margin: DashboardTotal | null;
+    /** Reste à encaisser sur les ventes confirmées. */
+    receivable: DashboardTotal;
+    /** Null sans accès aux coûts de revient, ou sans vente. */
+    margin: Margin | null;
   };
   /** Null sans accès aux alertes de stock ; valeur nulle sans accès aux coûts de revient. */
   stock: { low: number; value: string | null } | null;

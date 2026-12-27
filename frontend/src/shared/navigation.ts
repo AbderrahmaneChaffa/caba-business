@@ -41,6 +41,13 @@ export const OPEN_MODULES: OpenModule[] = [
     permissions: ['view_purchases'],
   },
   { label: 'module.expenses', href: '/expenses', icon: Receipt, permissions: ['view_expenses'] },
+  { label: 'module.sales', href: '/sales', icon: ShoppingCart, permissions: ['view_sales'] },
+  {
+    label: 'module.customers',
+    href: '/customers',
+    icon: Users,
+    permissions: ['view_sales', 'manage_customers'],
+  },
   {
     label: 'module.suppliers',
     href: '/suppliers',
@@ -78,8 +85,6 @@ export const OPEN_MODULES: OpenModule[] = [
 
 /** Modules prévus mais non développés. En retirer un d'ici quand il devient utilisable. */
 export const UPCOMING_MODULES: ModuleLink[] = [
-  { label: 'module.sales', href: '/sales', icon: ShoppingCart },
-  { label: 'module.customers', href: '/customers', icon: Users },
   { label: 'module.profitability', href: '/profitability', icon: TrendingUp },
   { label: 'module.voice', href: '/voice-assistant', icon: Mic },
   { label: 'module.reports', href: '/reports', icon: FileText },

@@ -111,9 +111,9 @@ function Reception({
         )}
       </div>
       <ul className={`space-y-1 text-sm ${cancelled ? 'line-through opacity-60' : ''}`}>
-        {reception.items.map(
-          ({ purchase_item_id, product, variant, quantity, quantity_missing }) => (
-            <li key={purchase_item_id} className="flex flex-wrap justify-between gap-x-4">
+        {reception.items.map(({ product, variant, quantity, quantity_missing }, index) =>
+          product ? (
+            <li key={index} className="flex flex-wrap justify-between gap-x-4">
               <span className="min-w-0 break-words">
                 {names.product(product)}
                 {variant && ` · ${variant.name}`}
@@ -124,6 +124,9 @@ function Reception({
                   ` · ${t('reception.missing', { amount: of(quantity_missing, product.base_unit) })}`}
               </span>
             </li>
+          ) : (
+            // Retirée de l'achat après l'annulation de cette arrivée
+            <li key={index}>{t('reception.removedLine')}</li>
           )
         )}
       </ul>

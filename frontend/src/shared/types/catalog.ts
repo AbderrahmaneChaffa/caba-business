@@ -3,11 +3,18 @@
 export interface Paginated<T> {
   data: T[];
   meta: { current_page: number; last_page: number; per_page: number; total: number };
-  /** Totaux en dinars de tout ce que désignent les filtres, pas seulement de la page. */
   /** Totaux en dinars des lignes que désignent les filtres, selon la liste. */
-  totals?: { count: number } & Partial<
+  totals?: { count?: number; owing?: number } & Partial<
     Record<
-      'total_amount_dzd' | 'balance_due_dzd' | 'total_dzd' | 'pending_dzd' | 'unallocated_dzd',
+      | 'total_amount_dzd'
+      | 'balance_due_dzd'
+      | 'total_dzd'
+      | 'pending_dzd'
+      | 'unallocated_dzd'
+      | 'total_amount'
+      | 'balance_due'
+      | 'balance'
+      | 'gross_profit',
       string
     >
   >;

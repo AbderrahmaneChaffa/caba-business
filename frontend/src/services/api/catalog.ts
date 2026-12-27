@@ -6,6 +6,7 @@ import type {
   CostVersion,
   Currency,
   CurrencyExchange,
+  Customer,
   CurrentRate,
   ExchangeRate,
   ExchangeSummary,
@@ -20,6 +21,7 @@ import type {
   PurchaseItem,
   PurchaseReference,
   RateSuggestion,
+  Sale,
   Supplier,
   SupplierOption,
   Trip,
@@ -73,6 +75,8 @@ export const catalogApi = {
   paymentMethods: resource<PaymentMethod>('payment-methods'),
   purchases: resource<Purchase>('purchases'),
   expenses: resource<Expense>('expenses'),
+  customers: resource<Customer>('customers'),
+  sales: resource<Sale>('sales'),
 
   supplierOptions: async (workspaceId: string) =>
     (

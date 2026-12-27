@@ -17,16 +17,20 @@ import { isZero } from '../../shared/utils/decimal';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const CARDS: { key: keyof DashboardData['overview']; label: MessageId; empty: MessageId }[] = [
+const CARDS: {
+  key: Exclude<keyof DashboardData['overview'], 'margin'>;
+  label: MessageId;
+  empty: MessageId;
+}[] = [
   { key: 'revenue', label: 'dashboard.revenue', empty: 'dashboard.revenueEmpty' },
+  { key: 'receivable', label: 'dashboard.receivable', empty: 'dashboard.receivableEmpty' },
   { key: 'purchases', label: 'dashboard.purchases', empty: 'dashboard.purchasesEmpty' },
   { key: 'expenses', label: 'dashboard.expenses', empty: 'dashboard.expensesEmpty' },
-  { key: 'margin', label: 'dashboard.margin', empty: 'dashboard.marginEmpty' },
 ];
 
 /** Tous les chiffres viennent de l'API ; sans donnée, la carte le dit au lieu d'afficher un exemple. */
 export function Dashboard() {
-  const { t } = useI18n();
+  const { t, formatNumber } = useI18n();
   const { user } = useAuth();
   const { currentWorkspace } = useWorkspace();
   const errorMessage = useErrorMessage();
@@ -39,6 +43,8 @@ export function Dashboard() {
     enabled: workspaceId !== '',
     staleTime: 30_000,
   });
+  const seesCosts = usePermissions()('manage_landed_costs');
+  const margin = data?.overview.margin ?? null;
   const stockValue = data?.stock?.value ?? null;
 
   return (
@@ -71,7 +77,7 @@ export function Dashboard() {
           {data?.stock && data.stock.low > 0 && <LowStock count={data.stock.low} />}
           <dl
             aria-busy={!data}
-            className={`grid gap-4 sm:grid-cols-2 ${stockValue === null ? 'xl:grid-cols-4' : 'lg:grid-cols-3'}`}
+            className={`grid gap-4 sm:grid-cols-2 ${seesCosts ? 'lg:grid-cols-3' : 'xl:grid-cols-4'}`}
           >
             {CARDS.map(({ key, label, empty }) => (
               <div key={key} className="card p-5">
@@ -85,6 +91,32 @@ export function Dashboard() {
                 </dd>
               </div>
             ))}
+            {seesCosts && (
+              <div className="card p-5">
+                <dt className="text-sm text-neutral-600 dark:text-neutral-400">
+                  {t('dashboard.margin')}
+                </dt>
+                <dd className="mt-2">
+                  {data ? (
+                    <Figure
+                      value={margin?.gross_profit ?? null}
+                      currency={data.currency}
+                      detail={
+                        margin?.margin_percentage
+                          ? t('sale.gainShare', {
+                              number: formatNumber(Number(margin.margin_percentage), {
+                                maximumFractionDigits: 1,
+                              }),
+                            })
+                          : t('dashboard.marginEmpty')
+                      }
+                    />
+                  ) : (
+                    <span className="skeleton block h-8 w-28" />
+                  )}
+                </dd>
+              </div>
+            )}
             {stockValue !== null && (
               <div className="card p-5">
                 <dt className="text-sm text-neutral-600 dark:text-neutral-400">
