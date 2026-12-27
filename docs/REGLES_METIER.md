@@ -149,6 +149,27 @@ Ventes et paiements : [SaleService](../backend/app/Services/SaleService.php). Re
 
 Pas encore géré : acompte sur un brouillon, geste commercial sans retour de marchandise, paiement global réparti sur plusieurs ventes, suivi de la livraison, vente en devise.
 
+## Factures, avoirs et créances
+
+Émission et numérotation : [InvoiceService](../backend/app/Services/InvoiceService.php). Contenu imprimé : [InvoiceContent](../backend/app/Services/InvoiceContent.php).
+
+- Seule une vente confirmée se facture, une fois. Un retour sur une vente facturée se corrige par un avoir.
+- **Les numéros se suivent sans trou ni doublon**, par entreprise et par année : `FAC-2026-0001`, `AV-2026-0001` pour les avoirs. Le début du numéro se choisit dans les paramètres. Le premier numéro de l'année aussi, tant qu'aucune facture n'est faite.
+- Une facture ne peut pas être datée avant la vente, ni avant la dernière facture émise : l'ordre des dates suit celui des numéros.
+- **Une facture émise ne change plus**, même si le client, les paramètres ou le logo changent ensuite. La base de données le refuse, pas seulement l'application.
+- Une erreur se corrige en annulant la facture avec un motif. Elle reste consultable, barrée, et son numéro n'est pas réutilisé. Un avoir s'annule avant sa facture.
+- Une vente facturée ne se rouvre pas et ne s'annule pas tant que sa facture est en vigueur.
+- Le devis (brouillon) et le bon de livraison (vente confirmée) s'impriment à la demande. Ils ne sont ni numérotés ni conservés. Le bon de livraison ne porte pas de prix.
+- Documents en français, arabe ou anglais. Le montant en toutes lettres est écrit en français, sur les factures en français.
+- Une facture s'envoie par e-mail, en pièce jointe : 50 envois par jour et par entreprise. Les réponses vont à l'adresse de l'entreprise.
+
+**Mentions légales et taxes : rien n'est imposé ni vérifié.** L'application imprime les mentions que l'entreprise a remplies (RC, NIF, NIS, article d'imposition…) et le montant de taxe saisi dans la vente, sans appliquer aucun taux. Chaque commerçant doit confirmer avec son comptable ce que la réglementation lui demande.
+
+### Créances
+
+- Une créance est ce qui reste à payer sur une vente confirmée avec un client.
+- Son retard se compte depuis l'échéance, ou depuis la date de vente si aucune échéance n'est donnée. Tranches : pas encore dû, 1 à 30 jours, 31 à 60, 61 à 90, plus de 90.
+
 ## Équipe et droits
 
 - Un espace a un seul propriétaire. Ce rôle ne se donne pas et l'accès du propriétaire ne se modifie pas.

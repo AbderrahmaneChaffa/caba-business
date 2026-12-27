@@ -18,7 +18,7 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | 5 ter | Administration de la plateforme (`SuperAdmin`) | **Terminée** (27 décembre 2026) | 5 bis |
 | 6 | Stocks | **Terminée** (27 décembre 2026) | 5 |
 | 7 | Clients et ventes | **Terminée** (27 décembre 2026) | 6 |
-| 8 | Factures et créances | À faire | 7 |
+| 8 | Factures et créances | **Terminée** (27 décembre 2026) | 7 |
 | 9 | Rentabilité, prix de vente, marges | À faire | 5, 7 |
 | 10 | IA : voix, extraction, OCR | À faire | 3, 4, 7 |
 | 11 | Rapports et exports | À faire | 9 |
@@ -186,9 +186,21 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 
 ### Phase 8 : factures et créances
 
-Logo et identité de l'entreprise, numérotation continue par espace, PDF, avoirs, créances par ancienneté.
+**Compris**
+- Factures et avoirs en PDF, en français, arabe ou anglais, avec le logo et les mentions de l'entreprise.
+- Numérotation continue par entreprise et par année, avec reprise d'une numérotation commencée ailleurs.
+- Devis et bons de livraison.
+- Envoi par e-mail.
+- Créances par client et par ancienneté.
 
 **Validé si** : pas de trou ni de doublon dans les numéros, même avec des créations simultanées.
+
+**Résultat** : critère vérifié par un test à deux connexions simultanées sur PostgreSQL. Les PDF ont été contrôlés à l'œil dans deux langues. [Règles](docs/REGLES_METIER.md#factures-avoirs-et-créances).
+
+**Limites connues**
+- L'application n'impose et ne vérifie aucune mention légale, et n'applique aucun taux de taxe : à faire confirmer par un comptable.
+- Le montant en toutes lettres n'est écrit qu'en français.
+- Pas de relance automatique des clients en retard : elle viendra avec les notifications (phase 13).
 
 ### Phase 9 : rentabilité et prix
 

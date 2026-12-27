@@ -5,6 +5,34 @@
 
 ---
 
+## [0.14.0] - 2026-12-27 (phase 8 : factures et créances)
+
+### Ajouté
+- Factures en PDF depuis une vente, en français, arabe ou anglais, avec le logo et les mentions de l'entreprise.
+- Avoir pour un retour, devis d'une vente en brouillon, bon de livraison.
+- Page « Factures » : recherche, filtres, total facturé, ouverture du PDF.
+- Envoi d'une facture par e-mail, en pièce jointe.
+- Paramètres, onglet « Factures » : identité, logo, début et premier numéro, langue, nom de la taxe, bas de page.
+- Clients, onglet « Créances » : ce que doit chaque client, selon son retard.
+- Droit « Faire, envoyer et annuler des factures » dans l'écran des rôles.
+- Factures et avoir dans l'espace de démonstration.
+
+### Modifié
+- Une vente facturée ne se rouvre pas et ne s'annule pas avant l'annulation de sa facture.
+
+### Sécurité
+- Une facture émise est figée par la base de données : ni son contenu, ni son numéro ne changent.
+- Les PDF et le logo passent par l'API, avec la session. Aucune adresse publique ne les donne.
+- L'image du logo est redessinée avant d'être enregistrée.
+
+### Dépendances
+- `dompdf/dompdf` pour les PDF, `tecnickcom/tc-lib-unicode` pour l'écriture arabe. Après la mise à jour : `composer install` dans le conteneur PHP.
+
+### Migration
+- 1 migration, qui complète la table des factures encore vide. Aucune donnée existante modifiée.
+
+---
+
 ## [0.13.0] - 2026-12-27 (phase 7 : clients et ventes)
 
 ### Ajouté
