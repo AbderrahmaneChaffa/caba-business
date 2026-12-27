@@ -43,6 +43,7 @@ class DemoScenario
         DB::transaction(function (): void {
             $this->suppliersAndProducts();
             $this->ratesAndTrips();
+            $this->purchases();
         });
 
         return $this->created;
@@ -128,6 +129,43 @@ class DemoScenario
             ], [
                 'paid_currency_id' => $this->ids[$paid], 'paid_amount' => $amount, 'received_amount' => $quantity, 'provider' => $provider,
             ], as: 'manager');
+        }
+    }
+
+    private function purchases(): void
+    {
+        $this->ids += DB::table('payment_methods')->whereNull('workspace_id')->pluck('id', 'name')->all();
+
+        // [voyage, fournisseur, jour, devise, facture, frais, lignes [produit, cartons, prix par carton, remise %], paiements [jour, montant], recu le jour]
+        $purchases = [
+            // Le scenario de reference : 100 EUR de marchandise, sans aucun frais du fournisseur
+            'DEMO-A1' => ['DEMO-IST', 'F-IST', 2, 'EUR', 'IST-2041', [], [['MONTRE', '10', '10', '0']], [[2, '100']], 4],
+            'DEMO-A2' => ['DEMO-CAN', 'F-CAN', 33, 'USD', 'GBE-7781', ['shipping_cost' => '120', 'discount_amount' => '50'],
+                [['ECOUTEUR', '20', '160', '5'], ['COQUE', '5', '90', '0']], [[33, '1100'], [36, '1500']], null],
+            'DEMO-A3' => ['DEMO-CAN', 'F-YIW', 35, 'CNY', null, ['other_charges' => '200'], [['LAMPE', '15', '640', '0']], [], null],
+        ];
+        foreach ($purchases as $code => [$trip, $supplier, $day, $currency, $invoice, $charges, $lines, $payments, $received]) {
+            $isNew = $this->ensure($code, 'purchases', 'purchases', ['code' => $code], [
+                'trip_id' => $this->ids[$trip], 'supplier_id' => $this->ids[$supplier], 'currency_id' => $this->ids[$currency],
+                'order_date' => $this->day($day), 'supplier_invoice_number' => $invoice, 'status' => 'ordered', ...$charges,
+                'items' => array_map(fn (array $line) => [
+                    'product_id' => $this->ids[$line[0]], 'unit_id' => $this->ids['ctn'],
+                    'quantity' => $line[1], 'unit_price' => $line[2], 'discount_percentage' => $line[3],
+                ], $lines),
+            ], as: 'staff');
+
+            if (!$isNew) {
+                continue;
+            }
+            foreach ($payments as [$paidOn, $amount]) {
+                $this->api->post("purchases/{$this->ids[$code]}/payments", [
+                    'payment_method_id' => $this->ids['Cash'], 'currency_id' => $this->ids[$currency],
+                    'amount' => $amount, 'payment_date' => $this->day($paidOn),
+                ], 'accountant');
+            }
+            if ($received !== null) {
+                $this->api->put("purchases/{$this->ids[$code]}/status", ['status' => 'received', 'received_date' => $this->day($received)], 'staff');
+            }
         }
     }
 

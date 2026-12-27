@@ -78,12 +78,18 @@ test('aucune relation ne peut designer une fiche d\'une autre entreprise', funct
     $this->b->get('exchange-rates/convert?amount=1&from=' . $this->ids['currencies'] . '&to=' . currency('DZD'))->assertJsonValidationErrorFor('from');
 });
 
-test('la liste deroulante des fournisseurs ne contient que ceux de l\'entreprise', function () {
+test('les listes deroulantes ne contiennent que les fiches de l\'entreprise', function () {
     $this->b->post('suppliers', ['name' => 'Fournisseur B'])->assertCreated();
 
     $this->a->get('suppliers/options', 'staff')->assertOk()->assertJsonPath('data.*.name', ['Fournisseur A']);
     $this->b->get('suppliers/options')->assertOk()->assertJsonPath('data.*.name', ['Fournisseur B']);
     $this->a->get('suppliers/options', 'accountant')->assertForbidden();
+
+    $product = boxedProduct($this->b);
+    $this->a->get('products/options', 'staff')->assertOk()->assertJsonPath('data.*.id', [$this->ids['products']]);
+    $this->b->get('products/options?search=montre')->assertOk()->assertJsonPath('data.*.id', [$product])->assertJsonPath('data.0.packagings.0.unit_id', unit('ctn'));
+    $this->b->get('products/options?search=introuvable')->assertOk()->assertJsonCount(0, 'data');
+    $this->a->get('products/options', 'accountant')->assertForbidden();
 });
 
 test('le contact ou la variante d\'une autre fiche ne peut pas etre reprise', function () {
@@ -207,7 +213,7 @@ test('un membre desactive perd immediatement l\'acces', function () {
 test('toute route d\'un espace exige connexion, appartenance et permission declaree', function () {
     // Listes communes sans donnee d'entreprise sensible, et routes dont le controleur verifie lui-meme le role
     $withoutPermission = [
-        'currencies.index', 'units.index',
+        'currencies.index', 'payment-methods.index', 'units.index',
         'workspaces.show', 'workspaces.update', 'workspaces.destroy', 'workspaces.switch',
         'workspaces.members.store', 'workspaces.members.update', 'workspaces.members.destroy',
         'workspaces.invitations.store', 'workspaces.invitations.destroy', 'workspaces.invitations.resend',
@@ -229,7 +235,7 @@ test('toute route d\'un espace exige connexion, appartenance et permission decla
 
 test('tout modele portant workspace_id est cloisonne, ou explicitement en attente de son module', function () {
     // A reduire a chaque phase : ces modeles n'ont encore aucune route
-    $pending = ['Customer', 'ExchangeRateNotebook', 'Expense', 'InventoryBatch', 'PaymentMethod', 'Purchase', 'Sale', 'UsageTracking', 'Warehouse'];
+    $pending = ['Customer', 'ExchangeRateNotebook', 'Expense', 'InventoryBatch', 'Sale', 'UsageTracking', 'Warehouse'];
     // Lus avant que l'espace soit etabli, ou toujours a travers l'espace lui-meme
     $throughWorkspace = ['Role', 'Subscription', 'User', 'WorkspaceInvitation', 'WorkspaceMember', 'WorkspaceSetting'];
 

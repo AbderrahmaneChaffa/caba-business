@@ -17,8 +17,8 @@ class PurchaseFactory extends Factory
     {
         return [
             'code' => 'PUR-' . Str::upper(Str::random(6)),
-            'supplier_id' => \App\Models\Supplier::inRandomOrder()->first()?->id,
-            'status' => fake()->randomElement(['draft', 'ordered', 'partial', 'received', 'cancelled']),
+            'supplier_id' => fn (array $purchase) => \App\Models\Supplier::factory()->create(['workspace_id' => $purchase['workspace_id']])->id,
+            'status' => 'ordered',
             'order_date' => fake()->dateTimeBetween('-30 days', 'now'),
             'currency_id' => \App\Models\Currency::inRandomOrder()->first()?->id,
             'created_by' => \App\Models\User::inRandomOrder()->first()?->id ?? \App\Models\User::factory()->create()->id,

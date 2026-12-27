@@ -23,7 +23,7 @@ function demoPasswords(): array
 /** @return array<string, int> nombre de lignes par table */
 function demoCounts(): array
 {
-    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'audit_logs'];
+    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'audit_logs'];
 
     return array_combine($tables, array_map(fn (string $table) => DB::table($table)->count(), $tables));
 }
@@ -88,3 +88,14 @@ it('refuses to run anywhere but in local and test environments', function (strin
         ->and(User::where('email', 'like', '%@demo.caba.test')->exists())->toBeFalse();
     Storage::disk('local')->assertMissing(DemoAccounts::FILE);
 })->with(['production', 'staging', 'inconnu']);
+
+it('follows the reference scenario of the specifications', function () {
+    Artisan::call('demo:setup');
+    $purchases = DB::table('purchases')->orderBy('code')->get()->keyBy('code');
+
+    // 10 cartons de 40 montres a 100 EUR, au taux de 250 obtenu pour le voyage
+    expect($purchases['DEMO-A1'])->status->toBe('received')->exchange_rate->toBe('250.00000000')
+        ->total_amount_dzd->toBe('25000.000000')->balance_due->toBe('0.000000')
+        ->and($purchases['DEMO-A2'])->status->toBe('ordered')->total_amount->toBe('3560.000000')->balance_due->toBe('960.000000')
+        ->and($purchases['DEMO-A3'])->currency_id->not->toBe($purchases['DEMO-A2']->currency_id)->paid_amount->toBe('0.000000');
+});

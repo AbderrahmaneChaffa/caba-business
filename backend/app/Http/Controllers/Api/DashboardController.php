@@ -8,8 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Lecture seule. Les modules metier n'existent pas encore : les compteurs valent zero
- * tant qu'aucune operation n'est enregistree, et rien n'est estime.
+ * Lecture seule. Les compteurs valent zero tant qu'aucune operation n'est enregistree ; rien n'est estime.
  */
 class DashboardController extends Controller
 {
@@ -37,7 +36,7 @@ class DashboardController extends Controller
 
     /**
      * @param  list<string>  $statuses
-     * @return array{count: int, total: float}
+     * @return array{count: int, total: string}
      */
     private function total(Workspace $workspace, string $table, string $column, array $statuses): array
     {
@@ -48,7 +47,7 @@ class DashboardController extends Controller
             ->selectRaw("count(*) as count, coalesce(sum({$column}), 0) as total")
             ->first();
 
-        return ['count' => (int) $row->count, 'total' => (float) $row->total];
+        return ['count' => (int) $row->count, 'total' => (string) $row->total];
     }
 
     /**

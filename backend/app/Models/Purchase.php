@@ -2,29 +2,43 @@
 
 namespace App\Models;
 
+use App\Concerns\BelongsToWorkspace;
+use App\Concerns\RecordsAudit;
+use App\Exceptions\ApiException;
+use Brick\Math\BigDecimal;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Achat aupres d'un fournisseur, dans une seule devise. Les montants sont calcules par PurchaseService ;
+ * le taux est recopie ici a l'enregistrement et ne depend plus de la table des taux.
+ */
 class Purchase extends Model
 {
-    use HasFactory, SoftDeletes, \App\Models\Concerns\HasUuid;
+    use BelongsToWorkspace, HasFactory, RecordsAudit, SoftDeletes, \App\Models\Concerns\HasUuid;
 
-    /**
-     * Indicates if the IDs are auto-incrementing.
-     *
-     * @var bool
-     */
+    /** « partial » est reserve aux receptions partielles, suivies par le stock. */
+    public const TRANSITIONS = [
+        'draft' => ['ordered', 'received', 'cancelled'],
+        'ordered' => ['received', 'cancelled'],
+        'partial' => [],
+        'received' => ['ordered'],
+        'cancelled' => ['draft'],
+    ];
+
+    /** Un brouillon n'engage a rien et une annulation n'a plus d'effet : ni l'un ni l'autre ne compte. */
+    public const COMMITTED = ['ordered', 'partial', 'received'];
+
     public $incrementing = false;
 
-    /**
-     * The "type" of the auto-incrementing ID.
-     *
-     * @var string
-     */
-    protected $keyType = 'uuid';
+    protected $keyType = 'string';
+
+    protected $attributes = ['status' => 'draft'];
 
     protected $fillable = [
         'workspace_id',
@@ -38,11 +52,12 @@ class Purchase extends Model
         'received_date',
         'currency_id',
         'exchange_rate_id',
+        'exchange_rate',
+        'rate_origin',
         'subtotal',
         'discount_amount',
         'tax_amount',
         'shipping_cost',
-        'customs_duty',
         'other_charges',
         'total_amount',
         'total_amount_dzd',
@@ -51,21 +66,21 @@ class Purchase extends Model
         'balance_due',
         'balance_due_dzd',
         'notes',
-        'internal_notes',
         'created_by',
-        'approved_by',
-        'approved_at',
+        'cancelled_at',
+        'cancelled_by',
+        'cancel_reason',
     ];
 
     protected $casts = [
         'order_date' => 'date',
         'expected_date' => 'date',
         'received_date' => 'date',
+        'exchange_rate' => 'decimal:8',
         'subtotal' => 'decimal:6',
         'discount_amount' => 'decimal:6',
         'tax_amount' => 'decimal:6',
         'shipping_cost' => 'decimal:6',
-        'customs_duty' => 'decimal:6',
         'other_charges' => 'decimal:6',
         'total_amount' => 'decimal:6',
         'total_amount_dzd' => 'decimal:6',
@@ -73,23 +88,44 @@ class Purchase extends Model
         'paid_amount_dzd' => 'decimal:6',
         'balance_due' => 'decimal:6',
         'balance_due_dzd' => 'decimal:6',
-        'approved_at' => 'datetime',
-        'deleted_at' => 'datetime',
+        'cancelled_at' => 'datetime',
     ];
 
-    public function workspace(): BelongsTo
+    public function scopeCommitted(Builder $query): void
     {
-        return $this->belongsTo(Workspace::class);
+        $query->whereIn($query->qualifyColumn('status'), self::COMMITTED);
+    }
+
+    public function isEditable(): bool
+    {
+        return in_array($this->status, ['draft', 'ordered'], true);
+    }
+
+    public function ensureEditable(): void
+    {
+        if (!$this->isEditable()) {
+            throw new ApiException(409, 'PURCHASE_LOCKED', "A purchase that is {$this->status} can no longer be changed.");
+        }
+    }
+
+    /** unpaid, partial ou paid. Un achat gratuit est regle. */
+    public function paymentStatus(): string
+    {
+        return match (true) {
+            BigDecimal::of($this->balance_due)->isZero() => 'paid',
+            BigDecimal::of($this->paid_amount)->isZero() => 'unpaid',
+            default => 'partial',
+        };
     }
 
     public function trip(): BelongsTo
     {
-        return $this->belongsTo(Trip::class);
+        return $this->belongsTo(Trip::class)->withTrashed();
     }
 
     public function supplier(): BelongsTo
     {
-        return $this->belongsTo(Supplier::class);
+        return $this->belongsTo(Supplier::class)->withTrashed();
     }
 
     public function currency(): BelongsTo
@@ -97,28 +133,28 @@ class Purchase extends Model
         return $this->belongsTo(Currency::class);
     }
 
-    public function exchangeRate(): BelongsTo
-    {
-        return $this->belongsTo(ExchangeRate::class, 'exchange_rate_id');
-    }
-
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function approvedBy(): BelongsTo
+    public function cancelledBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'approved_by');
+        return $this->belongsTo(User::class, 'cancelled_by');
     }
 
     public function items(): HasMany
     {
-        return $this->hasMany(PurchaseItem::class);
+        return $this->hasMany(PurchaseItem::class)->orderBy('sort_order');
     }
 
     public function payments(): HasMany
     {
-        return $this->hasMany(PurchasePayment::class);
+        return $this->hasMany(PurchasePayment::class)->orderBy('payment_date')->orderBy('created_at');
+    }
+
+    public function documents(): MorphMany
+    {
+        return $this->morphMany(Document::class, 'related');
     }
 }

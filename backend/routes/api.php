@@ -151,6 +151,7 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
         Route::controller(\App\Http\Controllers\Api\ProductController::class)->prefix('products')->name('products.')->group(function () {
             Route::get('/', 'index')->middleware('permission:view_products')->name('index');
             Route::post('/', 'store')->middleware('permission:create_products')->name('store');
+            Route::get('/options', 'options')->middleware('permission:view_products')->name('options');
             Route::get('/{product}', 'show')->middleware('permission:view_products')->name('show');
             Route::put('/{product}', 'update')->middleware('permission:edit_products')->name('update');
             Route::delete('/{product}', 'destroy')->middleware('permission:delete_products')->name('destroy');
@@ -175,12 +176,14 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
             });
 
         $documents('trip', 'trips');
+        $documents('purchase', 'purchases');
 
         Route::controller(\App\Http\Controllers\Api\TripController::class)->prefix('trips')->name('trips.')->group(function () {
             Route::get('/', 'index')->middleware('permission:view_trips')->name('index');
             Route::post('/', 'store')->middleware('permission:create_trips')->name('store');
             Route::get('/options', 'options')->middleware('permission:view_trips')->name('options');
             Route::get('/{trip}', 'show')->middleware('permission:view_trips')->name('show');
+            Route::get('/{trip}/summary', 'summary')->middleware('permission:view_trips')->name('summary');
             Route::put('/{trip}', 'update')->middleware('permission:edit_trips')->name('update');
             Route::put('/{trip}/status', 'updateStatus')->middleware('permission:edit_trips')->name('status');
             Route::delete('/{trip}', 'destroy')->middleware('permission:delete_trips')->name('destroy');
@@ -199,16 +202,35 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     });
 
     // ========================================================================
-    // MODULES A VENIR (phases 3 a 12)
+    // ACHATS (phase 3)
     // ========================================================================
+    Route::prefix('/workspaces/{workspace}')->group(function () {
+        Route::controller(\App\Http\Controllers\Api\PaymentMethodController::class)->prefix('payment-methods')->name('payment-methods.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('permission:manage_purchase_payments')->name('store');
+            Route::put('/{paymentMethod}', 'update')->middleware('permission:manage_purchase_payments')->name('update');
+            Route::delete('/{paymentMethod}', 'destroy')->middleware('permission:manage_purchase_payments')->name('destroy');
+        });
 
-    // Purchases
-    // Route::apiResource('/workspaces/{workspace}/purchases', \App\Http\Controllers\Api\PurchaseController::class)->names('purchases');
-    // Route::apiResource('/workspaces/{workspace}/purchases/{purchase}/items', \App\Http\Controllers\Api\PurchaseItemController::class)->names('purchases.items');
-    // Route::apiResource('/workspaces/{workspace}/purchases/{purchase}/payments', \App\Http\Controllers\Api\PurchasePaymentController::class)->names('purchases.payments');
-    // Route::get('/workspaces/{workspace}/purchases/{purchase}/landed-cost', \App\Http\Controllers\Api\PurchaseController::class.'@landedCost')->name('purchases.landed-cost');
-    // Route::get('/workspaces/{workspace}/purchases/{purchase}/suggested-prices', \App\Http\Controllers\Api\PurchaseController::class.'@suggestedPrices')->name('purchases.suggested-prices');
-    // Route::post('/workspaces/{workspace}/purchases/{purchase}/allocate-expenses', \App\Http\Controllers\Api\PurchaseController::class.'@allocateExpenses')->name('purchases.allocate-expenses');
+        Route::controller(\App\Http\Controllers\Api\PurchaseController::class)->group(function () {
+            Route::get('/products/{product}/purchases', 'priceHistory')->middleware('permission:view_purchases')->name('products.purchases');
+
+            Route::prefix('purchases')->name('purchases.')->group(function () {
+                Route::get('/', 'index')->middleware('permission:view_purchases')->name('index');
+                Route::post('/', 'store')->middleware('permission:create_purchases')->name('store');
+                Route::get('/{purchase}', 'show')->middleware('permission:view_purchases')->name('show');
+                Route::put('/{purchase}', 'update')->middleware('permission:edit_purchases')->name('update');
+                Route::put('/{purchase}/status', 'updateStatus')->middleware('permission:edit_purchases,receive_purchases')->name('status');
+                Route::delete('/{purchase}', 'destroy')->middleware('permission:delete_purchases')->name('destroy');
+                Route::post('/{purchase}/payments', 'pay')->middleware('permission:manage_purchase_payments')->name('payments.store');
+                Route::post('/{purchase}/payments/{payment}/cancel', 'cancelPayment')->middleware('permission:manage_purchase_payments')->name('payments.cancel');
+            });
+        });
+    });
+
+    // ========================================================================
+    // MODULES A VENIR (phases 4 a 12)
+    // ========================================================================
 
     // Expenses
     // Route::apiResource('/workspaces/{workspace}/expenses', \App\Http\Controllers\Api\ExpenseController::class)->names('expenses');

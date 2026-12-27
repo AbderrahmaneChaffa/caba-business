@@ -2,13 +2,18 @@
 
 namespace App\Models;
 
+use App\Concerns\RecordsAudit;
+use App\Concerns\SharedReference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** Moyens de paiement communs, completes par chaque espace (Alipay, transfert, agent…). */
 class PaymentMethod extends Model
 {
-    use HasFactory, \App\Models\Concerns\HasUuid;
+    use HasFactory, RecordsAudit, SharedReference, \App\Models\Concerns\HasUuid;
+
+    public const TYPES = ['cash', 'bank_transfer', 'card', 'mobile', 'other'];
 
     protected $fillable = [
         'workspace_id',
@@ -27,28 +32,8 @@ class PaymentMethod extends Model
         'is_default' => 'boolean',
     ];
 
-    public function workspace(): BelongsTo
-    {
-        return $this->belongsTo(Workspace::class);
-    }
-
-    public function subscriptions()
-    {
-        return $this->hasMany(Subscription::class, 'payment_method_id');
-    }
-
-    public function paymentProofs()
-    {
-        return $this->hasMany(PaymentProof::class);
-    }
-
-    public function purchasePayments()
+    public function purchasePayments(): HasMany
     {
         return $this->hasMany(PurchasePayment::class);
-    }
-
-    public function salePayments()
-    {
-        return $this->hasMany(SalePayment::class);
     }
 }

@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use App\Rules\InWorkspace;
 use App\Services\CodeGenerator;
 use App\Services\PlanLimits;
+use App\Services\TripSummary;
 use App\Support\References;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\JsonResponse;
@@ -82,6 +83,11 @@ class TripController extends Controller
     public function show(Workspace $workspace, string $trip): TripResource
     {
         return $this->resource(Trip::findOrFail($trip));
+    }
+
+    public function summary(TripSummary $summary, Workspace $workspace, string $trip): JsonResponse
+    {
+        return response()->json(['data' => $summary->of(Trip::findOrFail($trip))]);
     }
 
     public function update(Request $request, Workspace $workspace, string $trip): TripResource

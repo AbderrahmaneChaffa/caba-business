@@ -179,7 +179,8 @@ test('Manager can create trips', function () {
         ->postJson("/api/v1/workspaces/{$this->workspace->id}/trips", [
             'name' => 'New Trip',
             'code' => 'TRIP-001',
-            'status' => 'planned',
+            'destination_country' => 'TR',
+            'currency_id' => \App\Models\Currency::where('code', 'EUR')->value('id'),
         ]);
 
     $response->assertStatus(201);
@@ -296,11 +297,15 @@ test('Staff can create purchases', function () {
     $supplier = \App\Models\Supplier::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
+    $product = \App\Models\Product::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->actingAs($this->staff)
         ->postJson("/api/v1/workspaces/{$this->workspace->id}/purchases", [
             'supplier_id' => $supplier->id,
             'code' => 'PUR-STAFF',
+            'order_date' => '2026-12-20',
+            'currency_id' => \App\Models\Currency::where('is_base', true)->value('id'),
+            'items' => [['product_id' => $product->id, 'unit_id' => $product->base_unit_id, 'quantity' => '1', 'unit_price' => '100']],
         ]);
 
     $response->assertStatus(201);
@@ -397,18 +402,22 @@ test('Accountant can approve expenses', function () {
 });
 
 test('Accountant can manage payments', function () {
+    $dinar = \App\Models\Currency::where('is_base', true)->value('id');
     $purchase = \App\Models\Purchase::factory()->create([
         'workspace_id' => $this->workspace->id,
         'code' => 'PUR-PAY',
+        'currency_id' => $dinar,
+        'subtotal' => 10000, 'total_amount' => 10000, 'balance_due' => 10000,
     ]);
 
     $paymentMethod = \App\Models\PaymentMethod::first();
 
     $response = $this->actingAs($this->accountant)
-        ->postJson("/api/v1/workspaces/{$this->workspace->id}/payments", [
+        ->postJson("/api/v1/workspaces/{$this->workspace->id}/purchases/{$purchase->id}/payments", [
             'payment_method_id' => $paymentMethod->id,
             'amount' => 10000,
-            'currency' => 'DZD',
+            'currency_id' => $dinar,
+            'payment_date' => '2026-12-20',
         ]);
 
     $response->assertStatus(201);

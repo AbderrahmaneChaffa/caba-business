@@ -58,6 +58,19 @@ class ProductController extends Controller
         return ProductResource::collection($products);
     }
 
+    /** Produits actifs qui correspondent a une recherche, avec de quoi remplir une ligne d'achat ou de vente. */
+    public function options(Request $request): AnonymousResourceCollection
+    {
+        $search = $request->validate(['search' => ['nullable', 'string', 'max:100']])['search'] ?? null;
+
+        return ProductResource::collection(
+            Product::with(['baseUnit', 'packagings.unit', 'variants' => fn ($query) => $query->where('is_active', true)])
+                ->where('is_active', true)
+                ->when($search, fn ($query) => $this->search($query, $search, ['name', 'name_fr', 'name_ar', 'code', 'barcode']))
+                ->orderBy('name')->orderBy('id')->limit(20)->get()
+        );
+    }
+
     public function store(Request $request): JsonResponse
     {
         $this->authorizeVariants($request);

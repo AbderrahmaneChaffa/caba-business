@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Models;
+
+use App\Concerns\BelongsToWorkspace;
+use App\Concerns\RecordsAudit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Ligne d'achat. line_total est le prix net de la remise de ligne, dans la devise de l'achat ;
+ * charges_share, la part de la remise globale et des frais du fournisseur ; line_total_dzd, le tout en dinars.
+ */
+class PurchaseItem extends Model
+{
+    use BelongsToWorkspace, Concerns\HasUuid, RecordsAudit;
+
+    protected $fillable = [
+        'product_id',
+        'variant_id',
+        'unit_id',
+        'quantity',
+        'quantity_base',
+        'unit_price',
+        'price_basis',
+        'discount_percentage',
+        'discount_amount',
+        'line_total',
+        'charges_share',
+        'line_total_dzd',
+        'sort_order',
+        'notes',
+    ];
+
+    protected $casts = [
+        'quantity' => 'decimal:6',
+        'quantity_base' => 'decimal:6',
+        'unit_price' => 'decimal:6',
+        'discount_percentage' => 'decimal:6',
+        'discount_amount' => 'decimal:6',
+        'line_total' => 'decimal:6',
+        'charges_share' => 'decimal:6',
+        'line_total_dzd' => 'decimal:6',
+        'sort_order' => 'integer',
+    ];
+
+    public function purchase(): BelongsTo
+    {
+        return $this->belongsTo(Purchase::class)->withTrashed();
+    }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class)->withTrashed();
+    }
+
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'variant_id')->withTrashed();
+    }
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class);
+    }
+}

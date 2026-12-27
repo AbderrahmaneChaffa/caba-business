@@ -200,16 +200,8 @@ test('l\'unite de base d\'un produit utilise ne change plus, et il ne se supprim
     $id = boxedProduct($this->company);
     $this->company->put("products/{$id}", ['base_unit_id' => unit('kg')])->assertJsonValidationErrorFor('packagings');
 
-    $supplier = $this->company->post('suppliers', ['name' => 'F'])->json('data.id');
-    $purchase = \App\Models\Purchase::factory()->make(['workspace_id' => $this->company->workspace->id, 'supplier_id' => $supplier, 'currency_id' => currency('EUR')])->getAttributes();
-    $purchase['id'] = (string) \Illuminate\Support\Str::uuid();
-    DB::table('purchases')->insert($purchase);
-    DB::table('purchase_items')->insert([
-        'id' => (string) \Illuminate\Support\Str::uuid(), 'purchase_id' => $purchase['id'], 'product_id' => $id, 'unit_id' => unit('pcs'),
-        ...collect(\Illuminate\Support\Facades\Schema::getColumns('purchase_items'))
-            ->filter(fn ($c) => !$c['nullable'] && $c['default'] === null && in_array($c['type_name'], ['numeric', 'varchar', 'int4'], true))
-            ->mapWithKeys(fn ($c) => [$c['name'] => $c['type_name'] === 'varchar' ? 'x' : 1]),
-    ]);
+    $supplier = supplier($this->company);
+    purchase($this->company, ['supplier_id' => $supplier, 'items' => [['product_id' => $id]]])->assertCreated();
 
     $this->company->put("products/{$id}", ['base_unit_id' => unit('kg'), 'purchase_unit_id' => null, 'packagings' => []])->assertStatus(409);
     $this->company->delete("products/{$id}")->assertStatus(409)->assertJsonPath('error.code', 'IN_USE');

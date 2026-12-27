@@ -99,3 +99,26 @@ function boxedProduct(Company $company, array $extra = []): string
         ...$extra,
     ])->assertCreated()->json('data.id');
 }
+
+/** Fournisseur cree par l'API. */
+function supplier(Company $company, string $name = 'Fournisseur'): string
+{
+    return $company->post('suppliers', ['name' => $name])->assertCreated()->json('data.id');
+}
+
+/**
+ * Achat de reference : 10 cartons de 40 pieces a 10 EUR le carton, taux 250, soit 100 EUR et 25 000 DZD.
+ * Une ligne ne precise que ce qui la distingue de ce modele.
+ */
+function purchase(Company $company, array $data = [], string $as = 'owner')
+{
+    $data['items'] = array_map(fn (array $item) => [
+        'product_id' => $item['product_id'] ?? boxedProduct($company),
+        'unit_id' => unit('ctn'), 'quantity' => '10', 'unit_price' => '10', ...$item,
+    ], $data['items'] ?? [[]]);
+
+    return $company->post('purchases', [
+        'supplier_id' => $data['supplier_id'] ?? supplier($company),
+        'order_date' => '2026-12-20', 'currency_id' => currency('EUR'), 'exchange_rate' => '250', 'status' => 'ordered', ...$data,
+    ], $as);
+}

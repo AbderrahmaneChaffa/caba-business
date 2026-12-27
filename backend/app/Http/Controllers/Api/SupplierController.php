@@ -46,7 +46,7 @@ class SupplierController extends Controller
     /** Tous les fournisseurs, sans pagination : listes deroulantes. */
     public function options(): JsonResponse
     {
-        return response()->json(['data' => Supplier::orderBy('name')->get(['id', 'code', 'name', 'is_active'])]);
+        return response()->json(['data' => Supplier::orderBy('name')->get(['id', 'code', 'name', 'is_active', 'preferred_currency_id'])]);
     }
 
     public function store(Request $request): JsonResponse

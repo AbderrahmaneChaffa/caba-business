@@ -110,7 +110,7 @@ test('dashboard totals exclude other workspaces and drafts', function () {
 
     $this->actingAs($this->alice, 'sanctum')->getJson("/api/v1/workspaces/{$this->a->id}/dashboard")
         ->assertOk()
-        ->assertJsonPath('overview.revenue', ['count' => 1, 'total' => 1000]);
+        ->assertJsonPath('overview.revenue', ['count' => 1, 'total' => '1000.000000']);
 });
 
 test('an admin cannot grant more rights than their own', function () {
