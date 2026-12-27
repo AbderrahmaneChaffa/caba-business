@@ -22,11 +22,11 @@ class Purchase extends Model
 {
     use BelongsToWorkspace, HasFactory, RecordsAudit, SoftDeletes, \App\Models\Concerns\HasUuid;
 
-    /** « partial » est reserve aux receptions partielles, suivies par le stock. */
+    /** « partial » : une partie est arrivee en stock. Revenir a « ordered » annule les receptions. */
     public const TRANSITIONS = [
         'draft' => ['ordered', 'received', 'cancelled'],
         'ordered' => ['received', 'cancelled'],
-        'partial' => [],
+        'partial' => ['received', 'ordered'],
         'received' => ['ordered'],
         'cancelled' => ['draft'],
     ];
@@ -146,6 +146,11 @@ class Purchase extends Model
     public function items(): HasMany
     {
         return $this->hasMany(PurchaseItem::class)->orderBy('sort_order');
+    }
+
+    public function receptions(): HasMany
+    {
+        return $this->hasMany(PurchaseReception::class)->orderBy('received_date')->orderBy('code');
     }
 
     public function payments(): HasMany

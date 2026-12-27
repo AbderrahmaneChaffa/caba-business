@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
  *
  * - Istanbul (termine) reprend le scenario de reference : 10 cartons de 40 montres a 100 EUR,
  *   485 EUR de frais, un taux de 250. Le cout de revient attendu est de 365,625 DZD par montre.
- * - Guangzhou (en cours) comporte plusieurs fournisseurs, produits et devises.
+ * - Guangzhou (en cours) comporte plusieurs fournisseurs, produits et devises. Un achat est arrive en
+ *   partie, l'autre est encore attendu.
  * - Dubai (prevu) n'a qu'un budget.
  *
  * Chaque etape est ignoree si son resultat existe deja : la commande complete l'espace au fur et a
@@ -45,6 +46,7 @@ class DemoScenario
             $this->ratesAndTrips();
             $this->purchases();
             $this->expenses();
+            $this->stock();
             $this->team();
         });
 
@@ -195,6 +197,48 @@ class DemoScenario
                 'currency_id' => $this->ids[$currency], 'amount' => $amount, 'allocation_type' => $method, 'is_estimated' => $estimated,
             ], fn ($value) => $value !== null), $as);
         }
+    }
+
+    /** Un depot et une boutique, un arrivage incomplet, des pieces abimees et un transfert encore en route. */
+    private function stock(): void
+    {
+        $partial = DB::table('purchases')->where('id', $this->ids['DEMO-A2'])->first(['status']);
+        if ($partial->status === 'ordered') {
+            $lines = DB::table('purchase_items')->where('purchase_id', $this->ids['DEMO-A2'])->pluck('id', 'product_id');
+            $this->api->post("purchases/{$this->ids['DEMO-A2']}/receptions", [
+                'received_date' => $this->day(39), 'notes' => 'Huit cartons d\'écouteurs partis avec le conteneur suivant',
+                'items' => [
+                    ['purchase_item_id' => $lines[$this->ids['ECOUTEUR']], 'unit_id' => $this->ids['ctn'], 'quantity' => '12'],
+                    ['purchase_item_id' => $lines[$this->ids['COQUE']], 'unit_id' => $this->ids['ctn'], 'quantity' => '5'],
+                ],
+            ], 'staff');
+            $this->created++;
+        }
+
+        $this->ensure('BOUTIQUE', 'warehouses', 'warehouses', ['code' => 'DEMO-BTQ'], ['name' => 'Boutique (démo)', 'city' => 'Alger', 'manager_name' => 'Staff Demo'], as: 'manager');
+        $this->ids['DEPOT'] = DB::table('warehouses')->where('workspace_id', $this->workspace->id)->where('is_default', true)->value('id');
+
+        if ($this->hasStock('MONTRE', '3')) {
+            $this->ensure('Verres rayés pendant le voyage', 'inventory/adjustments', 'inventory_adjustments', ['notes' => 'Verres rayés pendant le voyage'], [
+                'product_id' => $this->ids['MONTRE'], 'type' => 'decrease', 'reason' => 'damaged', 'quantity' => '3', 'adjustment_date' => $this->day(5),
+            ], as: 'manager');
+        }
+        // [jour, produit, pieces, arrive ?]
+        foreach (['Ouverture de la boutique' => [10, 'MONTRE', '120', true], 'Réassort de la boutique' => [40, 'ECOUTEUR', '100', false]] as $notes => [$day, $product, $quantity, $arrived]) {
+            if ($this->hasStock($product, $quantity)) {
+                $this->ensure($notes, 'inventory/transfers', 'inventory_transfers', ['notes' => $notes], [
+                    'from_warehouse_id' => $this->ids['DEPOT'], 'to_warehouse_id' => $this->ids['BOUTIQUE'], 'transfer_date' => $this->day($day),
+                    'in_transit' => !$arrived, 'items' => [['product_id' => $this->ids[$product], 'quantity' => $quantity]],
+                ], as: 'manager');
+            }
+        }
+    }
+
+    /** La personne a pu vider le depot en essayant l'application : l'etape est alors laissee de cote. */
+    private function hasStock(string $product, string $quantity): bool
+    {
+        return DB::table('inventory_batches')->where('product_id', $this->ids[$product])->where('warehouse_id', $this->ids['DEPOT'])
+            ->where('status', 'active')->sum('quantity_remaining') >= (int) $quantity;
     }
 
     /** Un role propre a l'entreprise. Aucune invitation : elle enverrait un vrai e-mail a une adresse fictive. */

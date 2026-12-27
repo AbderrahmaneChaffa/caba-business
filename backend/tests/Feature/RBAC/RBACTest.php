@@ -230,10 +230,14 @@ test('Manager can manage inventory', function () {
     $warehouse = \App\Models\Warehouse::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
+    $product = \App\Models\Product::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->actingAs($this->manager)
         ->postJson("/api/v1/workspaces/{$this->workspace->id}/inventory/adjustments", [
             'warehouse_id' => $warehouse->id,
+            'product_id' => $product->id,
+            'quantity' => '5',
+            'unit_cost' => '100',
             'type' => 'increase',
             'reason' => 'count_correction',
         ]);

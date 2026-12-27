@@ -26,6 +26,8 @@ class PurchaseItemResource extends JsonResource
             'unit' => new UnitResource($this->whenLoaded('unit')),
             'quantity' => $this->quantity,
             'quantity_base' => $this->quantity_base,
+            'quantity_received' => $this->quantity_received,
+            'quantity_missing' => $this->quantity_missing,
             'unit_price' => $this->unit_price,
             'price_basis' => $this->price_basis,
             'discount_percentage' => $this->discount_percentage,
@@ -37,10 +39,7 @@ class PurchaseItemResource extends JsonResource
             'cost_per_base_unit' => $perUnit(BigDecimal::of($this->line_total)->plus($this->charges_share)),
             'cost_per_base_unit_dzd' => $perUnit(BigDecimal::of($this->line_total_dzd)),
             // Depenses comprises ; reserve aux roles qui voient les couts de revient
-            'landed_cost_per_unit_dzd' => $this->when(
-                (bool) $request->user()?->currentWorkspaceMembership?->role->hasPermissionTo('manage_landed_costs'),
-                $this->landed_cost_per_unit_dzd,
-            ),
+            'landed_cost_per_unit_dzd' => $this->when((bool) $request->user()?->seesCosts(), $this->landed_cost_per_unit_dzd),
             'notes' => $this->notes,
         ];
     }

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ExchangeRateResource;
 use App\Http\Resources\ProductResource;
 use App\Models\Currency;
+use App\Models\InventoryBatch;
 use App\Models\Product;
 use App\Models\Unit;
 use App\Models\Workspace;
@@ -15,6 +16,7 @@ use App\Services\CodeGenerator;
 use App\Services\CostUpdater;
 use App\Services\PlanLimits;
 use App\Services\PurchasePriceCalculator;
+use App\Services\StockLedger;
 use App\Services\UnitConverter;
 use App\Support\References;
 use Brick\Math\BigDecimal;
@@ -34,6 +36,7 @@ class ProductController extends Controller
         private readonly PlanLimits $limits,
         private readonly UnitConverter $units,
         private readonly CostUpdater $costs,
+        private readonly StockLedger $stock,
     ) {
     }
 
@@ -112,7 +115,13 @@ class ProductController extends Controller
             }
         }
 
-        DB::transaction(fn () => $this->save($product, $data));
+        // Un poids corrige touche aussi des couts : en cas d'interblocage avec une reception, tout est rejoue
+        $product = DB::transaction(function () use ($product, $data) {
+            $product = Product::findOrFail($product->id);
+            $this->protectStock($product, $data);
+
+            return $this->save($product, $data);
+        }, 3);
 
         return $this->resource($product);
     }
@@ -153,6 +162,26 @@ class ProductController extends Controller
         $preview['rate'] = $preview['rate'] ? new ExchangeRateResource($preview['rate']) : null;
 
         return response()->json(['data' => $preview]);
+    }
+
+    /**
+     * Avec du stock, changer la facon de le valoriser ou cesser de le suivre fausserait les couts deja comptes.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function protectStock(Product $product, array $data): void
+    {
+        $this->stock->lock([$product->id]);
+        $batches = InventoryBatch::owned()->where('product_id', $product->id);
+
+        foreach (['costing_method', 'track_inventory'] as $field) {
+            if (array_key_exists($field, $data) && $data[$field] != $product->$field && (clone $batches)->exists()) {
+                throw ValidationException::withMessages([$field => __('validation.stock_not_empty')]);
+            }
+        }
+        if (array_key_exists('variants', $data) && (clone $batches)->whereNotNull('variant_id')->whereNotIn('variant_id', array_filter(array_column($data['variants'], 'id')))->exists()) {
+            throw ValidationException::withMessages(['variants' => __('validation.variant_in_stock')]);
+        }
     }
 
     /**

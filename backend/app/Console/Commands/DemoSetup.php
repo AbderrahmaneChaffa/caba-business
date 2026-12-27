@@ -25,6 +25,8 @@ class DemoSetup extends Command
 
         DemoClient::forgetContext();
         [$workspace, $users, $superAdmin] = $accounts->prepare((bool) $this->option('reset-passwords'));
+        // Un espace cree avant le module Stock a deja recu des achats, sans lot
+        $this->callSilently('stock:receive-past', ['--workspace' => $workspace->id]);
         $created = (new DemoScenario($workspace, new DemoClient($workspace, $users)))->run();
         $created += $platform->run($superAdmin, $workspace);
 

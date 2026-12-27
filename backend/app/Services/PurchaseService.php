@@ -30,6 +30,7 @@ class PurchaseService
         private readonly UnitConverter $units,
         private readonly CodeGenerator $codes,
         private readonly CostUpdater $costs,
+        private readonly ReceptionService $receptions,
     ) {
     }
 
@@ -95,6 +96,14 @@ class PurchaseService
             $purchase = Purchase::lockForUpdate()->findOrFail($id);
             $status = $data['status'];
 
+            // Ces deux changements passent par le stock
+            if ($status === 'received') {
+                return $this->receptions->receive($id, $data, $user);
+            }
+            if ($status === 'ordered' && in_array($purchase->status, ['partial', 'received'], true)) {
+                return $this->receptions->cancelAll($id, $data['reason'] ?? null, $user);
+            }
+
             if (!in_array($status, Purchase::TRANSITIONS[$purchase->status], true)) {
                 throw new ApiException(409, 'INVALID_TRANSITION', "A purchase cannot go from {$purchase->status} to {$status}.");
             }
@@ -105,7 +114,6 @@ class PurchaseService
             $cancelled = $status === 'cancelled';
             $purchase->update([
                 'status' => $status,
-                'received_date' => $status === 'received' ? $data['received_date'] : null,
                 'cancelled_at' => $cancelled ? now() : null,
                 'cancelled_by' => $cancelled ? $user->id : null,
                 'cancel_reason' => $cancelled ? $data['reason'] : null,
@@ -113,7 +121,7 @@ class PurchaseService
             $this->costs->refresh([$purchase->trip_id], [$purchase->id]);
 
             return $purchase;
-        });
+        }, 3);
     }
 
     /**

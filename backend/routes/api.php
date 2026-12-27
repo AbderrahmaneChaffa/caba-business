@@ -276,6 +276,43 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     });
 
     // ========================================================================
+    // STOCK (phase 6)
+    // ========================================================================
+    Route::prefix('/workspaces/{workspace}')->group(function () {
+        Route::controller(\App\Http\Controllers\Api\InventoryController::class)->prefix('inventory')->name('inventory.')->group(function () {
+            Route::middleware('permission:view_inventory')->group(function () {
+                Route::get('/stock', 'stock')->name('stock');
+                Route::get('/stock/{product}', 'show')->name('stock.show');
+                Route::get('/batches', 'batches')->name('batches');
+                Route::get('/movements', 'movements')->name('movements');
+            });
+            Route::get('/low-stock', 'lowStock')->middleware('permission:view_low_stock_alerts')->name('low-stock');
+            Route::get('/valuation', 'valuation')->middleware(['permission:view_inventory', 'permission:manage_landed_costs'])->name('valuation');
+        });
+
+        Route::controller(\App\Http\Controllers\Api\StockAdjustmentController::class)->prefix('inventory/adjustments')->name('inventory.adjustments.')->group(function () {
+            Route::get('/', 'index')->middleware('permission:view_inventory')->name('index');
+            Route::post('/', 'store')->middleware('permission:manage_stock_movements')->name('store');
+            Route::get('/{adjustment}', 'show')->middleware('permission:view_inventory')->name('show');
+        });
+
+        Route::controller(\App\Http\Controllers\Api\StockTransferController::class)->prefix('inventory/transfers')->name('inventory.transfers.')->group(function () {
+            Route::get('/', 'index')->middleware('permission:view_inventory')->name('index');
+            Route::post('/', 'store')->middleware('permission:manage_stock_movements')->name('store');
+            Route::get('/{transfer}', 'show')->middleware('permission:view_inventory')->name('show');
+            Route::put('/{transfer}/receive', 'receive')->middleware('permission:manage_stock_movements')->name('receive');
+            Route::put('/{transfer}/cancel', 'cancel')->middleware('permission:manage_stock_movements')->name('cancel');
+        });
+
+        Route::controller(\App\Http\Controllers\Api\WarehouseController::class)->prefix('warehouses')->name('warehouses.')->group(function () {
+            Route::get('/', 'index')->middleware('permission:view_inventory,receive_purchases')->name('index');
+            Route::post('/', 'store')->middleware('permission:manage_warehouses')->name('store');
+            Route::put('/{warehouse}', 'update')->middleware('permission:manage_warehouses')->name('update');
+            Route::delete('/{warehouse}', 'destroy')->middleware('permission:manage_warehouses')->name('destroy');
+        });
+    });
+
+    // ========================================================================
     // ACHATS (phase 3)
     // ========================================================================
     Route::prefix('/workspaces/{workspace}')->group(function () {
@@ -301,6 +338,13 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
             });
         });
 
+        // Arrivee en stock
+        Route::controller(\App\Http\Controllers\Api\PurchaseReceptionController::class)->prefix('purchases/{purchase}/receptions')->name('purchases.receptions.')->group(function () {
+            Route::get('/', 'index')->middleware('permission:view_purchases')->name('index');
+            Route::post('/', 'store')->middleware('permission:receive_purchases')->name('store');
+            Route::post('/{reception}/cancel', 'cancel')->middleware('permission:edit_purchases')->name('cancel');
+        });
+
         // Cout de revient (phase 5) : calcule a chaque ecriture, consulte ici
         Route::controller(\App\Http\Controllers\Api\LandedCostController::class)->middleware('permission:manage_landed_costs')->group(function () {
             Route::get('/purchases/{purchase}/landed-cost', 'purchase')->name('purchases.landed-cost');
@@ -324,19 +368,8 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     });
 
     // ========================================================================
-    // MODULES A VENIR (phases 6 a 12)
+    // MODULES A VENIR (phases 7 a 12)
     // ========================================================================
-
-    // Inventory
-    // Route::get('/workspaces/{workspace}/inventory/stock', \App\Http\Controllers\Api\InventoryController::class.'@stock')->name('inventory.stock');
-    // Route::get('/workspaces/{workspace}/inventory/valuation', \App\Http\Controllers\Api\InventoryController::class.'@valuation')->name('inventory.valuation');
-    // Route::get('/workspaces/{workspace}/inventory/batches', \App\Http\Controllers\Api\InventoryController::class.'@batches')->name('inventory.batches');
-    // Route::get('/workspaces/{workspace}/inventory/movements', \App\Http\Controllers\Api\InventoryController::class.'@movements')->name('inventory.movements');
-    // Route::get('/workspaces/{workspace}/inventory/low-stock', \App\Http\Controllers\Api\InventoryController::class.'@lowStock')->name('inventory.low-stock');
-    // Route::post('/workspaces/{workspace}/inventory/adjustments', \App\Http\Controllers\Api\InventoryController::class.'@adjust')->name('inventory.adjust');
-    // Route::post('/workspaces/{workspace}/inventory/transfers', \App\Http\Controllers\Api\InventoryController::class.'@transfer')->name('inventory.transfer');
-    // Route::put('/workspaces/{workspace}/inventory/transfers/{transfer}/receive', \App\Http\Controllers\Api\InventoryController::class.'@receiveTransfer')->name('inventory.transfers.receive');
-    // Route::apiResource('/workspaces/{workspace}/warehouses', \App\Http\Controllers\Api\WarehouseController::class)->names('warehouses');
 
     // Customers
     // Route::apiResource('/workspaces/{workspace}/customers', \App\Http\Controllers\Api\CustomerController::class)->names('customers');

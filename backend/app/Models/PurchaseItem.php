@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Concerns\BelongsToWorkspace;
 use App\Concerns\RecordsAudit;
+use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -37,6 +38,8 @@ class PurchaseItem extends Model
     protected $casts = [
         'quantity' => 'decimal:6',
         'quantity_base' => 'decimal:6',
+        'quantity_received' => 'decimal:6',
+        'quantity_missing' => 'decimal:6',
         'unit_price' => 'decimal:6',
         'discount_percentage' => 'decimal:6',
         'discount_amount' => 'decimal:6',
@@ -47,6 +50,12 @@ class PurchaseItem extends Model
         'landed_cost_per_unit_dzd' => 'decimal:6',
         'sort_order' => 'integer',
     ];
+
+    /** En unites de base : ni arrive, ni declare manquant. */
+    public function remainingToReceive(): BigDecimal
+    {
+        return BigDecimal::of($this->quantity_base)->minus($this->quantity_received)->minus($this->quantity_missing);
+    }
 
     public function purchase(): BelongsTo
     {

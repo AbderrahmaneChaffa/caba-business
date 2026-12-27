@@ -18,6 +18,10 @@ use Illuminate\Support\Facades\Auth;
  */
 class LandedCostRecorder
 {
+    public function __construct(private readonly StockLedger $stock)
+    {
+    }
+
     /**
      * @param  list<string>  $trips
      * @param  list<string>  $purchases
@@ -26,11 +30,14 @@ class LandedCostRecorder
     {
         $scope = fn (Builder $query) => $query->withTrashed()->where(fn (Builder $query) => $query->whereIn('trip_id', $trips)->orWhereIn('purchases.id', $purchases));
 
-        PurchaseItem::whereHas('purchase', $scope)->with(['purchase', 'allocations.expense', 'landedCost'])->orderBy('id')
-            ->each(fn (PurchaseItem $item) => $this->recordItem($item));
+        $changed = PurchaseItem::whereHas('purchase', $scope)->with(['purchase', 'allocations.expense', 'landedCost'])->orderBy('id')->get()
+            ->filter(fn (PurchaseItem $item) => $this->recordItem($item));
+        // Une depense tardive ne touche que les pieces encore en stock
+        $this->stock->revalue($changed);
     }
 
-    private function recordItem(PurchaseItem $item): void
+    /** @return bool vrai si le cout par piece a pu changer */
+    private function recordItem(PurchaseItem $item): bool
     {
         $current = $item->landedCost;
 
@@ -39,12 +46,12 @@ class LandedCostRecorder
             $current?->update(['is_current' => false]);
             $this->copyToItem($item, null, null);
 
-            return;
+            return false;
         }
 
         $cost = $this->calculate($item);
         if ($current && !array_diff_assoc(array_map(json_encode(...), $cost), array_map(json_encode(...), $current->only(array_keys($cost))))) {
-            return;
+            return false;
         }
 
         $current?->update(['is_current' => false]);
@@ -58,6 +65,8 @@ class LandedCostRecorder
             'calculated_by' => Auth::id(),
         ]);
         $this->copyToItem($item, $cost['landed_cost_per_unit'], $cost['landed_cost_per_unit_dzd']);
+
+        return true;
     }
 
     /** @return array<string, mixed> */
@@ -89,6 +98,7 @@ class LandedCostRecorder
     /** Copie pour les listes et les calculs suivants. Hors journal : l'historique est dans les versions. */
     private function copyToItem(PurchaseItem $item, ?string $perUnit, ?string $perUnitDzd): void
     {
+        $item->forceFill(['landed_cost_per_unit' => $perUnit, 'landed_cost_per_unit_dzd' => $perUnitDzd])->syncOriginal();
         PurchaseItem::whereKey($item->id)->toBase()->update(['landed_cost_per_unit' => $perUnit, 'landed_cost_per_unit_dzd' => $perUnitDzd]);
     }
 }

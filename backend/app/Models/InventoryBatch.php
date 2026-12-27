@@ -2,78 +2,66 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Concerns\BelongsToWorkspace;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Lot : des pieces d'un meme produit arrivees ensemble, au meme cout. Seul StockLedger y ecrit.
+ *
+ * landed_unit_cost est le cout propre au lot ; unit_cost, celui qui sert a valoriser ses pieces : le meme
+ * en FIFO, le cout moyen du produit sinon. Les deux suivent les depenses tardives, pour les pieces restantes.
+ */
 class InventoryBatch extends Model
 {
-    use HasFactory, SoftDeletes, \App\Models\Concerns\HasUuid;
+    use BelongsToWorkspace, Concerns\HasUuid;
 
-    /**
-     * Indicates if the IDs are auto-incrementing.
-     *
-     * @var bool
-     */
-    public $incrementing = false;
+    /** Appartient encore a l'entreprise, y compris en route entre deux depots. */
+    public const OWNED = ['active', 'in_transit'];
 
-    /**
-     * The "type" of the auto-incrementing ID.
-     *
-     * @var string
-     */
-    protected $keyType = 'uuid';
+    protected $attributes = ['status' => 'active'];
 
     protected $fillable = [
-        'workspace_id',
-        'warehouse_id',
-        'product_id',
-        'variant_id',
-        'purchase_item_id',
-        'batch_number',
-        'received_date',
-        'expiry_date',
-        'quantity_received',
-        'quantity_remaining',
-        'unit_cost',
-        'unit_cost_currency',
-        'currency_id',
-        'exchange_rate_id',
-        'wac_unit_cost',
-        'status',
-        'notes',
+        'workspace_id', 'warehouse_id', 'product_id', 'variant_id', 'purchase_item_id', 'reception_id', 'adjustment_id',
+        'transfer_id', 'received_date', 'quantity_received', 'quantity_remaining', 'carried_quantity', 'unit_cost',
+        'landed_unit_cost', 'status',
     ];
 
     protected $casts = [
         'received_date' => 'date',
-        'expiry_date' => 'date',
         'quantity_received' => 'decimal:6',
         'quantity_remaining' => 'decimal:6',
+        'carried_quantity' => 'decimal:6',
         'unit_cost' => 'decimal:6',
-        'unit_cost_currency' => 'decimal:6',
-        'wac_unit_cost' => 'decimal:6',
-        'deleted_at' => 'datetime',
+        'landed_unit_cost' => 'decimal:6',
+        'sequence' => 'integer',
     ];
 
-    public function workspace(): BelongsTo
+    public function scopeOwned(Builder $query): void
     {
-        return $this->belongsTo(Workspace::class);
+        $query->whereIn($query->qualifyColumn('status'), self::OWNED)->where($query->qualifyColumn('quantity_remaining'), '>', 0);
+    }
+
+    /** Lots d'un produit, et de cette variante precisement (ou sans variante). */
+    public function scopeOf(Builder $query, string $product, ?string $variant): void
+    {
+        $query->where('product_id', $product)->where('variant_id', $variant);
     }
 
     public function warehouse(): BelongsTo
     {
-        return $this->belongsTo(Warehouse::class);
+        return $this->belongsTo(Warehouse::class)->withTrashed();
     }
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class)->withTrashed();
     }
 
     public function variant(): BelongsTo
     {
-        return $this->belongsTo(ProductVariant::class);
+        return $this->belongsTo(ProductVariant::class, 'variant_id')->withTrashed();
     }
 
     public function purchaseItem(): BelongsTo
@@ -81,18 +69,13 @@ class InventoryBatch extends Model
         return $this->belongsTo(PurchaseItem::class);
     }
 
-    public function currency(): BelongsTo
+    public function adjustment(): BelongsTo
     {
-        return $this->belongsTo(Currency::class);
+        return $this->belongsTo(InventoryAdjustment::class);
     }
 
-    public function exchangeRate(): BelongsTo
+    public function transfer(): BelongsTo
     {
-        return $this->belongsTo(ExchangeRate::class, 'exchange_rate_id');
-    }
-
-    public function stockMovements(): HasMany
-    {
-        return $this->hasMany(StockMovement::class, 'batch_id');
+        return $this->belongsTo(InventoryTransfer::class);
     }
 }

@@ -23,7 +23,7 @@ function demoPasswords(): array
 /** @return array<string, int> nombre de lignes par table */
 function demoCounts(): array
 {
-    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'roles', 'audit_logs', 'platform_logs', 'announcements', 'support_accesses', 'subscriptions'];
+    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'roles', 'audit_logs', 'platform_logs', 'announcements', 'support_accesses', 'subscriptions', 'warehouses', 'purchase_receptions', 'inventory_batches', 'stock_movements', 'inventory_adjustments', 'inventory_transfers'];
 
     return array_combine($tables, array_map(fn (string $table) => DB::table($table)->count(), $tables));
 }
@@ -117,7 +117,7 @@ it('follows the reference scenario of the specifications', function () {
     // 10 cartons de 40 montres a 100 EUR, au taux de 250 obtenu pour le voyage
     expect($purchases['DEMO-A1'])->status->toBe('received')->exchange_rate->toBe('250.00000000')
         ->total_amount_dzd->toBe('25000.000000')->balance_due->toBe('0.000000')
-        ->and($purchases['DEMO-A2'])->status->toBe('ordered')->total_amount->toBe('3560.000000')->balance_due->toBe('960.000000')
+        ->and($purchases['DEMO-A2'])->status->toBe('partial')->total_amount->toBe('3560.000000')->balance_due->toBe('960.000000')
         ->and($purchases['DEMO-A3'])->currency_id->not->toBe($purchases['DEMO-A2']->currency_id)->paid_amount->toBe('0.000000');
 
     // 485 EUR de frais : 25 000 + 121 250 DZD pour 400 montres, soit 365,625 DZD piece
@@ -126,4 +126,31 @@ it('follows the reference scenario of the specifications', function () {
     expect($watches)->toBe('121250.000000')
         ->and(DB::table('expenses')->pluck('status', 'code')->all())->toMatchArray(['DEMO-D1' => 'approved', 'DEMO-D7' => 'submitted', 'DEMO-D8' => 'approved'])
         ->and(DB::table('expenses')->whereNotNull('allocation_issue')->count())->toBe(0);
+});
+
+it('shows goods in two places, some on their way, some damaged and some still expected', function () {
+    Artisan::call('demo:setup');
+    $stock = DB::table('inventory_batches')->join('products', 'products.id', '=', 'product_id')->join('warehouses', 'warehouses.id', '=', 'warehouse_id')
+        ->where('quantity_remaining', '>', 0)->groupBy('products.code', 'warehouses.is_default', 'inventory_batches.status')
+        ->selectRaw("products.code || case when is_default then ' depot ' else ' boutique ' end || inventory_batches.status as place, sum(quantity_remaining)::int as quantity")->pluck('quantity', 'place')->sortKeys()->all();
+
+    expect($stock)->toBe([
+        'COQUE depot active' => 1000, 'ECOUTEUR boutique in_transit' => 100, 'ECOUTEUR depot active' => 500, 'MONTRE boutique active' => 120, 'MONTRE depot active' => 277,
+    ])->and(DB::table('inventory_batches')->where('landed_unit_cost', '365.625')->sum('quantity_remaining'))->toBe('397.000000')
+        ->and((int) DB::table('purchase_items')->join('purchases', 'purchases.id', '=', 'purchase_id')->where('purchases.code', 'DEMO-A2')->sum(DB::raw('quantity_base - quantity_received')))->toBe(400);
+});
+
+it('completes a workspace installed before the stock module', function () {
+    Artisan::call('demo:setup');
+    $demo = Workspace::where('name', DemoAccounts::WORKSPACE)->sole();
+    // Etat d'avant le module : des achats, aucune ligne de stock
+    DB::statement('SET LOCAL session_replication_role = replica');
+    foreach (['stock_movements', 'inventory_batches', 'inventory_adjustments', 'inventory_transfers', 'purchase_reception_items', 'purchase_receptions', 'warehouses'] as $table) {
+        DB::table($table)->where('workspace_id', $demo->id)->delete();
+    }
+    DB::statement('SET LOCAL session_replication_role = DEFAULT');
+    DB::table('purchase_items')->where('workspace_id', $demo->id)->update(['quantity_received' => 0]);
+    DB::table('purchases')->where('code', 'DEMO-A2')->update(['status' => 'ordered']);
+
+    expect(Artisan::call('demo:setup'))->toBe(0)->and(DB::table('inventory_batches')->sum('quantity_remaining'))->toBe('1997.000000');
 });

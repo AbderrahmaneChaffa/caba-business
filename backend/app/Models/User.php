@@ -38,6 +38,12 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
 
     public ?WorkspaceMember $currentWorkspaceMembership = null;
 
+    /** Couts de revient et valeur du stock, dans l'espace de la requete. */
+    public function seesCosts(): bool
+    {
+        return (bool) $this->currentWorkspaceMembership?->role->hasPermissionTo('manage_landed_costs');
+    }
+
     /**
      * The attributes that are mass assignable.
      *
