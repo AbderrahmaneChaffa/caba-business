@@ -1,0 +1,81 @@
+/**
+ * Droits proposés, par domaine. Seuls figurent ceux qui changent déjà quelque chose dans
+ * l'application : ajouter ici ceux d'un module quand il ouvre.
+ */
+export const PERMISSION_GROUPS = [
+  { id: 'dashboard', names: ['view_dashboard', 'manage_workspace', 'view_audit_logs'] },
+  { id: 'trips', names: ['view_trips', 'create_trips', 'edit_trips', 'delete_trips'] },
+  {
+    id: 'purchases',
+    names: [
+      'view_purchases',
+      'create_purchases',
+      'edit_purchases',
+      'receive_purchases',
+      'manage_purchase_payments',
+      'delete_purchases',
+    ],
+  },
+  {
+    id: 'expenses',
+    names: [
+      'view_expenses',
+      'create_expenses',
+      'edit_expenses',
+      'approve_expenses',
+      'allocate_expenses',
+      'manage_expense_categories',
+      'delete_expenses',
+    ],
+  },
+  { id: 'costs', names: ['manage_landed_costs', 'manage_exchange_rates', 'manage_currencies'] },
+  {
+    id: 'suppliers',
+    names: ['view_suppliers', 'create_suppliers', 'edit_suppliers', 'delete_suppliers'],
+  },
+  {
+    id: 'products',
+    names: [
+      'view_products',
+      'create_products',
+      'edit_products',
+      'manage_product_variants',
+      'manage_units',
+      'delete_products',
+    ],
+  },
+  { id: 'team', names: ['view_users', 'manage_users', 'view_roles', 'manage_roles'] },
+] as const;
+
+export type PermissionName = (typeof PERMISSION_GROUPS)[number]['names'][number];
+
+export const PERMISSIONS: readonly PermissionName[] = PERMISSION_GROUPS.flatMap(
+  ({ names }) => names as readonly PermissionName[]
+);
+
+/** Modifier sans voir ne sert à rien : le droit de consulter accompagne les autres. */
+const NEEDS: Partial<Record<PermissionName, PermissionName>> = {
+  manage_users: 'view_users',
+  manage_roles: 'view_roles',
+};
+for (const { names } of PERMISSION_GROUPS) {
+  const view = names[0];
+  if (
+    !['view_trips', 'view_purchases', 'view_expenses', 'view_suppliers', 'view_products'].includes(
+      view
+    )
+  )
+    continue;
+  // Les catégories de dépenses et les unités se gèrent dans les données de base, ouvertes à tous
+  for (const name of names)
+    if (name !== view && name !== 'manage_units' && name !== 'manage_expense_categories')
+      NEEDS[name] = view;
+}
+
+/** Sélection après avoir coché ou décoché un droit. */
+export function toggle(selected: PermissionName[], name: PermissionName): PermissionName[] {
+  if (selected.includes(name))
+    return selected.filter((other) => other !== name && NEEDS[other] !== name);
+  const needed = NEEDS[name];
+  return [...new Set([...selected, ...(needed ? [needed] : []), name])];
+}

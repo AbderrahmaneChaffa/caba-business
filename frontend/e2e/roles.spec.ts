@@ -19,10 +19,11 @@ const ALL = [
   'Taux de change',
   'Opérations de change',
   'Données de base',
+  'Équipe',
 ];
 const ROLES: Record<string, Access> = {
   owner: {
-    menu: ALL,
+    menu: [...ALL, 'Paramètres'],
     refused: [],
     actions: {
       '/trips > Nouveau voyage': true,
@@ -41,10 +42,11 @@ const ROLES: Record<string, Access> = {
       '/expenses/DEMO-D7 > Modifier': true,
       '/expenses/DEMO-D7 > Modifier la répartition': true,
       '/expenses/DEMO-D7 > Supprimer': true,
+      '/team > Inviter une personne': true,
     },
   },
   admin: {
-    menu: ALL,
+    menu: [...ALL, 'Paramètres'],
     refused: [],
     actions: {
       '/trips > Nouveau voyage': true,
@@ -63,11 +65,12 @@ const ROLES: Record<string, Access> = {
       '/expenses/DEMO-D7 > Modifier': true,
       '/expenses/DEMO-D7 > Modifier la répartition': true,
       '/expenses/DEMO-D7 > Supprimer': true,
+      '/team > Inviter une personne': true,
     },
   },
   manager: {
     menu: ALL,
-    refused: [],
+    refused: ['/settings'],
     actions: {
       '/trips > Nouveau voyage': true,
       '/trips/DEMO-DXB > Modifier': true,
@@ -85,11 +88,12 @@ const ROLES: Record<string, Access> = {
       '/expenses/DEMO-D7 > Modifier': true,
       '/expenses/DEMO-D7 > Modifier la répartition': true,
       '/expenses/DEMO-D7 > Supprimer': false,
+      '/team > Inviter une personne': false,
     },
   },
   staff: {
     menu: ALL,
-    refused: [],
+    refused: ['/settings'],
     actions: {
       '/trips > Nouveau voyage': false,
       '/trips/DEMO-DXB > Modifier': false,
@@ -107,6 +111,7 @@ const ROLES: Record<string, Access> = {
       '/expenses/DEMO-D7 > Modifier': true,
       '/expenses/DEMO-D7 > Modifier la répartition': false,
       '/expenses/DEMO-D7 > Supprimer': false,
+      '/team > Inviter une personne': false,
     },
   },
   accountant: {
@@ -117,8 +122,9 @@ const ROLES: Record<string, Access> = {
       'Taux de change',
       'Opérations de change',
       'Données de base',
+      'Équipe',
     ],
-    refused: ['/suppliers', '/products'],
+    refused: ['/suppliers', '/products', '/settings'],
     actions: {
       '/trips > Nouveau voyage': false,
       '/trips/DEMO-DXB > Modifier': false,
@@ -134,6 +140,7 @@ const ROLES: Record<string, Access> = {
       '/expenses/DEMO-D7 > Modifier': false,
       '/expenses/DEMO-D7 > Modifier la répartition': true,
       '/expenses/DEMO-D7 > Supprimer': false,
+      '/team > Inviter une personne': false,
     },
   },
 };

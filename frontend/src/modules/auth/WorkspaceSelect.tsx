@@ -8,6 +8,7 @@ import { Field } from '../../shared/components/Field';
 import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useLogout } from '../../shared/hooks/useLogout';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
+import { useRoleNames } from '../../shared/hooks/useRoleNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { ServerUnreachable } from '../../shared/components/ServerUnreachable';
 import LoadingScreen from '../../shared/components/LoadingScreen';
@@ -17,6 +18,7 @@ import { nameField } from './schemas';
 export function WorkspaceSelect() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const roles = useRoleNames();
   const { leaving, leave } = useLogout();
   const { workspaces, isLoading, error, retry, switchWorkspace, createWorkspace } = useWorkspace();
   usePageTitle('workspace.selectTitle');
@@ -53,7 +55,7 @@ export function WorkspaceSelect() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{workspace.name}</span>
                   <span className="text-sm text-neutral-500 dark:text-neutral-400">
-                    {workspace.role}
+                    {workspace.role && roles.name(workspace.role)}
                   </span>
                 </span>
                 {workspace.status === 'trial' && (

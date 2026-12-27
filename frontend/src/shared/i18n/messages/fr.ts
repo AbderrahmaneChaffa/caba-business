@@ -1,6 +1,7 @@
 import { costs } from './modules/costs';
 import { expenses } from './modules/expenses';
 import { purchases } from './modules/purchases';
+import { team } from './modules/team';
 import { trips } from './modules/trips';
 
 /** Textes de référence. ar.ts et en.ts doivent couvrir les mêmes clés (vérifié à la compilation). */
@@ -527,6 +528,7 @@ export const fr = {
   ...purchases.fr,
   ...costs.fr,
   ...expenses.fr,
+  ...team.fr,
 } as const;
 
 export type MessageId = keyof typeof fr;

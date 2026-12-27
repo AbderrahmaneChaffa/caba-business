@@ -15,6 +15,7 @@ import {
   TrendingUp,
   Truck,
   Users,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
 import type { MessageId } from './i18n/messages/fr';
@@ -60,6 +61,18 @@ export const OPEN_MODULES: OpenModule[] = [
     permissions: ['manage_exchange_rates', 'view_purchases', 'view_expenses'],
   },
   { label: 'module.reference', href: '/reference', icon: Database },
+  {
+    label: 'module.team',
+    href: '/team',
+    icon: UsersRound,
+    permissions: ['view_users', 'view_roles', 'view_audit_logs'],
+  },
+  {
+    label: 'module.settings',
+    href: '/settings',
+    icon: Settings,
+    permissions: ['manage_workspace'],
+  },
 ];
 
 /** Modules prévus mais non développés. En retirer un d'ici quand il devient utilisable. */
@@ -71,5 +84,4 @@ export const UPCOMING_MODULES: ModuleLink[] = [
   { label: 'module.voice', href: '/voice-assistant', icon: Mic },
   { label: 'module.reports', href: '/reports', icon: FileText },
   { label: 'module.subscriptions', href: '/subscriptions', icon: CreditCard },
-  { label: 'module.settings', href: '/settings', icon: Settings },
 ];

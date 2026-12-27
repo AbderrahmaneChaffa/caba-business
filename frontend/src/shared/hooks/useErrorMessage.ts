@@ -28,6 +28,15 @@ const BY_CODE: Record<string, MessageId> = {
   PURCHASE_LOCKED: 'error.purchaseLocked',
   PURCHASE_NOT_ORDERED: 'error.purchaseNotOrdered',
   HAS_PAYMENTS: 'error.hasPayments',
+  INVITATION_INVALID: 'invite.invalidText',
+  INVITATION_OTHER_EMAIL: 'error.invitationOtherEmail',
+  INVITATION_EXISTS: 'error.invitationExists',
+  ALREADY_MEMBER: 'error.alreadyMember',
+  CANNOT_MODIFY_SELF: 'error.cannotModifySelf',
+  CANNOT_MODIFY_OWNER: 'error.cannotModifyOwner',
+  CANNOT_REMOVE_OWNER: 'error.cannotModifyOwner',
+  ROLE_IN_USE: 'error.roleInUse',
+  INVALID_ROLE: 'error.invalidRole',
   NETWORK: 'error.network',
 };
 

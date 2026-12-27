@@ -107,6 +107,7 @@ const Subscriptions = lazy(() =>
 const Settings = lazy(() =>
   import('./modules/settings/Settings').then((m) => ({ default: m.Settings }))
 );
+const Team = lazy(() => import('./modules/team/Team').then((m) => ({ default: m.Team })));
 const Administration = lazy(() =>
   import('./modules/administration/Administration').then((m) => ({ default: m.Administration }))
 );
@@ -124,6 +125,9 @@ const ResetPassword = lazy(() =>
 );
 const EmailVerification = lazy(() =>
   import('./modules/auth/EmailVerification').then((m) => ({ default: m.EmailVerification }))
+);
+const Invitation = lazy(() =>
+  import('./modules/auth/Invitation').then((m) => ({ default: m.Invitation }))
 );
 const WorkspaceSelect = lazy(() =>
   import('./modules/auth/WorkspaceSelect').then((m) => ({ default: m.WorkspaceSelect }))
@@ -166,6 +170,7 @@ export function AppRoutes() {
           {/* Liens reçus par e-mail : utilisables avec ou sans session ouverte */}
           <Route path="reset-password/:token" element={<ResetPassword />} />
           <Route path="verify-email" element={<EmailVerification />} />
+          <Route path="invite/:token" element={<Invitation />} />
         </Route>
 
         <Route element={<RequireAuth />}>
@@ -216,6 +221,12 @@ export function AppRoutes() {
                   <Route path="currency-exchange" element={<CurrencyExchange />} />
                 </Route>
                 <Route path="reference" element={<Reference />} />
+                <Route element={<RequireModule href="/team" />}>
+                  <Route path="team" element={<Team />} />
+                </Route>
+                <Route element={<RequireModule href="/settings" />}>
+                  <Route path="settings" element={<Settings />} />
+                </Route>
 
                 {/* Modules métier non développés */}
                 <Route path="inventory" element={<Inventory />} />
@@ -225,7 +236,6 @@ export function AppRoutes() {
                 <Route path="voice-assistant" element={<VoiceAssistant />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="subscriptions" element={<Subscriptions />} />
-                <Route path="settings" element={<Settings />} />
                 <Route path="admin/*" element={<Administration />} />
               </Route>
             </Route>

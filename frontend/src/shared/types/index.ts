@@ -1,4 +1,5 @@
 export * from './catalog';
+export * from './team';
 
 /** Réponse de GET /user. */
 export interface User {

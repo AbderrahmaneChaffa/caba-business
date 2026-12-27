@@ -9,6 +9,8 @@ export interface RegisterPayload {
   password_confirmation: string;
   locale: string;
   timezone: string;
+  /** Lien d'invitation : le compte rejoint l'espace qui l'a envoyé au lieu d'en ouvrir un. */
+  invitation_token?: string;
 }
 
 export interface LoginPayload {
