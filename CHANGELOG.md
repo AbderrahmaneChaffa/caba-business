@@ -5,6 +5,25 @@
 
 ---
 
+## [0.7.0] - 2026-12-27 (phase 3 : achats)
+
+### Ajouté
+- Achats rattachés à un fournisseur et à un voyage : lignes par conditionnement ou à la pièce, prix par unité, par pièce ou pour toute la ligne, remises, frais de la facture.
+- Taux de change figé à l'enregistrement. Un taux saisi ensuite ne change aucun achat passé.
+- Paiements partiels, dans la devise de l'achat ou une autre, avec l'écart de change. Un paiement s'annule avec un motif.
+- Brouillon, commande, réception, annulation. Seul un brouillon se supprime.
+- Budget engagé et achats sur la fiche du voyage, achats sur celle du fournisseur, prix obtenus sur celle du produit.
+- Moyens de paiement propres à l'entreprise, en plus des quatre fournis.
+- Trois achats dans l'espace de démonstration.
+
+### Modifié
+- Les totaux du tableau de bord sont des montants décimaux exacts, transmis en texte.
+
+### Migration
+- 1 migration additive : taux et annulation des achats, prix par pièce, paiements dans une autre devise, contrôles de cohérence en base.
+
+---
+
 ## [0.6.0] - 2026-12-27 (phase 2 : voyages et change)
 
 ### Ajouté

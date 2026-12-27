@@ -11,7 +11,7 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | 0 | Socle : comptes, espaces, e-mails, Docker | **Terminée** (sauf double authentification, reportée) | - |
 | 1 | Référentiels : devises, taux, unités, catégories, fournisseurs, produits | **Terminée et validée** (27 décembre 2026) | 0 |
 | 2 | Voyages, et carnet de change | **Terminée** (27 décembre 2026) | 1 |
-| 3 | Achats et lignes d'achat | À faire | 1, 2 |
+| 3 | Achats et lignes d'achat | Terminée | 1, 2 |
 | 4 | Dépenses et répartition des frais | À faire | 2, 3 |
 | 5 | Coût de revient réel | À faire | 3, 4 |
 | 5 bis | Équipe et paramètres de l'espace | À faire | 0 |

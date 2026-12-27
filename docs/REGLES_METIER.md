@@ -32,6 +32,24 @@ Ce document décrit ce que l'application applique aujourd'hui, module par module
 - Change entre deux devises étrangères : le montant remis est d'abord converti avec le taux auquel cette devise a été obtenue.
 - Une opération s'annule avec un motif, sans être effacée. Son taux n'est plus proposé ensuite ([ExchangeNotebook](../backend/app/Services/ExchangeNotebook.php)).
 
+## Achats
+
+Calculs : [PurchaseCalculator](../backend/app/Services/PurchaseCalculator.php). Enregistrement et paiements : [PurchaseService](../backend/app/Services/PurchaseService.php).
+
+- Ligne = quantité × prix − remise. Le prix vaut pour une unité achetée, pour une pièce ou pour toute la ligne. La remise est un pourcentage ou un montant, jamais les deux.
+- Total = somme des lignes − remise globale + transport + taxe + autres frais **facturés par ce fournisseur**. Les frais de voyage, de fret et de douane payés à d'autres sont des dépenses, pas des achats.
+- La remise globale et les frais se répartissent entre les lignes selon leur valeur (selon la quantité si toutes valent zéro). Le reste d'arrondi va à la plus grosse part : la somme des lignes égale exactement le total, en devise et en dinars ([Allocator](../backend/app/Services/Allocator.php)).
+- La taxe est un montant saisi. Aucun taux n'est appliqué ni supposé.
+- **Le taux est recopié sur l'achat.** Il ne change que si on saisit un autre taux ou une autre devise. Un taux utilisé par un achat ne se supprime pas.
+- Une ligne non modifiée garde son nombre de pièces, même si le contenu du carton change ensuite sur la fiche du produit.
+- Statuts : brouillon vers commandé, reçu ou annulé ; commandé vers reçu ou annulé ; reçu vers commandé ; annulé vers brouillon ([Purchase](../backend/app/Models/Purchase.php)).
+- Brouillons et achats annulés ne comptent ni dans le budget, ni dans les totaux. Un achat reçu est verrouillé, sauf son numéro de facture et ses remarques.
+- Paiement : uniquement sur un achat commandé ou reçu, sans dépasser le reste à payer. Versé dans une autre devise, il faut indiquer le montant accepté par le fournisseur. Le total d'un achat ne peut pas descendre sous le montant déjà payé.
+- Écart de change = dinars payés − montant payé × taux de l'achat. Il est montré à part : le coût de revient utilise le taux de l'achat.
+- Annuler un achat ou un paiement demande un motif. Un achat payé s'annule après ses paiements.
+
+Pas encore géré : réception partielle (phase 6) et retour au fournisseur.
+
 ## Pièces jointes
 
 - JPG, PNG, WebP ou PDF, 10 Mo au plus. Le contenu du fichier est vérifié, pas seulement son nom.
