@@ -33,7 +33,10 @@ type Resource =
 type Item<R extends Resource> = Awaited<ReturnType<(typeof catalogApi)[R]['get']>>;
 
 /** Ce que l'écriture d'une ressource peut changer ailleurs : noms affichés, nombre de produits… */
-const DEPENDENTS: Record<Resource, (Resource | 'suggestedRate' | 'dashboard' | 'stock')[]> = {
+const DEPENDENTS: Record<
+  Resource,
+  (Resource | 'suggestedRate' | 'dashboard' | 'stock' | 'invoices')[]
+> = {
   currencies: ['exchangeRates', 'suppliers', 'trips', 'currencyExchanges', 'purchases', 'expenses'],
   units: ['products', 'purchases', 'sales', 'stock'],
   categories: ['products', 'stock'],
@@ -48,8 +51,8 @@ const DEPENDENTS: Record<Resource, (Resource | 'suggestedRate' | 'dashboard' | '
   paymentMethods: ['purchases', 'sales'],
   // Bilan du voyage, historique de prix du produit, totaux du tableau de bord, marchandise reçue
   purchases: ['trips', 'products', 'expenses', 'dashboard', 'stock'],
-  // Solde du client, pièces sorties, chiffre d'affaires
-  sales: ['customers', 'stock', 'dashboard'],
+  // Solde du client, pièces sorties, chiffre d'affaires, état de paiement des factures
+  sales: ['customers', 'stock', 'dashboard', 'invoices'],
   // Une dépense tardive change le coût des pièces encore en stock
   expenses: ['trips', 'purchases', 'dashboard', 'stock'],
 };

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { Button } from '../../shared/components/Button';
@@ -8,6 +8,7 @@ import { PageHeader } from '../../shared/components/PageHeader';
 import { Pagination } from '../../shared/components/Pagination';
 import { QueryView } from '../../shared/components/QueryView';
 import { SearchField } from '../../shared/components/SearchField';
+import { SectionTabs } from '../../shared/components/SectionTabs';
 import { StatusBadge, StatusFilter } from '../../shared/components/StatusFilter';
 import { useAmounts } from '../../shared/hooks/useAmounts';
 import { usePage } from '../../shared/hooks/useCatalog';
@@ -17,11 +18,54 @@ import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { CustomerBalance } from './CustomerBalance';
 import { CustomerForm } from './CustomerForm';
+import { Receivables } from './Receivables';
 
 export function Customers() {
   const { t } = useI18n();
   const can = usePermissions();
   const navigate = useNavigate();
+  const [adding, setAdding] = useState(false);
+  usePageTitle('module.customers');
+
+  const add = can('manage_customers') && (
+    <Button onClick={() => setAdding(true)}>
+      <Plus className="h-4 w-4" aria-hidden="true" />
+      {t('customer.new')}
+    </Button>
+  );
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title={t('module.customers')} subtitle={t('customer.subtitle')} actions={add} />
+      <SectionTabs
+        label={t('module.customers')}
+        sections={[
+          {
+            id: 'list',
+            label: t('customer.list'),
+            visible: true,
+            content: <CustomerList add={add} />,
+          },
+          {
+            id: 'receivables',
+            label: t('receivable.tab'),
+            visible: true,
+            content: <Receivables />,
+          },
+        ]}
+      />
+      {adding && (
+        <CustomerForm
+          onSaved={({ id }) => void navigate(`/customers/${id}`)}
+          onClose={() => setAdding(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function CustomerList({ add }: { add: ReactNode }) {
+  const { t } = useI18n();
   const { amount, day } = useAmounts();
   const { get, set, page } = useListParams();
   const filters = {
@@ -35,20 +79,10 @@ export function Customers() {
     sort: filters.owing ? '-balance' : undefined,
     page,
   });
-  const [adding, setAdding] = useState(false);
   const onSearch = useCallback((value: string) => set({ search: value }), [set]);
-  usePageTitle('module.customers');
-
-  const add = can('manage_customers') && (
-    <Button onClick={() => setAdding(true)}>
-      <Plus className="h-4 w-4" aria-hidden="true" />
-      {t('customer.new')}
-    </Button>
-  );
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('module.customers')} subtitle={t('customer.subtitle')} actions={add} />
       <div className="flex flex-wrap gap-3">
         <SearchField
           label={t('customer.search')}
@@ -135,12 +169,6 @@ export function Customers() {
           )
         }
       </QueryView>
-      {adding && (
-        <CustomerForm
-          onSaved={({ id }) => void navigate(`/customers/${id}`)}
-          onClose={() => setAdding(false)}
-        />
-      )}
     </div>
   );
 }

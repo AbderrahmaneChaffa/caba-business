@@ -3,6 +3,7 @@ import type { Margin } from './sales';
 export * from './admin';
 export * from './catalog';
 export * from './inventory';
+export * from './invoices';
 export * from './sales';
 export * from './team';
 

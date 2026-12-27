@@ -8,6 +8,7 @@ import { useErrorMessage } from '../hooks/useErrorMessage';
 import { useI18n } from '../i18n/I18nProvider';
 import { DOCUMENT_TYPES, type AttachedDocument } from '../types';
 import { formatFileSize } from '../utils/formatters';
+import { openBlob } from '../utils/openBlob';
 import { Button } from './Button';
 import { DeleteButton } from './DeleteButton';
 import { DetailSection } from './Details';
@@ -48,15 +49,7 @@ export function Documents({ owner, id, canEdit, defaultType }: DocumentsProps) {
 
   const open = async (document: AttachedDocument) => {
     try {
-      const blob = await documentApi.file(workspaceId, owner, id, document.id);
-      const url = URL.createObjectURL(blob);
-      const link = window.document.createElement('a');
-      link.href = url;
-      // Une photo ou un PDF s'affiche dans un nouvel onglet ; un onglet bloqué deviendrait un téléchargement
-      link.target = '_blank';
-      link.rel = 'noopener';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      openBlob(await documentApi.file(workspaceId, owner, id, document.id));
     } catch {
       toast.error(t('document.failed'));
     }

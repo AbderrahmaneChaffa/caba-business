@@ -4,6 +4,7 @@ import {
   CreditCard,
   Database,
   FileText,
+  FileCheck,
   LineChart,
   MapPin,
   Mic,
@@ -42,6 +43,12 @@ export const OPEN_MODULES: OpenModule[] = [
   },
   { label: 'module.expenses', href: '/expenses', icon: Receipt, permissions: ['view_expenses'] },
   { label: 'module.sales', href: '/sales', icon: ShoppingCart, permissions: ['view_sales'] },
+  {
+    label: 'module.invoices',
+    href: '/invoices',
+    icon: FileCheck,
+    permissions: ['view_sales', 'manage_invoices'],
+  },
   {
     label: 'module.customers',
     href: '/customers',

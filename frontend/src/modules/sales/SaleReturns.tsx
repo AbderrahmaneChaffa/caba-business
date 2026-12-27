@@ -14,6 +14,8 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Sale, SaleReturn } from '../../shared/types';
 import { isZero, subtract } from '../../shared/utils/decimal';
 import { useQuantities } from '../inventory/useQuantities';
+import { InvoiceLine } from '../invoices/InvoiceLine';
+import { IssueForm } from '../invoices/IssueForm';
 import { ReturnForm } from './ReturnForm';
 
 const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
@@ -52,6 +54,7 @@ export function SaleReturns({ sale, onSaved }: { sale: Sale; onSaved: (sale: Sal
           {returns.map((item) => (
             <Return
               key={item.id}
+              sale={sale}
               item={item}
               onCancel={canReturn ? () => setCancelling(item) : undefined}
             />
@@ -77,8 +80,16 @@ export function SaleReturns({ sale, onSaved }: { sale: Sale; onSaved: (sale: Sal
   );
 }
 
-function Return({ item, onCancel }: { item: SaleReturn; onCancel: (() => void) | undefined }) {
+interface ReturnProps {
+  sale: Sale;
+  item: SaleReturn;
+  onCancel: (() => void) | undefined;
+}
+
+function Return({ sale, item, onCancel }: ReturnProps) {
   const { t } = useI18n();
+  const canInvoice = usePermissions()('manage_invoices');
+  const [issuing, setIssuing] = useState(false);
   const names = useReferenceNames();
   const { amount, day } = useAmounts();
   const { of } = useQuantities();
@@ -142,6 +153,20 @@ function Return({ item, onCancel }: { item: SaleReturn; onCancel: (() => void) |
             )
         )}
       </ul>
+      {item.credit_note ? (
+        <InvoiceLine sale={sale} invoice={item.credit_note} kind="credit_note" />
+      ) : (
+        // Un avoir corrige une facture : sans facture, le retour suffit
+        canInvoice &&
+        !cancelled &&
+        sale.invoice && (
+          <Button size="sm" variant="outline" onClick={() => setIssuing(true)}>
+            {t('invoice.newCreditNote')}
+            <span className="sr-only"> {item.code}</span>
+          </Button>
+        )
+      )}
+      {issuing && <IssueForm sale={sale} saleReturn={item} onClose={() => setIssuing(false)} />}
     </li>
   );
 }

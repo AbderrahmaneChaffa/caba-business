@@ -3,6 +3,7 @@ import { costs } from './modules/costs';
 import { expenses } from './modules/expenses';
 import { inventory } from './modules/inventory';
 import { purchases } from './modules/purchases';
+import { invoices } from './modules/invoices';
 import { sales } from './modules/sales';
 import { admin } from './modules/admin';
 import { team } from './modules/team';
@@ -518,6 +519,7 @@ export const en: Messages = {
   ...inventory.en,
   ...purchases.en,
   ...sales.en,
+  ...invoices.en,
   ...costs.en,
   ...expenses.en,
   ...team.en,

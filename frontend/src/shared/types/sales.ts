@@ -1,5 +1,6 @@
 import type { PaymentMethod, PriceBasis, Product, ProductVariant, Unit } from './catalog';
 import type { ProductNames, StockBatch } from './inventory';
+import type { InvoiceRef } from './invoices';
 
 /** Clients et ventes, en dinars. Coûts et marges sont absents pour un rôle qui ne les voit pas. */
 
@@ -117,6 +118,8 @@ export interface SaleReturn extends Cancellable {
   notes: string | null;
   warehouse: StockBatch['warehouse'];
   amount: string;
+  /** Avoir en vigueur. */
+  credit_note: InvoiceRef | null;
   items: {
     sale_item_id: string;
     /** Null si la ligne a disparu de la vente depuis. */
@@ -139,7 +142,7 @@ export interface Sale extends Partial<Margin> {
   payment_status: SalePaymentStatus | null;
   is_overdue: boolean;
   customer_id: string | null;
-  customer?: Pick<Customer, 'id' | 'code' | 'name' | 'phone'> | null;
+  customer?: Pick<Customer, 'id' | 'code' | 'name' | 'phone' | 'email'> | null;
   warehouse_id: string | null;
   warehouse?: StockBatch['warehouse'] | null;
   sale_date: string;
@@ -153,6 +156,8 @@ export interface Sale extends Partial<Margin> {
   paid_amount: string;
   /** Négatif : à rendre au client. */
   balance_due: string;
+  /** Facture en vigueur. */
+  invoice?: InvoiceRef | null;
   /** Absents des listes. */
   items?: SaleItem[];
   payments?: SalePayment[];

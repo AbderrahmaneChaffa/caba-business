@@ -92,6 +92,9 @@ const Inventory = lazy(() =>
 const StockPage = lazy(() =>
   import('./modules/inventory/StockPage').then((m) => ({ default: m.StockPage }))
 );
+const Invoices = lazy(() =>
+  import('./modules/invoices/Invoices').then((m) => ({ default: m.Invoices }))
+);
 const Sales = lazy(() => import('./modules/sales/Sales').then((m) => ({ default: m.Sales })));
 const SalePage = lazy(() =>
   import('./modules/sales/SalePage').then((m) => ({ default: m.SalePage }))
@@ -246,6 +249,9 @@ export function AppRoutes() {
                   <Route path="sales/new" element={<SaleForm />} />
                   <Route path="sales/:id" element={<SalePage />} />
                   <Route path="sales/:id/edit" element={<SaleForm />} />
+                </Route>
+                <Route element={<RequireModule href="/invoices" />}>
+                  <Route path="invoices" element={<Invoices />} />
                 </Route>
                 <Route element={<RequireModule href="/customers" />}>
                   <Route path="customers" element={<Customers />} />

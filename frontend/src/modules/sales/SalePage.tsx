@@ -19,6 +19,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Sale, SaleItem, SaleStatus } from '../../shared/types';
 import { isNegative, isZero } from '../../shared/utils/decimal';
 import { useQuantities } from '../inventory/useQuantities';
+import { SaleDocuments } from '../invoices/SaleDocuments';
 import { MarginText } from './MarginText';
 import { MoneyForm } from './MoneyForm';
 import { SaleBadges } from './SaleBadges';
@@ -117,6 +118,7 @@ function SaleDetails({ sale }: { sale: Sale }) {
       {(sale.status !== 'cancelled' || !!sale.payments?.length) && (
         <SalePayments sale={sale} onPay={() => setPaying(true)} />
       )}
+      {sale.status !== 'cancelled' && <SaleDocuments sale={sale} />}
       {(sale.status === 'confirmed' || !!sale.returns?.length) && (
         <SaleReturns
           sale={sale}

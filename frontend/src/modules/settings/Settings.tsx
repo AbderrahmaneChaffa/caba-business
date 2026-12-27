@@ -8,6 +8,7 @@ import { Button } from '../../shared/components/Button';
 import { Field } from '../../shared/components/Field';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { QueryView } from '../../shared/components/QueryView';
+import { SectionTabs } from '../../shared/components/SectionTabs';
 import { SelectField, TextareaField } from '../../shared/components/SelectField';
 import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useWorkspaceId } from '../../shared/hooks/useCatalog';
@@ -17,6 +18,7 @@ import type { WorkspaceDetails } from '../../shared/types';
 import { optionalText, textOrNull } from '../../shared/utils/forms';
 import { LINK_CLASS } from '../auth/AuthHeading';
 import { nameField } from '../auth/schemas';
+import { InvoiceSettings } from './InvoiceSettings';
 import { SupportSection } from './SupportSection';
 
 const TIMEZONES = Intl.supportedValuesOf('timeZone');
@@ -24,12 +26,7 @@ const TIMEZONES = Intl.supportedValuesOf('timeZone');
 /** Réglages de l'espace, communs à toute l'équipe. */
 export function Settings() {
   const { t } = useI18n();
-  const workspaceId = useWorkspaceId();
   usePageTitle('module.settings');
-  const query = useQuery({
-    queryKey: queryKeys.business(workspaceId, 'details'),
-    queryFn: () => teamApi.workspace(workspaceId),
-  });
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -45,6 +42,36 @@ export function Settings() {
           </>
         }
       />
+      <SectionTabs
+        label={t('module.settings')}
+        sections={[
+          {
+            id: 'general',
+            label: t('settings.general'),
+            visible: true,
+            content: <GeneralSettings />,
+          },
+          {
+            id: 'invoices',
+            label: t('module.invoices'),
+            visible: true,
+            content: <InvoiceSettings />,
+          },
+        ]}
+      />
+    </div>
+  );
+}
+
+function GeneralSettings() {
+  const workspaceId = useWorkspaceId();
+  const query = useQuery({
+    queryKey: queryKeys.business(workspaceId, 'details'),
+    queryFn: () => teamApi.workspace(workspaceId),
+  });
+
+  return (
+    <div className="space-y-6">
       <QueryView query={query}>
         {(workspace) => <SettingsForm key={workspace.id} workspace={workspace} />}
       </QueryView>

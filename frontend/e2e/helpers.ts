@@ -108,6 +108,29 @@ export async function mailedLink(request: APIRequestContext, email: string, patt
   return url.pathname + url.search;
 }
 
+/** Pièce jointe du premier message reçu par Mailpit pour cette adresse. */
+export async function mailedAttachment(request: APIRequestContext, email: string) {
+  let file: { name: string; type: string } | undefined;
+  await expect
+    .poll(
+      async () => {
+        const list = await request.get(
+          `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`
+        );
+        const { messages } = (await list.json()) as { messages: { ID: string }[] };
+        if (!messages[0]) return undefined;
+        const { Attachments: files } = (await (
+          await request.get(`${MAILPIT}/api/v1/message/${messages[0].ID}`)
+        ).json()) as { Attachments: { FileName: string; ContentType: string }[] };
+        if (files[0]) file = { name: files[0].FileName, type: files[0].ContentType };
+        return file;
+      },
+      { timeout: 30_000, message: 'facture attendue dans Mailpit' }
+    )
+    .toBeTruthy();
+  return file;
+}
+
 export async function login(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel('Adresse e-mail').fill(email);
   await page.getByLabel('Mot de passe', { exact: true }).fill(password);

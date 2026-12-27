@@ -60,6 +60,7 @@ export const PERMISSION_GROUPS = [
       'create_sales',
       'edit_sales',
       'manage_sale_payments',
+      'manage_invoices',
       'manage_returns',
       'manage_customers',
       'delete_sales',
