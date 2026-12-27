@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\WorkspaceInvitation as WorkspaceInvitationModel;
+use App\Notifications\Concerns\RetriesDelivery;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -10,7 +11,7 @@ use Illuminate\Notifications\Notification;
 
 class WorkspaceInvitation extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, RetriesDelivery;
 
     protected $invitation;
 

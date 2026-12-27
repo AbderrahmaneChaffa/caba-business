@@ -141,19 +141,7 @@ function PendingVerification() {
         {t('verify.pendingText', { email: user?.email ?? '' })}
       </AuthHeading>
       <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('verify.pendingHint')}</p>
-      {import.meta.env.DEV && (
-        <Alert tone="info" className="mt-6">
-          {t('verify.local')}{' '}
-          <a
-            href="http://localhost:8025"
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium underline"
-          >
-            localhost:8025
-          </a>
-        </Alert>
-      )}
+      <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">{t('verify.spam')}</p>
       <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
         <Button onClick={() => void resend()} loading={sending} disabled={wait > 0}>
           {wait > 0 ? t('verify.resendIn', { seconds: wait }) : t('verify.resend')}

@@ -168,7 +168,7 @@ export const en: Messages = {
   'verify.resend': 'Resend the email',
   'verify.resendIn': 'Resend the email ({seconds} s)',
   'verify.resent': 'A new email is on its way.',
-  'verify.local': 'Local environment: emails arrive in Mailpit.',
+  'verify.spam': 'Nothing received? Check your spam folder too.',
   'verify.checking': 'Confirming…',
   'verify.successTitle': 'Address confirmed',
   'verify.successText': 'Your account is active.',

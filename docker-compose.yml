@@ -19,12 +19,8 @@ x-php-service: &php-service
     REDIS_PORT: 6379
     # Adresse de l'application React, reprise dans les liens des e-mails
     FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
-    # Les e-mails de developpement restent sur la machine : http://localhost:8025
-    MAIL_MAILER: smtp
-    MAIL_HOST: mailpit
-    MAIL_PORT: 1025
-    MAIL_USERNAME: ""
-    MAIL_PASSWORD: ""
+    # E-mails : reglages MAIL_* de backend/.env, et seulement la. Une variable definie ici
+    # l'emporterait sur ce fichier.
   volumes:
     - ./backend:/var/www/html
     # vendor vit dans un volume Docker : le lire a travers le disque Windows ralentit fortement l'API

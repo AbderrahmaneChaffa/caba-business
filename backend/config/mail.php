@@ -16,13 +16,16 @@ return [
     'mailers' => [
         'smtp' => [
             'transport' => 'smtp',
-            'host' => env('MAIL_HOST', 'smtp.mailgun.org'),
+            // ssl : chiffre des la connexion (port 465). tls : STARTTLS exige (port 587).
+            // Vide : sans chiffrement, pour Mailpit uniquement.
+            'scheme' => env('MAIL_ENCRYPTION') === 'ssl' ? 'smtps' : null,
+            'require_tls' => env('MAIL_ENCRYPTION') === 'tls',
+            'host' => env('MAIL_HOST', '127.0.0.1'),
             'port' => env('MAIL_PORT', 587),
-            'encryption' => env('MAIL_ENCRYPTION', 'tls'),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
-            'timeout' => null,
-            'auth_mode' => null,
+            // Inferieur au --timeout du worker, qui sinon tuerait la tache sans journaliser l'erreur
+            'timeout' => (int) env('MAIL_TIMEOUT', 15),
         ],
 
         'ses' => [

@@ -161,7 +161,7 @@ export const ar: Messages = {
   'verify.resend': 'إعادة إرسال الرسالة',
   'verify.resendIn': 'إعادة إرسال الرسالة ({seconds} ث)',
   'verify.resent': 'تم إرسال رسالة جديدة.',
-  'verify.local': 'بيئة محلية: تصل الرسائل إلى Mailpit.',
+  'verify.spam': 'لم يصلك شيء؟ تحقق أيضا من مجلد الرسائل غير المرغوب فيها.',
   'verify.checking': 'جار التأكيد…',
   'verify.successTitle': 'تم تأكيد العنوان',
   'verify.successText': 'حسابك مفعل.',

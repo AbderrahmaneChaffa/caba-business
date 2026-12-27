@@ -169,7 +169,7 @@ export const fr = {
   'verify.resend': 'Renvoyer l’e-mail',
   'verify.resendIn': 'Renvoyer l’e-mail ({seconds} s)',
   'verify.resent': 'Un nouvel e-mail vient de partir.',
-  'verify.local': 'Environnement local : les e-mails arrivent dans Mailpit.',
+  'verify.spam': 'Rien reçu ? Regardez aussi dans les courriers indésirables.',
   'verify.checking': 'Confirmation en cours…',
   'verify.successTitle': 'Adresse confirmée',
   'verify.successText': 'Votre compte est actif.',
