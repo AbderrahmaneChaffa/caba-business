@@ -170,6 +170,52 @@ Pas encore géré : acompte sur un brouillon, geste commercial sans retour de ma
 - Une créance est ce qui reste à payer sur une vente confirmée avec un client.
 - Son retard se compte depuis l'échéance, ou depuis la date de vente si aucune échéance n'est donnée. Tranches : pas encore dû, 1 à 30 jours, 31 à 60, 61 à 90, plus de 90.
 
+## Prix de vente
+
+Calcul : [PriceCalculator](../backend/app/Services/PriceCalculator.php). Conseils et prix décidés : [PriceAdvisor](../backend/app/Services/PriceAdvisor.php).
+
+- **Prix conseillé = coût d'une pièce ÷ (1 − marge visée), toujours arrondi vers le haut.** Exemple de référence : 365,625 DZD à 30 % de marge donnent 522,32, donc **550 DZD** arrondi aux 50 supérieurs.
+- La marge visée se rapporte au prix de vente, de 1 à 95 %. Par défaut 30 % et un arrondi aux 50 DA. Chaque entreprise change ces deux valeurs.
+- Le coût de départ se choisit :
+  - le dernier arrivage : le coût de revient du dernier achat commandé, reçu ou non ;
+  - la moyenne du stock : ce qu'ont coûté les pièces encore à vendre ;
+  - un autre coût, saisi pour essayer un prix avant d'acheter.
+- **Un conseil ne change jamais un prix.** Une personne le reprend ou en saisit un autre.
+- Un prix se décide par produit ou par variante, et par unité de vente (pièce, paquet, carton). Une variante sans prix à elle prend ceux de son produit.
+- Un nouveau prix remplace l'ancien, qui reste dans l'historique avec le coût connu ce jour-là et le nom de la personne.
+- Une vente propose le prix décidé. Le vendeur peut le changer. Il voit le prix, jamais le coût si son rôle ne l'y autorise pas.
+- Dans la liste des prix, la marge se calcule sur le prix le plus bas ramené à la pièce : vendu au carton, un article peut rapporter moins qu'à la pièce.
+
+## Rentabilité
+
+Calcul : [ProfitReport](../backend/app/Services/ProfitReport.php). Rien n'est recopié : tout se recalcule à la lecture, depuis les opérations.
+
+| Ligne | Ce qu'elle contient |
+|---|---|
+| Bénéfice brut | ventes à leur date, moins retours à la leur, moins le coût figé des pièces |
+| Frais arrivés après la vente | écart entre le coût de revient actuel et celui figé, sur les pièces déjà vendues, compté à la date de la vente |
+| Pertes de stock | corrections de stock, sauf le stock de départ |
+| Autres dépenses | dépenses approuvées, pour la seule part qu'aucun produit ne porte |
+| **Bénéfice net** | brut moins les trois lignes précédentes |
+
+- Une dépense répartie sur des produits est déjà dans leur coût : elle n'est jamais comptée deux fois.
+- Les frais arrivés après la vente ne se calculent pas pour un produit au coût moyen : ses pièces ne viennent plus d'un achat précis.
+- **Le bénéfice n'est pas l'argent en caisse.** L'argent reçu et versé est montré à part, à la date des paiements. Une dépense y est considérée comme payée à sa date. Les opérations de change n'y figurent pas.
+- Une période va jusqu'à cinq ans.
+
+Pour un voyage, trois chiffres à ne pas confondre :
+
+| Chiffre | Sens |
+|---|---|
+| Bénéfice sur les pièces vendues | leurs ventes moins leur coût |
+| Résultat à ce jour | toutes les ventes moins tout ce que le voyage a coûté : négatif tant qu'il n'est pas remboursé |
+| Résultat prévu | le précédent, plus ce qui reste à vendre au prix décidé le plus bas. Les pièces sans prix ne comptent pas |
+
+- Un voyage annulé ne figure pas dans la comparaison.
+- Prix conseillés et rentabilité laissent voir les coûts : ces écrans demandent aussi le droit de voir les coûts de revient.
+
+Pas encore géré : impôt sur le bénéfice (à voir avec un comptable), rentabilité par client.
+
 ## Équipe et droits
 
 - Un espace a un seul propriétaire. Ce rôle ne se donne pas et l'accès du propriétaire ne se modifie pas.

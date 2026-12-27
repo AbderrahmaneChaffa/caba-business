@@ -1,21 +1,21 @@
 # Caba Business : état du projet
 
-**Mis à jour le 27 décembre 2026**, après la phase 8 (factures et créances). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
+**Mis à jour le 27 décembre 2026**, après la phase 9 (prix de vente et rentabilité). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
 
 ## En bref
 
-**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais, connaître le coût de revient exact de chaque pièce, suivre son stock dépôt par dépôt, vendre à crédit ou au comptant, voir le bénéfice réel de chaque vente, facturer en PDF et suivre ce que doit chaque client. On peut le faire à plusieurs, chacun avec ses droits. La plateforme a son propre espace d'administration, séparé de ceux des commerçants.** Les prix conseillés et les comparaisons de rentabilité n'existent pas encore.
+**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais, connaître le coût de revient exact de chaque pièce, suivre son stock dépôt par dépôt, vendre à crédit ou au comptant, voir le bénéfice réel de chaque vente, facturer en PDF, suivre ce que doit chaque client, fixer ses prix à partir du coût réel et comparer ses voyages. On peut le faire à plusieurs, chacun avec ses droits. La plateforme a son propre espace d'administration, séparé de ceux des commerçants.** L'assistant vocal, les rapports à exporter et le paiement des abonnements n'existent pas encore.
 
 ## Chiffres vérifiés
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 551 réussis, 28 échoués, sur 579 (avant la phase 1 : 144 et 62, sur 206) |
-| Tests frontend | 243 réussis sur 243 |
-| Parcours dans un navigateur (Edge) | 28 réussis sur 28, sur la version compilée, dont un par rôle |
+| Tests backend | 577 réussis, 28 échoués, sur 605 (avant la phase 1 : 144 et 62, sur 206) |
+| Tests frontend | 265 réussis sur 265 |
+| Parcours dans un navigateur (Edge) | 30 réussis sur 30, sur la version compilée, dont un par rôle |
 | `npm run build` | Réussi (audit : échec) |
 | Erreurs TypeScript et ESLint | 0 |
-| Migrations | 82, toutes appliquées |
+| Migrations | 83, toutes appliquées |
 
 Les 28 échecs backend existaient avant la phase 1. Ils viennent surtout des abonnements, pas encore développés, et d'anciens tests de droits qui appellent des routes inexistantes ; l'[audit de reprise](docs/audit/AUDIT_REPRISE.md) les classe un par un.
 
@@ -45,13 +45,15 @@ Les anciens tests des invitations et de la double authentification passent déso
 | Bénéfice de chaque vente, au coût réel des lots sortis | Opérationnel |
 | Factures, avoirs, devis et bons de livraison en PDF (français, arabe, anglais) | Opérationnel ; mentions légales et taxe à faire confirmer par un comptable |
 | Créances par client et par ancienneté | Opérationnel |
+| Prix conseillés et prix décidés, par unité et par variante | Opérationnel |
+| Rentabilité par mois, par voyage et par produit | Opérationnel ; graphiques et exports avec la phase 11 |
 | Mise à jour de l'application dans le navigateur | Automatique au changement de page ; jamais pendant une saisie |
 | Isolation entre entreprises | Fuite connue corrigée et testée sur les routes existantes ; à retester à chaque nouveau module |
 | Équipe : invitations, rôles, journal, paramètres de l'espace | Opérationnel |
 | Abonnements | Essai de 14 jours créé à l'inscription ; ni paiement ni changement d'offre |
 | Double authentification | Opérationnel ; obligatoire pour un `SuperAdmin`, au choix pour les autres |
 | Administration de la plateforme (`SuperAdmin`) | Opérationnel ; paiements et revenus encaissés avec la phase 12 |
-| Rentabilité, rapports, voix | Non commencés |
+| Rapports, voix, lecture de documents | Non commencés |
 | Docker, développement | Opérationnel |
 | Docker, production et CI/CD | Non validé |
 

@@ -5,6 +5,29 @@
 
 ---
 
+## [0.15.0] - 2026-12-27 (phase 9 : prix de vente et rentabilité)
+
+### Ajouté
+- Page « Rentabilité » : résultat mois par mois, comparaison des voyages, bénéfice par produit, prix de vente.
+- Prix conseillés à partir du coût réel, pour chaque marge et chaque unité, avec essai d'un autre coût.
+- Prix décidés par produit ou variante, avec leur historique. La vente propose le prix décidé.
+- Liste des prix à revoir : vendus à perte, sous la marge visée, sans prix.
+- Fiche d'un voyage : part du coût récupérée, résultat à ce jour, résultat prévu.
+- Fiche d'un produit : ses prix et la marge qu'ils laissent.
+- Droits « Fixer les prix de vente » et « Voir la rentabilité » dans l'écran des rôles.
+- Prix de vente dans l'espace de démonstration.
+
+### Corrigé
+- Une dépense de transport enregistrée très vite n'est plus refusée quand un produit n'a pas de poids : la répartition se fait à la valeur, comme l'écran le propose.
+
+### Sécurité
+- Prix conseillés et rentabilité demandent aussi le droit de voir les coûts de revient. Un vendeur reçoit le prix décidé, jamais le coût.
+
+### Migration
+- 1 migration : une nouvelle table pour les prix décidés et une colonne de réglages. Aucune donnée existante modifiée.
+
+---
+
 ## [0.14.0] - 2026-12-27 (phase 8 : factures et créances)
 
 ### Ajouté

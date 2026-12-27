@@ -19,7 +19,7 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | 6 | Stocks | **Terminée** (27 décembre 2026) | 5 |
 | 7 | Clients et ventes | **Terminée** (27 décembre 2026) | 6 |
 | 8 | Factures et créances | **Terminée** (27 décembre 2026) | 7 |
-| 9 | Rentabilité, prix de vente, marges | À faire | 5, 7 |
+| 9 | Rentabilité, prix de vente, marges | **Terminée** (27 décembre 2026) | 5, 7 |
 | 10 | IA : voix, extraction, OCR | À faire | 3, 4, 7 |
 | 11 | Rapports et exports | À faire | 9 |
 | 12 | Abonnements et paiements SaaS | Partielle | 0 |
@@ -204,9 +204,21 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 
 ### Phase 9 : rentabilité et prix
 
-Marge, taux de marque, prix conseillés arrondis vers le haut, simulation par pièce, paquet et carton, rentabilité par voyage et par produit.
+**Compris**
+- Prix conseillés à partir du coût réel, pour plusieurs marges et chaque unité de vente ; essai d'un autre coût ou d'une autre marge.
+- Prix décidés par produit ou variante, avec leur historique, proposés à chaque vente.
+- Liste des prix à revoir : vendus à perte, sous la marge visée, ou sans prix.
+- Résultat mois par mois : bénéfice brut, frais tardifs, pertes de stock, autres dépenses, bénéfice net ; argent reçu et versé à part.
+- Comparaison des voyages et des produits. Sur la fiche d'un voyage : part du coût récupérée, résultat à ce jour et résultat prévu.
 
 **Validé si** : 365,625 DZD avec 30 % de marge donne 522,32, arrondi à **550 DZD**.
+
+**Résultat** : critère vérifié par 25 tests backend et par un parcours dans un navigateur, du voyage au prix, à la vente et au résultat. [Règles](docs/REGLES_METIER.md#prix-de-vente).
+
+**Limites connues**
+- Les graphiques et les exports arrivent avec les rapports (phase 11).
+- Pas de rentabilité par client, ni de prix différent selon le client.
+- L'impôt sur le bénéfice n'est pas calculé.
 
 ### Phase 10 : IA
 
