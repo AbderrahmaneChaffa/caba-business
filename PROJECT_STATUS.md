@@ -1,23 +1,27 @@
 # Caba Business : état du projet
 
-**Mis à jour le 27 décembre 2026**, après la phase 5 (coût de revient). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
+**Mis à jour le 27 décembre 2026**, après la phase 5 bis (équipe et paramètres). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
 
 ## En bref
 
-**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais et connaître le coût de revient exact de chaque pièce.** Le stock et les ventes n'existent pas encore : aucune marge n'est donc calculée.
+**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais et connaître le coût de revient exact de chaque pièce. On peut le faire à plusieurs, chacun avec ses droits.** Le stock et les ventes n'existent pas encore : aucune marge n'est donc calculée.
 
 ## Chiffres vérifiés
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 367 réussis, 49 échoués, sur 416 (avant la phase 1 : 144 et 62, sur 206) |
-| Tests frontend | 150 réussis sur 150 |
-| Parcours dans un navigateur (Edge) | 19 réussis sur 19, sur la version compilée, dont un par rôle |
+| Tests backend | 392 réussis, 36 échoués, sur 428 (avant la phase 1 : 144 et 62, sur 206) |
+| Tests frontend | 167 réussis sur 167 |
+| Parcours dans un navigateur (Edge) | 21 réussis sur 21, sur la version compilée, dont un par rôle |
 | `npm run build` | Réussi (audit : échec) |
 | Erreurs TypeScript et ESLint | 0 |
-| Migrations | 76, toutes appliquées |
+| Migrations | 77, toutes appliquées |
 
-Les 49 échecs backend existaient avant la phase 1. Ils viennent surtout de modules absents, de la double authentification et des invitations ; l'[audit de reprise](docs/audit/AUDIT_REPRISE.md) les classe un par un. Aucune assertion n'a été modifiée pour réduire ce nombre.
+Les 36 échecs backend existaient avant la phase 1. Ils viennent de modules absents (abonnements, ventes, stock, factures) et de la double authentification ; l'[audit de reprise](docs/audit/AUDIT_REPRISE.md) les classe un par un.
+
+Les anciens tests des invitations passent désormais. Quatre fichiers d'anciens tests ont été corrigés, sans changer ce qu'ils exigent :
+- un abonnement a été ajouté à leurs données de départ, car l'application n'ouvre jamais un espace sans abonnement ;
+- dans `InvitationTest`, les vérifications impossibles à exécuter (fonctions qui n'existent pas, mauvaise façon d'observer l'e-mail) sont remplacées par leur équivalent.
 
 ## État par domaine
 
@@ -37,7 +41,7 @@ Les 49 échecs backend existaient avant la phase 1. Ils viennent surtout de modu
 | Coût de revient par pièce, par achat et par voyage, avec ses versions | Opérationnel |
 | Mise à jour de l'application dans le navigateur | Automatique au changement de page ; jamais pendant une saisie |
 | Isolation entre entreprises | Fuite connue corrigée et testée sur les routes existantes ; à retester à chaque nouveau module |
-| Membres, rôles, invitations | API partielle, sans écran. **Accepter une invitation échoue** (`WorkspaceInvitation.php:81`) |
+| Équipe : invitations, rôles, journal, paramètres de l'espace | Opérationnel |
 | Abonnements | Essai de 14 jours créé à l'inscription ; ni paiement ni changement d'offre |
 | Double authentification | Non disponible (paquet absent), reportée |
 | Stock, ventes, rentabilité, rapports, voix | Non commencés |

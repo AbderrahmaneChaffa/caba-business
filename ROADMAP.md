@@ -14,7 +14,7 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | 3 | Achats et lignes d'achat | **Terminée** (27 décembre 2026) | 1, 2 |
 | 4 | Dépenses et répartition des frais | **Terminée** (27 décembre 2026) | 2, 3 |
 | 5 | Coût de revient réel | **Terminée** (27 décembre 2026) | 3, 4 |
-| 5 bis | Équipe et paramètres de l'espace | À faire | 0 |
+| 5 bis | Équipe et paramètres de l'espace | **Terminée** (27 décembre 2026) | 0 |
 | 5 ter | Administration de la plateforme (`SuperAdmin`) | À faire | 5 bis |
 | 6 | Stocks | À faire | 5 |
 | 7 | Clients et ventes | À faire | 6 |
@@ -114,9 +114,22 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 
 ### Phase 5 bis : équipe et paramètres
 
-Écran des membres, correction de l'acceptation d'une invitation, rôles, paramètres de l'espace.
+**Compris**
+- Invitation par e-mail, renvoi, annulation ; page publique d'acceptation pour une personne avec ou sans compte.
+- Membres : changement de rôle, suspension, retrait. Places limitées par l'offre.
+- Rôles propres à l'entreprise, droit par droit.
+- Journal de l'espace : qui a créé, modifié ou supprimé quoi.
+- Paramètres : nom, description, langue des invitations, fuseau horaire.
 
 **Validé si** : une personne invitée rejoint l'espace par son e-mail et ne voit que ce que son rôle permet.
+
+**Résultat** : critère vérifié par 12 tests d'API sur PostgreSQL et par un parcours complet dans un navigateur, de l'e-mail reçu au retrait de l'accès. [Règles](docs/REGLES_METIER.md#équipe-et-droits).
+
+**Limites connues**
+- Logo et identité de l'entreprise : prévus avec les factures (phase 8), qui les utiliseront.
+- Céder un espace à une autre personne, ou le supprimer, n'est pas proposé à l'écran.
+- Le journal dit quelle fiche a changé. Les valeurs avant et après sont enregistrées mais pas affichées.
+- Les droits des modules à venir (stock, ventes, etc.) s'ajouteront à l'écran des rôles quand ces modules ouvriront.
 
 ### Phase 5 ter : administration de la plateforme
 

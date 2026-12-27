@@ -5,6 +5,32 @@
 
 ---
 
+## [0.10.0] - 2026-12-27 (phase 5 bis : équipe et paramètres)
+
+### Ajouté
+- Page « Équipe » : membres, invitations par e-mail, changement de rôle, suspension, retrait, places de l'offre.
+- Page d'invitation : la personne crée son compte ou se connecte, et arrive directement dans l'espace qui l'invite.
+- Rôles propres à l'entreprise, à créer de zéro ou à partir d'un rôle existant.
+- Journal de l'espace, à filtrer par membre.
+- Page « Paramètres » : nom, description, langue des invitations, fuseau horaire.
+- E-mail d'invitation en français, en arabe et en anglais.
+- Un rôle « Acheteur » dans l'espace de démonstration.
+
+### Corrigé
+- Accepter une invitation échouait toujours.
+- La liste des espaces affichait le nom technique du rôle (« owner »).
+
+### Sécurité
+- Impossible de donner, à soi ou à un autre, un rôle ou un droit que l'on n'a pas.
+- Le nombre de personnes prévu par l'offre est contrôlé, même si deux invitations partent au même instant.
+- Le lien d'invitation n'est transmis qu'à la personne invitée : l'API ne le renvoie jamais et le journal ne le contient pas.
+- Envoi d'invitations limité à 5 par minute et par adresse IP.
+
+### Migration
+- 1 migration : une seule invitation en attente par adresse et par espace, garantie par la base.
+
+---
+
 ## [0.9.0] - 2026-12-27 (phase 5 : coût de revient)
 
 ### Ajouté

@@ -92,6 +92,19 @@ Calcul : [LandedCostRecorder](../backend/app/Services/LandedCostRecorder.php). L
 - « Réel » ne garantit pas qu'une facture n'arrivera plus : tant que le voyage n'est pas terminé, l'écran le rappelle.
 - `php artisan costs:refresh` recalcule tout et n'écrit rien quand les coûts sont justes.
 
+## Équipe et droits
+
+- Un espace a un seul propriétaire. Ce rôle ne se donne pas et l'accès du propriétaire ne se modifie pas.
+- Personne ne change son propre rôle ni son propre accès.
+- On ne peut donner un rôle que s'il n'est pas supérieur au sien et s'il ne contient aucun droit que l'on n'a pas. La même règle s'applique à la création d'un rôle.
+- Les cinq rôles communs (propriétaire, administrateur, gestionnaire, comptable, employé) sont identiques pour toutes les entreprises et ne se modifient pas. Une entreprise peut créer les siens.
+- Une invitation est valable 7 jours, pour une seule adresse. Renvoyer une invitation remplace le lien précédent.
+- Ouvrir le lien prouve que l'adresse appartient à la personne : elle n'a pas à la confirmer une seconde fois. Une personne connectée avec un autre compte ne peut pas l'accepter.
+- Une place = un membre actif ou une invitation en cours. La limite de l'offre est vérifiée à l'invitation, au renvoi d'une invitation expirée, à l'acceptation et au retour d'un membre suspendu.
+- Retirer ou suspendre une personne coupe son accès aussitôt. Ce qu'elle a saisi reste, à son nom.
+- Le journal enregistre les créations, modifications et suppressions, avec leur auteur. Il ne contient jamais le lien d'une invitation. Seuls le propriétaire et l'administrateur le lisent.
+- Les totaux d'un espace sont toujours en dinars. Le fuseau horaire sert à déterminer la date du jour.
+
 ## Pièces jointes
 
 - JPG, PNG, WebP ou PDF, 10 Mo au plus. Le contenu du fichier est vérifié, pas seulement son nom.
