@@ -48,56 +48,27 @@ cd caba-business
 ### 2.2 Environment Configuration
 
 ```powershell
-# Copy environment template
-Copy-Item .env.example .env
-
-# Edit .env with your configuration
-notepad .env
+# Creates .env and backend/.env from the templates, with random passwords and APP_KEY.
+# Never overwrites an existing file.
+powershell -ExecutionPolicy Bypass -File scripts\init-env.ps1
 ```
 
-**Required .env variables:**
+`.env` is read by Docker Compose, `backend/.env` by Laravel. `DB_PASSWORD` and `REDIS_PASSWORD`
+must be identical in both. Neither file is ever committed.
 
-```env
-# Application
-APP_NAME="Caba Business"
-APP_ENV=local
-APP_DEBUG=true
-APP_URL=http://localhost
-APP_TIMEZONE=Africa/Algiers
+`NVIDIA_API_KEY` stays empty until the AI modules exist.
 
-# Database
-DB_CONNECTION=pgsql
-DB_HOST=postgres
-DB_PORT=5432
-DB_DATABASE=caba
-DB_USERNAME=caba
-DB_PASSWORD=your_secure_password_here
-
-# Redis
-REDIS_HOST=redis
-REDIS_PASSWORD=your_redis_password_here
-REDIS_PORT=6379
-
-# Sanctum
-SANCTUM_STATEFUL_DOMAINS=localhost,127.0.0.1
-SESSION_DOMAIN=localhost
-
-# NVIDIA Nemotron AI
-NVIDIA_API_KEY=your_nvidia_api_key_here
-NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
-NVIDIA_MODEL=nvidia/nemotron-3-ultra-550b-a55b
-
-# Mail (use log driver for development)
-MAIL_MAILER=log
-```
-
-### 2.3 Generate Application Key
+### 2.3 First Start
 
 ```powershell
-# This will be done automatically on first container start
-# But you can pre-generate:
-docker run --rm -v ${PWD}/backend:/var/www/html php:8.3-cli php artisan key:generate --show
+docker compose up -d --build
+docker compose ps -a      # caba-composer must be "Exited (0)", every other service "healthy"
+docker compose exec php-fpm php artisan migrate --seed
 ```
+
+PHP dependencies live in the `backend_vendor` Docker volume, not in `backend/vendor`.
+After a change of `composer.lock`: `docker compose run --rm composer`.
+After a change of `package-lock.json`: `docker compose exec vite npm ci`.
 
 ---
 
@@ -172,8 +143,7 @@ docker compose exec vite npm run test
 # Stop services
 docker compose down
 
-# Stop and remove volumes (careful!)
-docker compose down -v
+# NEVER add -v to "down": it deletes the database and Redis volumes
 
 # Rebuild specific service
 docker compose build --no-cache php-fpm
@@ -187,10 +157,10 @@ docker compose up -d php-fpm
 | Service | URL | Credentials |
 |---------|-----|-------------|
 | **Frontend (Vite)** | http://localhost:5173 | - |
-| **Backend API** | http://localhost/api | - |
+| **Backend API** | http://localhost/api/v1 | - |
 | **Nginx (Production-like)** | http://localhost | - |
 | **PostgreSQL** | localhost:5432 | User: `caba`, Pass: from .env |
-| **Redis** | localhost:6379 | Pass: from .env |
+| **Redis** | localhost:6380 | Pass: from .env |
 | **Mailhog (if enabled)** | http://localhost:8025 | - |
 
 ### 4.1 Database Connection
@@ -207,7 +177,7 @@ docker exec -it caba-postgres psql -U caba -d caba
 
 ```powershell
 # Using redis-cli (if installed locally)
-redis-cli -h localhost -p 6379 -a your_redis_password
+redis-cli -h localhost -p 6380 -a your_redis_password
 
 # Using Docker
 docker exec -it caba-redis redis-cli -a your_redis_password
@@ -280,8 +250,10 @@ docker compose exec vite npm run build
 ### 5.3 Database Operations
 
 ```powershell
-# Fresh migration with seeding
-docker compose exec php-fpm php artisan migrate:fresh --seed
+# Apply new migrations (keeps existing data)
+docker compose exec php-fpm php artisan migrate
+
+# NEVER run migrate:fresh or db:wipe here: both erase the whole database
 
 # Create seeder
 docker compose exec php-fpm php artisan make:seeder TripSeeder
@@ -387,6 +359,9 @@ docker compose restart vite
 ## 7. Testing
 
 ### 7.1 Running All Tests
+
+> Do not run the test suite against this stack yet: the protection of the real database
+> is being reinforced (TST-04 in `docs/audit/TESTS_AUDIT.md`).
 
 ```powershell
 # Backend tests
@@ -570,7 +545,7 @@ After successful local setup:
 
 1. **Verify Installation:**
    - http://localhost:5173 → Frontend loads
-   - http://localhost/api/health → Returns healthy
+   - http://localhost/api/v1/health → Returns `"status":"ok"`
 
 2. **Run Initial Migration:**
    ```powershell

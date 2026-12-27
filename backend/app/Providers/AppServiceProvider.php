@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Database\Eloquent\Model;
@@ -52,6 +53,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Register model observers
         $this->registerObservers();
+
+        // Preuve de vie lue par le healthcheck Docker du service queue-worker
+        Queue::looping(function (): void {
+            touch('/tmp/queue-heartbeat');
+        });
     }
 
     /**

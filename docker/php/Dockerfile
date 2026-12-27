@@ -91,7 +91,9 @@ COPY opcache.ini /usr/local/etc/php/conf.d/opcache.ini
 COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 # Create storage directories with correct permissions
+# vendor : le volume backend_vendor herite de ce proprietaire a sa creation
 RUN mkdir -p \
+    /var/www/html/vendor \
     /var/www/html/storage/framework/cache \
     /var/www/html/storage/framework/sessions \
     /var/www/html/storage/framework/views \

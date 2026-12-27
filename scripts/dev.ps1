@@ -72,9 +72,8 @@ function Check-Prerequisites {
     }
 
     if (-not (Test-Path $EnvFile)) {
-        Write-Warning ".env file not found. Copying from .env.example..."
-        Copy-Item (Join-Path $ProjectRoot '.env.example') $EnvFile
-        Write-Warning "Please edit .env file with your configuration before continuing!"
+        Write-Warning ".env file not found. Generating .env and backend/.env..."
+        & (Join-Path $PSScriptRoot 'init-env.ps1')
     } else {
         Write-Success ".env file found"
     }

@@ -19,7 +19,7 @@ function New-RandomBytes([int]$count) {
     try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
     return ,$bytes
 }
-function New-Password { -join (New-RandomBytes 24 | ForEach-Object { $_.ToString('x2') }) }
+function New-Password { [BitConverter]::ToString((New-RandomBytes 24)).Replace('-', '').ToLower() }
 
 $secrets = @{
     DB_PASSWORD    = New-Password
