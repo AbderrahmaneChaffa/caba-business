@@ -4,9 +4,9 @@ import { Truck } from 'lucide-react';
 export function Suppliers() {
   return (
     <ComingSoon
-      title="Gestion des fournisseurs"
+      title="module.suppliers"
       description="Centralisez vos fournisseurs, gérez les contacts, suivez l'historique des achats et négociez les meilleurs prix."
-      icon={<Truck className="h-8 w-8" />}
+      icon={<Truck className="w-8 h-8" />}
       features={[
         'Fiche fournisseur complète (adresse, contacts, conditions)',
         'Historique des achats par fournisseur',

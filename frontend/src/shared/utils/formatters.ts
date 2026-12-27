@@ -1,6 +1,5 @@
 import { format, parseISO, isValid } from 'date-fns';
 import { fr, ar, enUS } from 'date-fns/locale';
-import { format as formatNumber } from 'date-fns';
 
 /**
  * Get locale for date-fns based on language code
@@ -33,10 +32,7 @@ export function formatDate(
 /**
  * Format date and time
  */
-export function formatDateTime(
-  date: string | Date,
-  locale: string = 'fr'
-): string {
+export function formatDateTime(date: string | Date, locale: string = 'fr'): string {
   return formatDate(date, locale, 'dd/MM/yyyy HH:mm');
 }
 
@@ -54,9 +50,9 @@ export function formatRelativeTime(date: string | Date, locale: string = 'fr'): 
   const diffHours = Math.floor(diffMins / 60);
   const diffDays = Math.floor(diffHours / 24);
 
-  const locales: Record<string, Record<string, string>> = {
+  const locales = {
     fr: {
-      justNow: 'à l\'instant',
+      justNow: "à l'instant",
       secs: 'il y a %ds',
       mins: 'il y a %dmin',
       hours: 'il y a %dh',
@@ -84,7 +80,7 @@ export function formatRelativeTime(date: string | Date, locale: string = 'fr'): 
     },
   };
 
-  const t = locales[locale] || locales.fr;
+  const t = locale === 'ar' || locale === 'en' ? locales[locale] : locales.fr;
 
   if (diffSecs < 30) return t.justNow;
   if (diffSecs < 60) return t.secs.replace('%d', diffSecs.toString());
@@ -100,7 +96,14 @@ export function formatRelativeTime(date: string | Date, locale: string = 'fr'): 
  */
 export function formatCurrency(
   amount: number,
-  currency: { code: string; symbol: string; symbol_position: 'before' | 'after'; decimal_places: number; thousands_separator: string; decimal_separator: string } = {
+  currency: {
+    code: string;
+    symbol: string;
+    symbol_position: 'before' | 'after';
+    decimal_places: number;
+    thousands_separator: string;
+    decimal_separator: string;
+  } = {
     code: 'DZD',
     symbol: 'DA',
     symbol_position: 'after',
@@ -109,26 +112,16 @@ export function formatCurrency(
     decimal_separator: ',',
   }
 ): string {
-  const absAmount = Math.abs(amount);
   const sign = amount < 0 ? '-' : '';
+  const formatted = formatNumber(Math.abs(amount), {
+    decimals: currency.decimal_places,
+    thousandsSep: currency.thousands_separator,
+    decimalSep: currency.decimal_separator,
+  });
 
-  // Format integer part with thousands separator
-  const integerPart = Math.floor(absAmount).toString();
-  const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, currency.thousands_separator);
-
-  // Format decimal part
-  const decimalPart = (absAmount % 1).toFixed(currency.decimal_places).slice(2);
-  const formattedDecimal = decimalPart.padEnd(currency.decimal_places, '0');
-
-  let formatted = formattedInteger;
-  if (currency.decimal_places > 0) {
-    formatted += currency.decimal_separator + formattedDecimal;
-  }
-
-  if (currency.symbol_position === 'before') {
-    return sign + currency.symbol + formatted;
-  }
-  return sign + formatted + ' ' + currency.symbol;
+  return currency.symbol_position === 'before'
+    ? `${sign}${currency.symbol}${formatted}`
+    : `${sign}${formatted} ${currency.symbol}`;
 }
 
 /**
@@ -145,7 +138,7 @@ export function formatNumber(
   const { decimals = 2, thousandsSep = ' ', decimalSep = ',' } = options;
 
   const fixed = value.toFixed(decimals);
-  const [intPart, decPart] = fixed.split('.');
+  const [intPart = '0', decPart = ''] = fixed.split('.');
 
   const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, thousandsSep);
 
@@ -174,7 +167,14 @@ export function formatQuantity(quantity: number, unit: string): string {
  */
 export function formatUnitPrice(
   price: number,
-  currency: { code: string; symbol: string; symbol_position: 'before' | 'after'; decimal_places: number; thousands_separator: string; decimal_separator: string },
+  currency: {
+    code: string;
+    symbol: string;
+    symbol_position: 'before' | 'after';
+    decimal_places: number;
+    thousands_separator: string;
+    decimal_separator: string;
+  },
   unit: string
 ): string {
   return `${formatCurrency(price, currency)} / ${unit}`;
@@ -226,7 +226,8 @@ export function formatFileSize(bytes: number): string {
 export function formatDuration(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;
   if (seconds < 3600) return `${Math.floor(seconds / 60)}min ${seconds % 60}s`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}min`;
+  if (seconds < 86400)
+    return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}min`;
   return `${Math.floor(seconds / 86400)}j ${Math.floor((seconds % 86400) / 3600)}h`;
 }
 
@@ -247,12 +248,12 @@ export function deepClone<T>(obj: T): T {
 /**
  * Debounce function
  */
-export function debounce<T extends (...args: any[]) => any>(
-  func: T,
+export function debounce<Args extends unknown[]>(
+  func: (...args: Args) => void,
   wait: number
-): (...args: Parameters<T>) => void {
-  let timeout: NodeJS.Timeout | null = null;
-  return (...args: Parameters<T>) => {
+): (...args: Args) => void {
+  let timeout: ReturnType<typeof setTimeout> | null = null;
+  return (...args) => {
     if (timeout) clearTimeout(timeout);
     timeout = setTimeout(() => func(...args), wait);
   };
@@ -261,12 +262,12 @@ export function debounce<T extends (...args: any[]) => any>(
 /**
  * Throttle function
  */
-export function throttle<T extends (...args: any[]) => any>(
-  func: T,
+export function throttle<Args extends unknown[]>(
+  func: (...args: Args) => void,
   limit: number
-): (...args: Parameters<T>) => void {
+): (...args: Args) => void {
   let inThrottle = false;
-  return (...args: Parameters<T>) => {
+  return (...args) => {
     if (!inThrottle) {
       func(...args);
       inThrottle = true;
@@ -275,38 +276,44 @@ export function throttle<T extends (...args: any[]) => any>(
   };
 }
 
+interface HttpErrorLike {
+  code?: string;
+  message?: string;
+  response?: { data?: { error?: { message?: string; details?: Record<string, string[]> } } };
+}
+
 /**
  * Get error message from API error
  */
-export function getErrorMessage(error: any): string {
+export function getErrorMessage(error: HttpErrorLike | undefined): string {
   if (error?.response?.data?.error?.message) {
     return error.response.data.error.message;
   }
   if (error?.message) {
     return error.message;
   }
-  return 'Une erreur inattendue s\'est produite';
+  return "Une erreur inattendue s'est produite";
 }
 
 /**
  * Get validation errors from API error
  */
-export function getValidationErrors(error: any): Record<string, string[]> {
+export function getValidationErrors(error: HttpErrorLike | undefined): Record<string, string[]> {
   return error?.response?.data?.error?.details || {};
 }
 
 /**
  * Check if error is network error
  */
-export function isNetworkError(error: any): boolean {
-  return !error?.response && error?.message?.includes('Network Error');
+export function isNetworkError(error: HttpErrorLike | undefined): boolean {
+  return !error?.response && Boolean(error?.message?.includes('Network Error'));
 }
 
 /**
  * Check if error is timeout
  */
-export function isTimeoutError(error: any): boolean {
-  return error?.code === 'ECONNABORTED' || error?.message?.includes('timeout');
+export function isTimeoutError(error: HttpErrorLike | undefined): boolean {
+  return error?.code === 'ECONNABORTED' || Boolean(error?.message?.includes('timeout'));
 }
 
 /**
@@ -324,7 +331,7 @@ export function parseQueryString(queryString: string): Record<string, string> {
 /**
  * Build query string from object
  */
-export function buildQueryString(params: Record<string, any>): string {
+export function buildQueryString(params: Record<string, unknown>): string {
   const searchParams = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== '') {

@@ -4,9 +4,9 @@ import { CreditCard } from 'lucide-react';
 export function Subscriptions() {
   return (
     <ComingSoon
-      title="Abonnements et facturation"
+      title="module.subscriptions"
       description="Gérez votre plan d'abonnement, suivez votre consommation, mettez à niveau ou résiliez."
-      icon={<CreditCard className="h-8 w-8" />}
+      icon={<CreditCard className="w-8 h-8" />}
       features={[
         'Vue d\'ensemble du plan actuel et quotas',
         'Historique des factures et paiements',

@@ -4,9 +4,9 @@ import { FileText } from 'lucide-react';
 export function Reports() {
   return (
     <ComingSoon
-      title="Rapports et exports"
+      title="module.reports"
       description="Générez tous vos rapports standards et personnalisés : comptabilité, fiscalité, gestion, exports Excel/PDF."
-      icon={<FileText className="h-8 w-8" />}
+      icon={<FileText className="w-8 h-8" />}
       features={[
         'Rapports comptables (Grand livre, Balance, Résultat)',
         'Déclarations fiscales (TVA, IRG, IBS)',

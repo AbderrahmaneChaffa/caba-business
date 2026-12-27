@@ -1,0 +1,31 @@
+import { useCallback } from 'react';
+import { toApiFailure } from '../../services/api';
+import { useI18n } from '../i18n/I18nProvider';
+import type { MessageId } from '../i18n/messages/fr';
+
+const BY_CODE: Record<string, MessageId> = {
+  INVALID_CREDENTIALS: 'error.invalidCredentials',
+  ACCOUNT_DEACTIVATED: 'error.accountDeactivated',
+  EMAIL_NOT_VERIFIED: 'error.emailNotVerified',
+  ACCESS_DENIED: 'error.accessDenied',
+  TRIAL_EXPIRED: 'error.trialExpired',
+  WORKSPACE_SUSPENDED: 'error.workspaceSuspended',
+  WORKSPACE_INACTIVE: 'error.workspaceSuspended',
+  INVALID_PASSWORD: 'profile.passwordWrong',
+  INVALID_TOKEN: 'reset.invalid',
+  VALIDATION_ERROR: 'error.validation',
+  NETWORK: 'error.network',
+};
+
+/** Traduit une erreur de l'API en message affichable. */
+export function useErrorMessage() {
+  const { t } = useI18n();
+  return useCallback(
+    (error: unknown) => {
+      const { code, status, retryAfter } = toApiFailure(error);
+      if (status === 429) return t('error.rateLimited', { seconds: retryAfter ?? 60 });
+      return t(BY_CODE[code] ?? 'error.server');
+    },
+    [t]
+  );
+}

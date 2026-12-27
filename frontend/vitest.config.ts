@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
+      'virtual:pwa-register': path.resolve(__dirname, './src/test/pwaRegisterStub.ts'),
       '@': path.resolve(__dirname, './src'),
       '@modules': path.resolve(__dirname, './src/modules'),
       '@shared': path.resolve(__dirname, './src/shared'),
@@ -39,9 +40,6 @@ export default defineConfig({
         functions: 70,
         lines: 80,
       },
-    },
-    deps: {
-      inline: ['@radix-ui/*'],
     },
   },
 });

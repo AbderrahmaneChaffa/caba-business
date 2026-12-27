@@ -15,7 +15,7 @@ export default [
       parser: typescriptParser,
       parserOptions: {
         ecmaFeatures: { jsx: true },
-        project: './tsconfig.json',
+        project: ['./tsconfig.json', './tsconfig.node.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -35,15 +35,32 @@ export default [
       ...js.configs.recommended.rules,
       ...typescriptEslint.configs.recommended.rules,
       ...reactHooks.configs.recommended.rules,
+      // Vérifié par TypeScript, qui connaît les types du navigateur et de Node
+      'no-undef': 'off',
       'react-refresh/only-export-components': [
         'warn',
-        { allowConstantExport: true },
+        {
+          allowConstantExport: true,
+          // Hooks exportés à côté de leur fournisseur de contexte
+          allowExportNames: [
+            'useAuth',
+            'useI18n',
+            'usePWA',
+            'useTheme',
+            'useWorkspace',
+            'LOCALES',
+            'isLocale',
+            'LINK_CLASS',
+          ],
+        },
       ],
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/consistent-type-imports': 'error',
-      'tailwindcss/no-custom-classname': 'warn',
-      'tailwindcss/enforce-consistent-ordering': 'warn',
+      // Ce greffon (1.x) date d'avant Tailwind 3 et rejette « dark: » ou « bg-white/10 ». L'ordre des
+      // classes est géré par prettier-plugin-tailwindcss.
+      'tailwindcss/no-custom-classname': 'off',
+      'tailwindcss/classnames-order': 'off',
     },
   },
 ];

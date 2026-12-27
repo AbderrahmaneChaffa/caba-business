@@ -5,11 +5,12 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "moduleDetection": "force",
     "noEmit": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo",
     "jsx": "react-jsx",
     "strict": true,
     "noUnusedLocals": true,
@@ -31,12 +32,9 @@
       "@components/*": ["src/shared/components/*"],
       "@hooks/*": ["src/shared/hooks/*"],
       "@utils/*": ["src/shared/utils/*"],
-      "@types/*": ["src/shared/types/*"],
-      "vitest": ["node_modules/vitest"],
-      "vitest/*": ["node_modules/vitest/*"],
-      "@vitest/*": ["node_modules/@vitest/*"]
+      "@types/*": ["src/shared/types/*"]
     }
   },
-  "include": ["src", "vite.config.ts", "src/test/setup.ts"],
+  "include": ["src"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

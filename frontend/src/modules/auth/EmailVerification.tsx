@@ -1,121 +1,172 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2, CheckCircle, AlertCircle, Mail } from 'lucide-react';
-import { Button } from '../../shared/components/Button';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { authApi, queryKeys, toApiFailure } from '../../services/api';
 import { useAuth } from '../../services/auth/AuthContext';
+import { Alert } from '../../shared/components/Alert';
+import { Button } from '../../shared/components/Button';
+import LoadingScreen from '../../shared/components/LoadingScreen';
+import { useErrorMessage } from '../../shared/hooks/useErrorMessage';
+import { useLogout } from '../../shared/hooks/useLogout';
+import { usePageTitle } from '../../shared/hooks/usePageTitle';
+import { useI18n } from '../../shared/i18n/I18nProvider';
+import { AuthHeading, LINK_CLASS } from './AuthHeading';
 
+const RESEND_DELAY = 60;
+const POLL_INTERVAL = 5_000;
+
+/** Deux usages : ouverture du lien reçu par e-mail, ou attente de cette ouverture. */
 export function EmailVerification() {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const { verifyEmail, isLoading: authLoading } = useAuth();
-  const [status, setStatus] = useState<'loading' | 'success' | 'error' | 'idle'>('idle');
-  const [message, setMessage] = useState<string>('');
+  const [params] = useSearchParams();
+  const { isAuthenticated, isVerified, isLoading } = useAuth();
+  usePageTitle('verify.pendingTitle');
 
-  useEffect(() => {
-    const verify = async () => {
-      const id = searchParams.get('id');
-      const hash = searchParams.get('hash');
-      const signature = searchParams.get('signature');
+  const id = params.get('id');
+  if (id) {
+    const signed = new URLSearchParams(params);
+    signed.delete('id');
+    return <ConfirmLink id={id} query={signed.toString()} />;
+  }
+  if (isLoading) return <LoadingScreen />;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  return isVerified ? <Navigate to="/dashboard" replace /> : <PendingVerification />;
+}
 
-      if (!id || !hash || !signature) {
-        setStatus('error');
-        setMessage('Lien de vérification invalide. Paramètres manquants.');
-        return;
-      }
+function ConfirmLink({ id, query }: { id: string; query: string }) {
+  const { t } = useI18n();
+  const { isAuthenticated } = useAuth();
+  const queryClient = useQueryClient();
+  const errorMessage = useErrorMessage();
 
-      setStatus('loading');
-      try {
-        await verifyEmail({ id, hash, signature });
-        setStatus('success');
-        setMessage('Votre email a été vérifié avec succès !');
-      } catch (err: any) {
-        setStatus('error');
-        setMessage(err.response?.data?.error?.message || 'Échec de la vérification. Le lien a peut-être expiré.');
-      }
-    };
+  const { isPending, error, refetch } = useQuery({
+    queryKey: ['verify-email', id, query],
+    queryFn: async () => {
+      await authApi.verifyEmail(id, query);
+      // La session de cet onglet, s'il y en a une, doit voir le compte confirmé
+      await queryClient.invalidateQueries({ queryKey: queryKeys.auth.user() });
+      return true;
+    },
+    staleTime: Infinity,
+  });
 
-    verify();
-  }, [searchParams, verifyEmail]);
-
-  if (status === 'loading') {
+  if (isPending) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950 px-4">
-        <div className="w-full max-w-md text-center">
-          <div className="w-16 h-16 mx-auto mb-6 bg-teal-100 dark:bg-teal-900/30 rounded-full flex items-center justify-center">
-            <Loader2 className="h-8 w-8 text-teal-600 dark:text-teal-400 animate-spin" />
-          </div>
-          <h1 className="text-xl font-medium text-neutral-900 dark:text-neutral-50">
-            Vérification en cours...
-          </h1>
-        </div>
+      <div role="status">
+        <AuthHeading title={t('verify.checking')} />
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950 px-4">
-      <div className="w-full max-w-md text-center">
-        {/* Logo */}
-        <div className="mb-8">
-          <Link to="/" className="inline-flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-teal-500 flex items-center justify-center">
-              <svg className="h-6 w-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                <line x1="12" y1="22.08" x2="12" y2="12" />
-              </svg>
-            </div>
-            <span className="text-xl font-bold text-neutral-900 dark:text-neutral-50">Caba Business</span>
+  if (error) {
+    const { status } = toApiFailure(error);
+    // Une panne n'invalide pas le lien : on propose de réessayer au lieu d'en demander un autre
+    if (status === 0 || status === 429 || status >= 500) {
+      return (
+        <Alert
+          tone="error"
+          action={
+            <Button size="sm" variant="outline" onClick={() => void refetch()}>
+              {t('common.retry')}
+            </Button>
+          }
+        >
+          {errorMessage(error)}
+        </Alert>
+      );
+    }
+    return (
+      <>
+        <AuthHeading title={t('verify.failedTitle')}>{t('verify.failedText')}</AuthHeading>
+        <Button asChild size="lg">
+          <Link to={isAuthenticated ? '/verify-email' : '/login'}>
+            {t(isAuthenticated ? 'verify.resend' : 'login.submit')}
           </Link>
-        </div>
+        </Button>
+      </>
+    );
+  }
 
-        {/* Status */}
-        <div className="card">
-          <div className="card-content space-y-6">
-            {status === 'success' ? (
-              <>
-                <div className="w-16 h-16 mx-auto bg-profit-100 dark:bg-profit-900/30 rounded-full flex items-center justify-center">
-                  <CheckCircle className="h-8 w-8 text-profit-600 dark:text-profit-400" />
-                </div>
-                <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-50">
-                  Email vérifié !
-                </h1>
-                <p className="text-neutral-600 dark:text-neutral-400">
-                  {message}
-                </p>
-                <Button variant="primary" onClick={() => navigate('/login')}>
-                  Se connecter
-                </Button>
-              </>
-            ) : (
-              <>
-                <div className="w-16 h-16 mx-auto bg-loss-100 dark:bg-loss-900/30 rounded-full flex items-center justify-center">
-                  <AlertCircle className="h-8 w-8 text-loss-600 dark:text-loss-400" />
-                </div>
-                <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-50">
-                  Échec de la vérification
-                </h1>
-                <p className="text-neutral-600 dark:text-neutral-400">
-                  {message}
-                </p>
-                <div className="space-y-3">
-                  <Button variant="primary" onClick={() => navigate('/auth/resend-verification')}>
-                    Renvoyer l'email
-                  </Button>
-                  <Button variant="ghost" onClick={() => navigate('/login')}>
-                    Retour à la connexion
-                  </Button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
+  return (
+    <>
+      <AuthHeading title={t('verify.successTitle')}>{t('verify.successText')}</AuthHeading>
+      <Button asChild size="lg">
+        <Link to={isAuthenticated ? '/dashboard' : '/login'}>
+          {t(isAuthenticated ? 'verify.openDashboard' : 'login.submit')}
+        </Link>
+      </Button>
+    </>
+  );
+}
 
-        {/* Footer */}
-        <p className="text-center text-xs text-neutral-400 dark:text-neutral-500 mt-6">
-          © 2024 Caba Business. Tous droits réservés.
-        </p>
+function PendingVerification() {
+  const { t } = useI18n();
+  const { user } = useAuth();
+  const { leaving, leave } = useLogout();
+  const errorMessage = useErrorMessage();
+  const [sending, setSending] = useState(false);
+  const [wait, setWait] = useState(0);
+
+  // Le lien s'ouvre souvent dans un autre onglet ou sur le téléphone : le compte est relu
+  // régulièrement tant que cette page est visible.
+  useQuery({
+    queryKey: queryKeys.auth.user(),
+    queryFn: authApi.me,
+    refetchInterval: POLL_INTERVAL,
+  });
+
+  useEffect(() => {
+    if (wait === 0) return;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+
+  const resend = async () => {
+    setSending(true);
+    try {
+      await authApi.resendVerification();
+      toast.success(t('verify.resent'));
+      setWait(RESEND_DELAY);
+    } catch (error) {
+      toast.error(errorMessage(error));
+      setWait(toApiFailure(error).retryAfter ?? 0);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <>
+      <AuthHeading title={t('verify.pendingTitle')}>
+        {t('verify.pendingText', { email: user?.email ?? '' })}
+      </AuthHeading>
+      <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('verify.pendingHint')}</p>
+      {import.meta.env.DEV && (
+        <Alert tone="info" className="mt-6">
+          {t('verify.local')}{' '}
+          <a
+            href="http://localhost:8025"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium underline"
+          >
+            localhost:8025
+          </a>
+        </Alert>
+      )}
+      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Button onClick={() => void resend()} loading={sending} disabled={wait > 0}>
+          {wait > 0 ? t('verify.resendIn', { seconds: wait }) : t('verify.resend')}
+        </Button>
+        <button
+          type="button"
+          onClick={() => void leave()}
+          disabled={leaving}
+          className={`${LINK_CLASS} py-2 text-sm`}
+        >
+          {t('user.logout')}
+        </button>
       </div>
-    </div>
+    </>
   );
 }

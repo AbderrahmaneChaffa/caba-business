@@ -2,7 +2,7 @@
 // COMMON TYPES
 // ========================================================================
 
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   data: T;
   meta?: {
     pagination?: {
@@ -11,7 +11,7 @@ export interface ApiResponse<T = any> {
       total: number;
       last_page: number;
     };
-    filters?: Record<string, any>;
+    filters?: Record<string, unknown>;
     sort?: { field: string; direction: 'asc' | 'desc' };
   };
 }
@@ -40,21 +40,20 @@ export interface PaginatedResponse<T> {
 // USER TYPES
 // ========================================================================
 
+/** Réponse de GET /user. */
 export interface User {
   id: string;
+  name: string;
   email: string;
   email_verified_at: string | null;
-  first_name: string;
-  last_name: string;
+  avatar: string | null;
   phone: string | null;
-  avatar_url: string | null;
   locale: string;
   timezone: string;
   is_active: boolean;
   last_login_at: string | null;
   two_factor_enabled: boolean;
-  created_at: string;
-  updated_at: string;
+  current_workspace: { id: string; name: string; slug: string } | null;
 }
 
 export interface UserPreferences {
@@ -78,25 +77,19 @@ export interface UserPreferences {
 // WORKSPACE TYPES
 // ========================================================================
 
-export interface Workspace {
+/** Élément de GET /workspaces. */
+export interface WorkspaceSummary {
   id: string;
   name: string;
   slug: string;
-  logo_url: string | null;
-  default_currency_id: string;
-  default_language: string;
-  timezone: string;
-  date_format: string;
-  number_format: {
-    thousands: string;
-    decimals: string;
-    precision: number;
-  };
-  settings: Record<string, any>;
-  is_active: boolean;
+  logo: string | null;
+  status: 'active' | 'trial' | 'suspended' | 'cancelled';
   trial_ends_at: string | null;
-  created_at: string;
-  updated_at: string;
+  role: string | null;
+  is_owner: boolean;
+  default_currency: string;
+  default_locale: string;
+  timezone: string;
 }
 
 export interface WorkspaceMember {
@@ -300,7 +293,7 @@ export interface ProductVariant {
   sku: string;
   barcode: string | null;
   name: string | null;
-  attributes: Record<string, any>;
+  attributes: Record<string, unknown>;
   purchase_price: number | null;
   sales_price: number | null;
   weight: number | null;
@@ -716,7 +709,7 @@ export interface ProfitabilitySnapshot {
   total_expenses_dzd: number;
   net_profit_dzd: number;
   net_margin_pct: number | null;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
   calculated_at: string;
 }
 
@@ -735,17 +728,16 @@ export interface PriceSimulation {
 // SUBSCRIPTION TYPES
 // ========================================================================
 
+/** Élément de GET /plans. */
 export interface Plan {
-  id: string;
-  name: 'free' | 'starter' | 'pro' | 'business';
-  display_name: string;
-  description: string | null;
-  monthly_price_dzd: number;
-  annual_price_dzd: number;
+  slug: string;
+  name: string;
+  price_monthly: number;
+  price_yearly: number;
+  currency: string;
   trial_days: number;
-  is_active: boolean;
-  sort_order: number;
-  features: PlanFeature[];
+  limits: Record<string, number>;
+  features: Record<string, boolean>;
 }
 
 export interface PlanFeature {
@@ -771,7 +763,7 @@ export interface Subscription {
   trial_ends_at: string | null;
   cancelled_at: string | null;
   grace_period_ends_at: string | null;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -858,7 +850,7 @@ export interface AIExtraction {
   user_id: string;
   operation_type: 'purchase' | 'expense' | 'sale' | 'query';
   input_text: string;
-  extracted_data: Record<string, any>;
+  extracted_data: Record<string, unknown>;
   confidence_score: number | null;
   missing_fields: string[];
   validation_errors: string[];
@@ -889,16 +881,27 @@ export interface AIUsageLog {
 // REPORT TYPES
 // ========================================================================
 
-export interface DashboardStats {
-  total_purchases: number;
-  total_expenses: number;
-  total_revenue: number;
-  total_profit: number;
-  inventory_value: number;
-  active_trips: number;
-  top_products: TopProduct[];
-  top_customers: TopCustomer[];
-  monthly_trends: MonthlyTrend[];
+export interface DashboardTotal {
+  count: number;
+  total: number;
+}
+
+/** Réponse de GET /workspaces/{id}/dashboard. */
+export interface Dashboard {
+  currency: string;
+  overview: {
+    revenue: DashboardTotal;
+    purchases: DashboardTotal;
+    expenses: DashboardTotal;
+    /** Null tant que le module Rentabilité n'existe pas. */
+    margin: DashboardTotal | null;
+  };
+  subscription: { plan: string; status: string; trial_ends_at: string | null } | null;
+  recent_activity: {
+    type: 'workspace_created' | 'member_joined' | 'trial_started' | 'subscription_started';
+    label: string | null;
+    at: string;
+  }[];
 }
 
 export interface TopProduct {

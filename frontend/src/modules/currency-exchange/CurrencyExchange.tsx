@@ -4,9 +4,9 @@ import { ArrowRightLeft } from 'lucide-react';
 export function CurrencyExchange() {
   return (
     <ComingSoon
-      title="Change de devise"
+      title="module.currencyExchange"
       description="Effectuez vos opérations de change, suivez les positions multi-devises et calculez les gains/pertes de change."
-      icon={<ArrowRightLeft className="h-8 w-8" />}
+      icon={<ArrowRightLeft className="w-8 h-8" />}
       features={[
         'Enregistrement des opérations d\'achat/vente de devises',
         'Calcul automatique gains/pertes de change',

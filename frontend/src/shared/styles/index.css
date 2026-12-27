@@ -115,6 +115,10 @@
     direction: rtl;
   }
 
+  [dir="rtl"] body {
+    font-family: 'Noto Sans Arabic', Inter, system-ui, sans-serif;
+  }
+
   [dir="rtl"] .rtl\:space-x-reverse > :not([hidden]) ~ :not([hidden]) {
     --tw-space-x-reverse: 1;
   }
@@ -299,7 +303,7 @@
   }
 
   .form-field-error {
-    @apply text-sm text-loss-500;
+    @apply text-sm text-loss-600 dark:text-loss-400;
   }
 
   .form-field-hint {

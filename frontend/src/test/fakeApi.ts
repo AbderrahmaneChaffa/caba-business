@@ -1,0 +1,137 @@
+import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
+import { apiClient } from '../services/api';
+import type { Dashboard, Plan, User, WorkspaceSummary } from '../shared/types';
+
+export interface FakeRequest {
+  method: string;
+  url: string;
+  body: Record<string, unknown>;
+  authorization: string | undefined;
+  language: string | undefined;
+}
+
+export type Reply = { status?: number; body?: unknown } | 'network-error';
+type Handler = Reply | ((request: FakeRequest) => Reply | Promise<Reply>);
+
+/**
+ * Remplace le transport HTTP, et lui seul : client, intercepteurs, stores et contextes testés
+ * sont ceux de l'application. Une route non déclarée fait échouer le test.
+ */
+export function fakeApi(routes: Record<string, Handler>) {
+  const requests: FakeRequest[] = [];
+
+  apiClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+    const request: FakeRequest = {
+      method: (config.method ?? 'get').toUpperCase(),
+      url: config.url ?? '',
+      body: config.data ? (JSON.parse(config.data as string) as Record<string, unknown>) : {},
+      authorization: config.headers.get('Authorization')?.toString(),
+      language: config.headers.get('Accept-Language')?.toString(),
+    };
+    requests.push(request);
+
+    const handler = routes[`${request.method} ${request.url.split('?')[0]}`];
+    if (!handler)
+      throw new Error(`Route non déclarée dans le test : ${request.method} ${request.url}`);
+    const reply = typeof handler === 'function' ? await handler(request) : handler;
+    if (reply === 'network-error') throw new AxiosError('Network Error', 'ERR_NETWORK', config);
+
+    const response = {
+      status: reply.status ?? 200,
+      data: reply.body ?? {},
+      statusText: '',
+      headers: new AxiosHeaders(),
+      config,
+    };
+    if (response.status >= 400) {
+      throw new AxiosError(`HTTP ${response.status}`, 'ERR_BAD_REQUEST', config, null, response);
+    }
+    return response;
+  };
+
+  return {
+    requests,
+    to: (route: string) =>
+      requests.filter(({ method, url }) => `${method} ${url.split('?')[0]}` === route),
+  };
+}
+
+export const apiError = (
+  status: number,
+  code: string,
+  extra: Record<string, unknown> = {}
+): Reply => ({
+  status,
+  body: { error: { code, message: code, ...extra } },
+});
+
+export const makeUser = (overrides: Partial<User> = {}): User => ({
+  id: 'user-1',
+  name: 'Amina Belkacem',
+  email: 'amina@example.test',
+  email_verified_at: '2026-12-01T10:00:00Z',
+  avatar: null,
+  phone: null,
+  locale: 'fr',
+  timezone: 'Africa/Algiers',
+  is_active: true,
+  last_login_at: null,
+  two_factor_enabled: false,
+  current_workspace: null,
+  ...overrides,
+});
+
+export const makeWorkspace = (overrides: Partial<WorkspaceSummary> = {}): WorkspaceSummary => ({
+  id: 'ws-1',
+  name: 'Atelier Belkacem',
+  slug: 'atelier-belkacem',
+  logo: null,
+  status: 'trial',
+  trial_ends_at: null,
+  role: 'owner',
+  is_owner: true,
+  default_currency: 'DZD',
+  default_locale: 'fr',
+  timezone: 'Africa/Algiers',
+  ...overrides,
+});
+
+export const makeDashboard = (overrides: Partial<Dashboard> = {}): Dashboard => ({
+  currency: 'DZD',
+  overview: {
+    revenue: { count: 0, total: 0 },
+    purchases: { count: 0, total: 0 },
+    expenses: { count: 0, total: 0 },
+    margin: null,
+  },
+  subscription: {
+    plan: 'Starter',
+    status: 'trial',
+    trial_ends_at: new Date(Date.now() + 13.5 * 86_400_000).toISOString(),
+  },
+  recent_activity: [
+    { type: 'workspace_created', label: 'Atelier Belkacem', at: '2026-12-20T09:30:00Z' },
+  ],
+  ...overrides,
+});
+
+export const PLANS: Plan[] = [
+  {
+    slug: 'starter',
+    name: 'Starter',
+    price_monthly: 990,
+    price_yearly: 9900,
+    currency: 'DZD',
+    trial_days: 14,
+    limits: { max_users: 3, max_trips: 20, max_products: 500 },
+    features: { multi_currency: true, api_access: false },
+  },
+];
+
+/** Routes d'un compte vérifié, membre d'un seul espace. */
+export const connectedRoutes = (user = makeUser()): Record<string, Handler> => ({
+  'GET /plans': { body: { plans: PLANS } },
+  'GET /user': { body: { user } },
+  'GET /workspaces': { body: { workspaces: [makeWorkspace()] } },
+  'GET /workspaces/ws-1/dashboard': { body: makeDashboard() },
+});

@@ -4,9 +4,9 @@ import { Mic2 } from 'lucide-react';
 export function VoiceAssistant() {
   return (
     <ComingSoon
-      title="Assistant vocal"
+      title="module.voice"
       description="Enregistrez vos notes vocales, dictez vos dépenses et achats, l'IA extrait les données structurées."
-      icon={<Mic2 className="h-8 w-8" />}
+      icon={<Mic2 className="w-8 h-8" />}
       features={[
         'Enregistrement vocal multilingue (FR, AR, EN)',
         'Transcription automatique (Whisper/IA)',

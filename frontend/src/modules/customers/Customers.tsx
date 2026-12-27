@@ -4,9 +4,9 @@ import { Users } from 'lucide-react';
 export function Customers() {
   return (
     <ComingSoon
-      title="Gestion des clients"
+      title="module.customers"
       description="Centralisez vos clients, gérez les contacts, suivez l'historique commercial et les encours."
-      icon={<Users className="h-8 w-8" />}
+      icon={<Users className="w-8 h-8" />}
       features={[
         'Fiche client complète (infos, contacts, adresses)',
         'Historique des achats et factures',

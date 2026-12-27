@@ -4,9 +4,9 @@ import { ShoppingBag } from 'lucide-react';
 export function Purchases() {
   return (
     <ComingSoon
-      title="Gestion des achats"
+      title="module.purchases"
       description="Enregistrez vos bons de commande, suivez les réceptions, gérez les factures fournisseurs et calculez les coûts d'approvisionnement."
-      icon={<ShoppingBag className="h-8 w-8" />}
+      icon={<ShoppingBag className="w-8 h-8" />}
       features={[
         'Bons de commande et factures fournisseurs',
         'Réception partielle ou totale des marchandises',

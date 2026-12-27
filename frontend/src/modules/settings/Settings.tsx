@@ -4,9 +4,9 @@ import { Settings as SettingsIcon } from 'lucide-react';
 export function Settings() {
   return (
     <ComingSoon
-      title="Paramètres"
+      title="module.settings"
       description="Configurez votre espace de travail, gérez les utilisateurs, les rôles, les devises et les préférences d'affichage."
-      icon={<SettingsIcon className="h-8 w-8" />}
+      icon={<SettingsIcon className="w-8 h-8" />}
       features={[
         'Profil utilisateur et préférences (langue, thème, fuseau horaire)',
         'Gestion des membres de l\'espace de travail',

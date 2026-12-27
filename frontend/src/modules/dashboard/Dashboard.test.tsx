@@ -1,0 +1,172 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import {
+  apiError,
+  connectedRoutes,
+  fakeApi,
+  makeDashboard,
+  makeUser,
+  makeWorkspace,
+  type FakeRequest,
+} from '../../test/fakeApi';
+import {
+  currentPath,
+  openSession,
+  renderApp,
+  resetBrowser,
+  storedSession,
+} from '../../test/renderApp';
+
+describe('tableau de bord', () => {
+  beforeEach(() => {
+    resetBrowser();
+    openSession();
+  });
+
+  it('affiche des états vides, jamais de chiffres inventés', async () => {
+    fakeApi(connectedRoutes());
+    renderApp('/dashboard');
+
+    expect(await screen.findByText('Aucune vente enregistrée')).toBeInTheDocument();
+    expect(screen.getByText('Aucun achat enregistré')).toBeInTheDocument();
+    expect(screen.getByText('Aucune dépense enregistrée')).toBeInTheDocument();
+    expect(screen.getByText('Calculée à partir des achats et des ventes')).toBeInTheDocument();
+    expect(screen.getByText('Essai de l’offre Starter : 14 jours restants.')).toBeInTheDocument();
+    expect(screen.getByText('Espace « Atelier Belkacem » créé')).toBeInTheDocument();
+    const header = within(screen.getByRole('banner'));
+    expect(header.getByText('Atelier Belkacem')).toBeInTheDocument();
+    expect(header.getByText('Amina Belkacem')).toBeInTheDocument();
+  });
+
+  it('affiche les totaux renvoyés par l’API', async () => {
+    fakeApi({
+      ...connectedRoutes(),
+      'GET /workspaces/ws-1/dashboard': {
+        body: makeDashboard({
+          overview: {
+            revenue: { count: 2, total: 45_000 },
+            purchases: { count: 0, total: 0 },
+            expenses: { count: 0, total: 0 },
+            margin: null,
+          },
+        }),
+      },
+    });
+    renderApp('/dashboard');
+    expect(await screen.findByText('2 opérations')).toBeInTheDocument();
+    expect(screen.getByText(/45.?000 DA/)).toBeInTheDocument();
+  });
+
+  it('explique la fin de l’essai', async () => {
+    fakeApi({
+      ...connectedRoutes(),
+      'GET /workspaces/ws-1/dashboard': apiError(403, 'TRIAL_EXPIRED'),
+    });
+    renderApp('/dashboard');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'La période d’essai de cet espace est terminée.'
+    );
+    expect(screen.queryByText('Aucune vente enregistrée')).not.toBeInTheDocument();
+  });
+
+  it('signale les modules non développés', async () => {
+    fakeApi(connectedRoutes());
+    const { user } = renderApp('/dashboard');
+    const modules = await screen.findByRole('region', { name: 'Modules à venir' });
+    expect(within(modules).getByText('Bientôt disponible')).toBeInTheDocument();
+
+    await user.click(within(modules).getByRole('link', { name: 'Ventes' }));
+    expect(await screen.findByText(/Ce module n’est pas encore développé/)).toBeInTheDocument();
+    expect(currentPath()).toBe('/sales');
+  });
+
+  it('ouvre la navigation dans un tiroir sur petit écran', async () => {
+    fakeApi(connectedRoutes());
+    const { user } = renderApp('/dashboard');
+    await user.click(await screen.findByRole('button', { name: 'Ouvrir le menu' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Navigation principale' });
+    await user.click(within(drawer).getByRole('link', { name: 'Mon profil' }));
+    expect(await screen.findByRole('heading', { name: 'Mon profil' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('demande de choisir entre plusieurs espaces', async () => {
+    fakeApi({
+      ...connectedRoutes(),
+      'GET /workspaces': {
+        body: {
+          workspaces: [makeWorkspace(), makeWorkspace({ id: 'ws-2', name: 'Second espace' })],
+        },
+      },
+      'GET /workspaces/ws-2/dashboard': { body: makeDashboard() },
+    });
+    const { user } = renderApp('/dashboard');
+    await user.click(await screen.findByRole('button', { name: /Second espace/ }));
+    expect(await screen.findByText('Vue d’ensemble de Second espace')).toBeInTheDocument();
+  });
+});
+
+describe('déconnexion', () => {
+  beforeEach(() => {
+    resetBrowser();
+    openSession(true);
+  });
+
+  async function logoutFromMenu(reply: Parameters<typeof fakeApi>[0][string]) {
+    const api = fakeApi({ ...connectedRoutes(), 'POST /auth/logout': reply });
+    const { user } = renderApp('/dashboard');
+    await user.click(await screen.findByRole('button', { name: /Menu du compte/ }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Se déconnecter' }));
+    return api;
+  }
+
+  it('révoque le jeton côté serveur puis ferme la session', async () => {
+    const api = await logoutFromMenu({});
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument();
+    expect(await screen.findByText('Vous êtes déconnecté.')).toBeInTheDocument();
+    expect(api.to('POST /auth/logout').map(({ authorization }) => authorization)).toEqual([
+      'Bearer jeton-de-test',
+    ]);
+    expect(storedSession()).toEqual({ session: null, local: null });
+  });
+
+  it('dit la vérité si le serveur n’a pas confirmé', async () => {
+    await logoutFromMenu('network-error');
+    expect(await screen.findByText(/le serveur n’a pas répondu/)).toBeInTheDocument();
+    expect(storedSession()).toEqual({ session: null, local: null });
+  });
+});
+
+describe('profil', () => {
+  beforeEach(() => {
+    resetBrowser();
+    openSession();
+  });
+
+  it('enregistre les informations et change la langue', async () => {
+    const api = fakeApi({
+      ...connectedRoutes(),
+      'PUT /user': ({ body }: FakeRequest) => ({ body: { user: makeUser(body) } }),
+    });
+    const { user } = renderApp('/profile');
+    const name = await screen.findByLabelText('Nom complet');
+    await user.clear(name);
+    await user.type(name, 'Amina B.');
+    await user.selectOptions(screen.getByLabelText('Langue de l’interface et des e-mails'), 'en');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
+    expect(api.to('PUT /user')[0]?.body).toEqual({ name: 'Amina B.', phone: null, locale: 'en' });
+    expect(within(screen.getByRole('banner')).getByText('Amina B.')).toBeInTheDocument();
+  });
+
+  it('signale un mot de passe actuel incorrect', async () => {
+    fakeApi({ ...connectedRoutes(), 'PUT /user/password': apiError(400, 'INVALID_PASSWORD') });
+    const { user } = renderApp('/profile');
+    await user.type(await screen.findByLabelText('Mot de passe actuel'), 'faux');
+    await user.type(screen.getByLabelText('Nouveau mot de passe'), 'Nouveau-2026');
+    await user.type(screen.getByLabelText('Confirmez le mot de passe'), 'Nouveau-2026');
+    await user.click(screen.getByRole('button', { name: 'Changer le mot de passe' }));
+    expect(await screen.findByText('Le mot de passe actuel est incorrect.')).toBeInTheDocument();
+  });
+});

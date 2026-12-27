@@ -4,9 +4,9 @@ import { Package } from 'lucide-react';
 export function Products() {
   return (
     <ComingSoon
-      title="Gestion des produits"
+      title="module.products"
       description="Cataloguez vos produits, gérez les variantes, codes-barres, unités de mesure et suivez les stocks en temps réel."
-      icon={<Package className="h-8 w-8" />}
+      icon={<Package className="w-8 h-8" />}
       features={[
         'Catalogue produits avec catégories hiérarchiques',
         'Gestion des variantes (tailles, couleurs, etc.)',

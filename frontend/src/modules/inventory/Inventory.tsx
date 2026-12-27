@@ -4,9 +4,9 @@ import { Boxes } from 'lucide-react';
 export function Inventory() {
   return (
     <ComingSoon
-      title="Gestion des stocks"
+      title="module.inventory"
       description="Suivez vos stocks en temps réel, gérez les entrepôts, les lots, les mouvements et les inventaires physiques."
-      icon={<Boxes className="h-8 w-8" />}
+      icon={<Boxes className="w-8 h-8" />}
       features={[
         'Stocks temps réel multi-entrepôts',
         'Gestion des lots et numéros de série',

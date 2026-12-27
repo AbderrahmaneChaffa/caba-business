@@ -1,0 +1,66 @@
+import type { Dashboard, Plan, User, WorkspaceSummary } from '../../shared/types';
+import { apiClient } from './apiClient';
+
+export interface RegisterPayload {
+  name: string;
+  workspace_name?: string;
+  email: string;
+  password: string;
+  password_confirmation: string;
+  locale: string;
+  timezone: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+  remember: boolean;
+}
+
+export type LoginResponse =
+  { requires_two_factor: true } | { requires_two_factor?: never; user: User; token: string };
+
+export const authApi = {
+  register: async (payload: RegisterPayload) =>
+    (
+      await apiClient.post<{ user: User; token: string; verification_email_queued: boolean }>(
+        '/auth/register',
+        payload
+      )
+    ).data,
+  login: async (payload: LoginPayload) =>
+    (await apiClient.post<LoginResponse>('/auth/login', payload)).data,
+  logout: () => apiClient.post('/auth/logout'),
+  me: async () => (await apiClient.get<{ user: User }>('/user')).data.user,
+  updateProfile: async (payload: Partial<Pick<User, 'name' | 'phone' | 'locale'>>) =>
+    (await apiClient.put<{ user: User }>('/user', payload)).data.user,
+  updatePassword: (payload: {
+    current_password: string;
+    password: string;
+    password_confirmation: string;
+  }) => apiClient.put('/user/password', payload),
+  resendVerification: () => apiClient.post('/auth/resend-verification'),
+  /** `query` : paramètres signés du lien reçu par e-mail, transmis tels quels. */
+  verifyEmail: (id: string, query: string) =>
+    apiClient.get(`/auth/verify-email/${encodeURIComponent(id)}?${query}`),
+  forgotPassword: (email: string) => apiClient.post('/auth/forgot-password', { email }),
+  resetPassword: (payload: {
+    token: string;
+    email: string;
+    password: string;
+    password_confirmation: string;
+  }) => apiClient.post('/auth/reset-password', payload),
+};
+
+export const workspaceApi = {
+  list: async () =>
+    (await apiClient.get<{ workspaces: WorkspaceSummary[] }>('/workspaces')).data.workspaces,
+  create: async (name: string) =>
+    (await apiClient.post<{ workspace: { id: string } }>('/workspaces', { name })).data.workspace,
+  dashboard: async (id: string) =>
+    (await apiClient.get<Dashboard>(`/workspaces/${id}/dashboard`)).data,
+};
+
+export const planApi = {
+  list: async () => (await apiClient.get<{ plans: Plan[] }>('/plans')).data.plans,
+};

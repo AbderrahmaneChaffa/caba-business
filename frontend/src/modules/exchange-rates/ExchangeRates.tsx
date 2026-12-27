@@ -4,9 +4,9 @@ import { DollarSign } from 'lucide-react';
 export function ExchangeRates() {
   return (
     <ComingSoon
-      title="Taux de change"
+      title="module.exchangeRates"
       description="Gérez les taux de change officiels, réels et personnalisés pour toutes vos devises. Suivez l'historique et les alertes."
-      icon={<DollarSign className="h-8 w-8" />}
+      icon={<DollarSign className="w-8 h-8" />}
       features={[
         'Taux officiels (Banque d\'Algérie, BCE, etc.)',
         'Taux réels de transaction saisis manuellement',

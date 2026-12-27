@@ -4,9 +4,9 @@ import { ShoppingCart } from 'lucide-react';
 export function Sales() {
   return (
     <ComingSoon
-      title="Gestion des ventes"
+      title="module.sales"
       description="Créez vos devis, bons de commande clients, factures et suivez les encaissements. Générez les documents commerciaux."
-      icon={<ShoppingCart className="h-8 w-8" />}
+      icon={<ShoppingCart className="w-8 h-8" />}
       features={[
         'Devis, bons de commande et factures clients',
         'Gestion des clients et conditions commerciales',

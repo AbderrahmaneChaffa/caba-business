@@ -4,9 +4,9 @@ import { TrendingUp } from 'lucide-react';
 export function Profitability() {
   return (
     <ComingSoon
-      title="Analyse de rentabilité"
+      title="module.profitability"
       description="Analysez la rentabilité par voyage, produit, client ou période. Identifez vos leviers de marge."
-      icon={<TrendingUp className="h-8 w-8" />}
+      icon={<TrendingUp className="w-8 h-8" />}
       features={[
         'Rentabilité par voyage (marge brute/nette)',
         'Rentabilité par produit (coût complet vs prix vente)',
