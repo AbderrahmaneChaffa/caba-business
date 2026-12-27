@@ -19,15 +19,13 @@ describe('page d’accueil', () => {
       'Dépenses de voyage',
       'Conversion des devises',
       'Marges et prix de vente',
+      'Stocks et ventes',
+      'Saisie assistée',
     ]) {
       expect(screen.getByRole('heading', { name: feature })).toBeInTheDocument();
     }
-    expect(screen.getByRole('heading', { name: /Stocks et ventes/ })).toHaveTextContent(
-      'Bientôt disponible'
-    );
-    expect(screen.getByRole('heading', { name: /Saisie vocale/ })).toHaveTextContent(
-      'En développement'
-    );
+    // Tout ce qui est présenté existe
+    expect(screen.queryByText('Bientôt disponible')).not.toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: /Starter/ })).toBeInTheDocument();
     expect(screen.getByText(/990 DA/)).toBeInTheDocument();
   });

@@ -57,6 +57,9 @@ const BY_CODE: Record<string, MessageId> = {
   ALREADY_VERIFIED: 'error.alreadyVerified',
   SUPPORT_ALREADY_REQUESTED: 'error.supportRequested',
   SUPPORT_NOT_APPROVED: 'error.supportNotApproved',
+  AI_UNAVAILABLE: 'error.assistantUnavailable',
+  AI_QUOTA_EXCEEDED: 'error.assistantQuota',
+  FEATURE_NOT_IN_PLAN: 'error.featureNotInPlan',
   NETWORK: 'error.network',
 };
 

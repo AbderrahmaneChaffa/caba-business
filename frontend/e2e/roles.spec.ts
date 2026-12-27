@@ -11,6 +11,7 @@ interface Access {
 }
 
 const ALL = [
+  'Assistant',
   'Voyages',
   'Achats',
   'Dépenses',
@@ -219,7 +220,7 @@ const ROLES: Record<string, Access> = {
       'Données de base',
       'Équipe',
     ],
-    refused: ['/suppliers', '/products', '/settings'],
+    refused: ['/assistant', '/suppliers', '/products', '/settings'],
     actions: {
       '/trips > Nouveau voyage': false,
       '/trips/DEMO-DXB > Modifier': false,

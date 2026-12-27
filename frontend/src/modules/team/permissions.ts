@@ -75,6 +75,7 @@ export const PERMISSION_GROUPS = [
       'delete_sales',
     ],
   },
+  { id: 'assistant', names: ['use_ai_extraction', 'use_voice_assistant', 'view_ai_usage'] },
   { id: 'team', names: ['view_users', 'manage_users', 'view_roles', 'manage_roles'] },
 ] as const;
 

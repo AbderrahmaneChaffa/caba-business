@@ -44,6 +44,9 @@ import {
   textOrNull,
   todayIn,
 } from '../../shared/utils/forms';
+import { HeardName } from '../assistant/HeardName';
+import { PreparedPanel } from '../assistant/PreparedPanel';
+import { useDraft, useFinishDraft, type Prepared } from '../assistant/useDraft';
 import { allocationPayload } from './allocation';
 import { AllocationFields } from './AllocationFields';
 
@@ -59,6 +62,7 @@ export function ExpenseForm() {
   const trips = useTripOptions();
   const purchaseId = params.get('purchase_id') ?? undefined;
   const purchase = useItem('purchases', purchaseId);
+  const prepared = useDraft('expense');
   usePageTitle('module.expenses');
 
   if (!can(id ? 'edit_expenses' : 'create_expenses'))
@@ -86,7 +90,7 @@ export function ExpenseForm() {
             }
           </QueryView>
         ) : (
-          <Form purchase={purchase.data} {...options} />
+          <Form purchase={purchase.data} prepared={prepared} {...options} />
         )
       }
     </QueryView>
@@ -97,6 +101,8 @@ interface FormProps {
   expense?: Expense;
   /** Achat depuis lequel la dépense est ajoutée. */
   purchase?: Purchase | undefined;
+  /** Brouillon de l'assistant, à vérifier. */
+  prepared?: Prepared<'expense'> | undefined;
   categories: ExpenseCategory[];
   currencies: Currency[];
   trips: TripOption[];
@@ -112,7 +118,7 @@ const messageIn = (error: unknown): string | undefined => {
   return Object.values(error).map(messageIn).find(Boolean);
 };
 
-function Form({ expense, purchase, categories, currencies, trips }: FormProps) {
+function Form({ expense, purchase, prepared, categories, currencies, trips }: FormProps) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const can = usePermissions();
@@ -121,8 +127,11 @@ function Form({ expense, purchase, categories, currencies, trips }: FormProps) {
   const { amount: money, rate: rateText } = useAmounts();
   const { currentWorkspace } = useWorkspace();
   const { save } = useMutations('expenses');
+  const finishDraft = useFinishDraft();
+  const draft = prepared?.draft;
   const today = todayIn(currentWorkspace?.timezone);
-  const trip = expense?.trip_id ?? purchase?.trip_id ?? params.get('trip_id') ?? '';
+  const trip =
+    expense?.trip_id ?? purchase?.trip_id ?? draft?.trip.match?.id ?? params.get('trip_id') ?? '';
   const attached = Boolean(expense?.trip_id ?? expense?.purchase_id);
 
   const required = z.string().min(1, t('validation.required'));
@@ -146,18 +155,19 @@ function Form({ expense, purchase, categories, currencies, trips }: FormProps) {
   const { register, watch, setValue, clearErrors, submit, formError, formState } = useApiForm(
     schema,
     {
-      expense_category_id: expense?.expense_category_id ?? '',
-      expense_date: expense?.expense_date ?? today,
-      amount: trimDecimal(expense?.amount ?? null),
+      expense_category_id: expense?.expense_category_id ?? draft?.expense_category_id ?? '',
+      expense_date: expense?.expense_date ?? draft?.expense_date ?? today,
+      amount: trimDecimal(expense?.amount ?? draft?.amount ?? null),
       currency_id:
         expense?.currency_id ??
+        draft?.currency_id ??
         purchase?.currency_id ??
         trips.find(({ id }) => id === trip)?.currency_id ??
         currencies.find(({ is_base }) => is_base)?.id ??
         '',
-      exchange_rate: '',
-      vendor: expense?.vendor ?? '',
-      vendor_invoice_number: expense?.vendor_invoice_number ?? '',
+      exchange_rate: draft?.exchange_rate ?? '',
+      vendor: expense?.vendor ?? draft?.vendor ?? '',
+      vendor_invoice_number: expense?.vendor_invoice_number ?? draft?.vendor_invoice_number ?? '',
       trip_id: trip,
       purchase_id: expense?.purchase_id ?? purchase?.id ?? '',
       allocation_type: attached ? (expense?.allocation_type ?? '') : '',
@@ -218,11 +228,11 @@ function Form({ expense, purchase, categories, currencies, trips }: FormProps) {
       purchase_id: textOrNull(input.purchase_id),
       is_estimated: input.is_estimated,
       notes: textOrNull(input.notes),
-      ...(canAllocate &&
-        !undecided &&
-        allocationPayload({ method, parts: input.parts })),
+      ...(canAllocate && !undecided && allocationPayload({ method, parts: input.parts })),
     });
     toast.success(t(saved.status === 'submitted' ? 'expense.sent' : 'common.saved'));
+    if (prepared && !(await finishDraft(prepared, saved.id)))
+      toast.error(t('assistant.notAttached'), { duration: 10_000 });
     void navigate(`/expenses/${saved.id}`, { replace: true });
   });
 
@@ -243,6 +253,7 @@ function Form({ expense, purchase, categories, currencies, trips }: FormProps) {
           {t(expense?.status === 'approved' ? 'expense.backToPending' : 'expense.needsApproval')}
         </Alert>
       )}
+      <PreparedPanel prepared={prepared} />
       <form onSubmit={(event) => void onSubmit(event)} noValidate className="space-y-6">
         <section
           aria-labelledby="expense-info"
@@ -339,14 +350,25 @@ function Form({ expense, purchase, categories, currencies, trips }: FormProps) {
             </p>
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
-            <TripSelect
-              current={expense?.trip_id}
-              error={errors.trip_id?.message}
-              {...register('trip_id', {
-                // Un achat d'un autre voyage ne peut pas rester choisi
-                onChange: () => setValue('purchase_id', ''),
-              })}
-            />
+            <div className="space-y-2">
+              <TripSelect
+                current={expense?.trip_id}
+                error={errors.trip_id?.message}
+                {...register('trip_id', {
+                  // Un achat d'un autre voyage ne peut pas rester choisi
+                  onChange: () => setValue('purchase_id', ''),
+                })}
+              />
+              <HeardName
+                heard={draft?.trip.heard}
+                isChosen={values.trip_id !== ''}
+                candidates={draft?.trip.candidates ?? []}
+                onPick={(id) => {
+                  setValue('trip_id', id);
+                  setValue('purchase_id', '');
+                }}
+              />
+            </div>
             {canSeePurchases && (
               <SelectField
                 key={purchases.data ? 'ready' : 'loading'}

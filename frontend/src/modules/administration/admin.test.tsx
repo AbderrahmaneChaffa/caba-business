@@ -327,16 +327,18 @@ describe('annonces, journal et système', () => {
 
   it('enregistre les réglages publics', async () => {
     const api = adminApi({
-      'GET /admin/settings': { body: { data: makePlatform() } },
+      'GET /admin/settings': { body: { data: { ...makePlatform(), ai_enabled: true } } },
       'PUT /admin/settings': ({ body }) => ({ body: { data: body } }),
     });
     const { user } = renderApp('/admin/settings');
     await user.click(await screen.findByLabelText('Inscriptions ouvertes'));
+    await user.click(screen.getByLabelText('Assistant disponible'));
     await user.type(screen.getByLabelText('E-mail du support'), 'aide@example.test');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() =>
       expect(api.to('PUT /admin/settings')[0]?.body).toEqual({
         registrations_open: false,
+        ai_enabled: false,
         support_email: 'aide@example.test',
         support_phone: null,
       })

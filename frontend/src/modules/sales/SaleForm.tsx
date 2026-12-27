@@ -21,14 +21,7 @@ import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useCustomerOptions, useSaleHints } from '../../shared/hooks/useSales';
 import { useWarehouses } from '../../shared/hooks/useStock';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import type {
-  CustomerOption,
-  PaymentMethod,
-  Product,
-  Sale,
-  Unit,
-  Warehouse,
-} from '../../shared/types';
+import type { CustomerOption, PaymentMethod, Sale, Unit, Warehouse } from '../../shared/types';
 import { add, isNegative, isZero, parseDecimal, subtract } from '../../shared/utils/decimal';
 import {
   decimalOrNull,
@@ -37,9 +30,20 @@ import {
   textOrNull,
   todayIn,
 } from '../../shared/utils/forms';
+import { HeardName } from '../assistant/HeardName';
+import { PreparedPanel } from '../assistant/PreparedPanel';
+import { useDraft, useFinishDraft, type Prepared } from '../assistant/useDraft';
 import { CustomerForm } from '../customers/CustomerForm';
 import { WarehouseSelect } from '../inventory/WarehouseSelect';
-import { NEW_LINE, amountOrEmpty, linePayload, lineSchema, toLines } from '../purchases/lineValues';
+import {
+  NEW_LINE,
+  amountOrEmpty,
+  draftLines,
+  linePayload,
+  lineSchema,
+  productsOf,
+  toLines,
+} from '../purchases/lineValues';
 import { ProductLines } from '../purchases/ProductLines';
 import { lineBase, linePreview, purchasePreview, unitFactor } from '../purchases/purchaseMath';
 import { LineHint } from './LineHint';
@@ -57,6 +61,7 @@ export function SaleForm() {
   const customers = useCustomerOptions();
   const seesStock = can('view_inventory');
   const warehouses = useWarehouses(seesStock);
+  const prepared = useDraft('sale');
   usePageTitle('module.sales');
 
   if (!can(id ? 'edit_sales' : 'create_sales'))
@@ -87,7 +92,7 @@ export function SaleForm() {
             }
           </QueryView>
         ) : (
-          <Form {...options} />
+          <Form prepared={prepared} {...options} />
         )
       }
     </QueryView>
@@ -96,6 +101,8 @@ export function SaleForm() {
 
 interface FormProps {
   sale?: Sale;
+  /** Brouillon de l'assistant, à vérifier. */
+  prepared?: Prepared<'sale'> | undefined;
   units: Unit[];
   methods: PaymentMethod[];
   customers: CustomerOption[];
@@ -105,7 +112,7 @@ interface FormProps {
 const CHARGES = ['discount_amount', 'shipping_cost', 'tax_amount'] as const;
 const RECEIVED = ['full', 'part', 'none'] as const;
 
-function Form({ sale, units, methods, customers, warehouses }: FormProps) {
+function Form({ sale, prepared, units, methods, customers, warehouses }: FormProps) {
   const { t } = useI18n();
   const can = usePermissions();
   const navigate = useNavigate();
@@ -115,11 +122,9 @@ function Form({ sale, units, methods, customers, warehouses }: FormProps) {
   const { save } = useMutations('sales');
   const today = todayIn(useWorkspace().currentWorkspace?.timezone);
   const [addingCustomer, setAddingCustomer] = useState(false);
-  const [products, setProducts] = useState<Record<string, Product>>(() =>
-    Object.fromEntries(
-      (sale?.items ?? []).flatMap(({ product }) => (product ? [[product.id, product]] : []))
-    )
-  );
+  const finishDraft = useFinishDraft();
+  const draft = prepared?.draft;
+  const [products, setProducts] = useState(() => productsOf(sale?.items ?? draft?.items));
   const activeMethods = methods.filter(({ is_active }) => is_active);
 
   const money = optionalNumber(t);
@@ -140,21 +145,26 @@ function Form({ sale, units, methods, customers, warehouses }: FormProps) {
       payment_method_id: z.string(),
     }),
     {
-      customer_id: sale?.customer_id ?? params.get('customer_id') ?? '',
+      customer_id:
+        sale?.customer_id ?? draft?.customer.match?.id ?? params.get('customer_id') ?? '',
       // Le dépôt par défaut est le choix vide de la liste
       warehouse_id: warehouses.find(({ id }) => id === sale?.warehouse_id)?.is_default
         ? ''
         : (sale?.warehouse_id ?? ''),
-      sale_date: sale?.sale_date ?? today,
-      due_date: sale?.due_date ?? '',
+      sale_date: sale?.sale_date ?? draft?.sale_date ?? today,
+      due_date: sale?.due_date ?? draft?.due_date ?? '',
       code: sale?.code ?? '',
-      items: sale ? toLines(sale.items) : [NEW_LINE],
-      discount_amount: amountOrEmpty(sale?.discount_amount),
-      shipping_cost: amountOrEmpty(sale?.shipping_cost),
-      tax_amount: amountOrEmpty(sale?.tax_amount),
+      items: sale
+        ? toLines(sale.items)
+        : draft?.items.length
+          ? draftLines(draft.items)
+          : [NEW_LINE],
+      discount_amount: amountOrEmpty((sale ?? draft)?.discount_amount),
+      shipping_cost: amountOrEmpty((sale ?? draft)?.shipping_cost),
+      tax_amount: amountOrEmpty((sale ?? draft)?.tax_amount),
       notes: sale?.notes ?? '',
-      received: (sale?.due_date ? 'none' : 'full') as (typeof RECEIVED)[number],
-      received_amount: '',
+      received: draft?.received ?? ((sale ?? draft)?.due_date ? 'none' : 'full'),
+      received_amount: draft?.received_amount ?? '',
       payment_method_id: activeMethods.find(({ type }) => type === 'cash')?.id ?? '',
     }
   );
@@ -263,6 +273,7 @@ function Form({ sale, units, methods, customers, warehouses }: FormProps) {
           }),
       });
       toast.success(t(status === 'confirmed' ? 'sale.confirmed' : 'common.saved'));
+      if (prepared) await finishDraft(prepared, saved.id);
       void navigate(`/sales/${saved.id}`, { replace: true });
     });
 
@@ -276,6 +287,7 @@ function Form({ sale, units, methods, customers, warehouses }: FormProps) {
         title={sale ? t('common.editItem', { name: sale.code }) : t('sale.new')}
         back={back}
       />
+      <PreparedPanel prepared={prepared} />
       <FormProvider {...form}>
         <form
           onSubmit={(event) => void saveAs('confirmed')(event)}
@@ -306,6 +318,12 @@ function Form({ sale, units, methods, customers, warehouses }: FormProps) {
                     </option>
                   ))}
               </SelectField>
+              <HeardName
+                heard={draft?.customer.heard}
+                isChosen={values.customer_id !== ''}
+                candidates={draft?.customer.candidates ?? []}
+                onPick={(id) => setValue('customer_id', id, { shouldValidate: true })}
+              />
               {can('manage_customers') && (
                 <Button size="sm" variant="outline" onClick={() => setAddingCustomer(true)}>
                   <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -500,6 +518,7 @@ function Form({ sale, units, methods, customers, warehouses }: FormProps) {
       </FormProvider>
       {addingCustomer && (
         <CustomerForm
+          name={values.customer_id ? undefined : (draft?.customer.heard ?? undefined)}
           onSaved={({ id }) => setValue('customer_id', id, { shouldValidate: true })}
           onClose={() => setAddingCustomer(false)}
         />

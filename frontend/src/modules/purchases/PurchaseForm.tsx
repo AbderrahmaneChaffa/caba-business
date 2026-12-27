@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Plus } from 'lucide-react';
 import { z } from 'zod';
 import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Alert } from '../../shared/components/Alert';
@@ -22,12 +23,12 @@ import {
   useSupplierOptions,
   useTripOptions,
 } from '../../shared/hooks/useCatalog';
+import { useErrorMessage } from '../../shared/hooks/useErrorMessage';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import {
   type Currency,
-  type Product,
   type Purchase,
   type SupplierOption,
   type TripOption,
@@ -40,7 +41,18 @@ import {
   textOrNull,
   todayIn,
 } from '../../shared/utils/forms';
-import { NEW_LINE, amountOrEmpty, linePayload, lineSchema, toLines } from './lineValues';
+import { HeardName } from '../assistant/HeardName';
+import { PreparedPanel } from '../assistant/PreparedPanel';
+import { useDraft, useFinishDraft, type Prepared } from '../assistant/useDraft';
+import {
+  NEW_LINE,
+  amountOrEmpty,
+  draftLines,
+  linePayload,
+  lineSchema,
+  productsOf,
+  toLines,
+} from './lineValues';
 import { ProductLines } from './ProductLines';
 import { linePreview, purchasePreview, unitFactor } from './purchaseMath';
 
@@ -54,6 +66,7 @@ export function PurchaseForm() {
   const units = useAll('units');
   const suppliers = useSupplierOptions();
   const trips = useTripOptions();
+  const prepared = useDraft('purchase');
   usePageTitle('module.purchases');
 
   if (!can(id ? 'edit_purchases' : 'create_purchases'))
@@ -86,7 +99,7 @@ export function PurchaseForm() {
             }
           </QueryView>
         ) : (
-          <Form {...options} />
+          <Form prepared={prepared} {...options} />
         )
       }
     </QueryView>
@@ -95,6 +108,8 @@ export function PurchaseForm() {
 
 interface FormProps {
   purchase?: Purchase;
+  /** Brouillon de l'assistant, à vérifier. */
+  prepared?: Prepared<'purchase'> | undefined;
   currencies: Currency[];
   units: Unit[];
   suppliers: SupplierOption[];
@@ -103,7 +118,7 @@ interface FormProps {
 
 const CHARGES = ['discount_amount', 'shipping_cost', 'tax_amount', 'other_charges'] as const;
 
-function Form({ purchase, currencies, units, suppliers, trips }: FormProps) {
+function Form({ purchase, prepared, currencies, units, suppliers, trips }: FormProps) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -111,18 +126,23 @@ function Form({ purchase, currencies, units, suppliers, trips }: FormProps) {
   const { currentWorkspace } = useWorkspace();
   const { save } = useMutations('purchases');
   const today = todayIn(currentWorkspace?.timezone);
-  const [products, setProducts] = useState<Record<string, Product>>(() =>
-    Object.fromEntries(
-      (purchase?.items ?? []).flatMap(({ product }) => (product ? [[product.id, product]] : []))
-    )
-  );
+  const { save: saveSupplier } = useMutations('suppliers');
+  const [addingSupplier, setAddingSupplier] = useState(false);
+  const can = usePermissions();
+  const errorMessage = useErrorMessage();
+  const finishDraft = useFinishDraft();
+  const draft = prepared?.draft;
+  const [products, setProducts] = useState(() => productsOf(purchase?.items ?? draft?.items));
 
   /** Devise habituelle du fournisseur, sinon celle du voyage. */
   const usualCurrency = (supplierId: string, tripId: string) =>
     suppliers.find(({ id }) => id === supplierId)?.preferred_currency_id ??
     trips.find(({ id }) => id === tripId)?.currency_id ??
     '';
-  const from = { supplier: params.get('supplier_id') ?? '', trip: params.get('trip_id') ?? '' };
+  const from = {
+    supplier: draft?.supplier.match?.id ?? params.get('supplier_id') ?? '',
+    trip: draft?.trip.match?.id ?? params.get('trip_id') ?? '',
+  };
 
   const required = z.string().min(1, t('validation.required'));
   const money = optionalNumber(t);
@@ -145,16 +165,22 @@ function Form({ purchase, currencies, units, suppliers, trips }: FormProps) {
   const form = useApiForm(schema, {
     supplier_id: purchase?.supplier_id ?? from.supplier,
     trip_id: purchase?.trip_id ?? from.trip,
-    order_date: purchase?.order_date ?? today,
-    expected_date: purchase?.expected_date ?? '',
-    supplier_invoice_number: purchase?.supplier_invoice_number ?? '',
-    currency_id: purchase?.currency_id ?? usualCurrency(from.supplier, from.trip),
-    exchange_rate: '',
+    order_date: purchase?.order_date ?? draft?.order_date ?? today,
+    expected_date: purchase?.expected_date ?? draft?.expected_date ?? '',
+    supplier_invoice_number:
+      purchase?.supplier_invoice_number ?? draft?.supplier_invoice_number ?? '',
+    currency_id:
+      purchase?.currency_id ?? draft?.currency_id ?? usualCurrency(from.supplier, from.trip),
+    exchange_rate: draft?.exchange_rate ?? '',
     code: purchase?.code ?? '',
-    items: purchase ? toLines(purchase.items) : [NEW_LINE],
-    discount_amount: amountOrEmpty(purchase?.discount_amount),
-    shipping_cost: amountOrEmpty(purchase?.shipping_cost),
-    tax_amount: amountOrEmpty(purchase?.tax_amount),
+    items: purchase
+      ? toLines(purchase.items)
+      : draft?.items.length
+        ? draftLines(draft.items)
+        : [NEW_LINE],
+    discount_amount: amountOrEmpty((purchase ?? draft)?.discount_amount),
+    shipping_cost: amountOrEmpty((purchase ?? draft)?.shipping_cost),
+    tax_amount: amountOrEmpty((purchase ?? draft)?.tax_amount),
     other_charges: amountOrEmpty(purchase?.other_charges),
     notes: purchase?.notes ?? '',
   });
@@ -204,8 +230,26 @@ function Form({ purchase, currencies, units, suppliers, trips }: FormProps) {
         items: input.items.map(linePayload),
       });
       toast.success(t('common.saved'));
+      if (prepared && !(await finishDraft(prepared, saved.id)))
+        toast.error(t('assistant.notAttached'), { duration: 10_000 });
       void navigate(`/purchases/${saved.id}`, { replace: true });
     });
+
+  /** Le nom suffit à ouvrir une fiche ; le reste se complète plus tard. */
+  const addSupplier = async (name: string) => {
+    setAddingSupplier(true);
+    try {
+      const { id } = await saveSupplier(undefined, { name });
+      setValue('supplier_id', id, { shouldValidate: true });
+    } catch (error) {
+      toast.error(errorMessage(error), { duration: 8000 });
+    }
+    setAddingSupplier(false);
+  };
+  const setAndPropose = (field: 'supplier_id' | 'trip_id', id: string) => {
+    setValue(field, id, { shouldValidate: true });
+    proposeCurrency();
+  };
 
   const back = purchase
     ? { to: `/purchases/${purchase.id}`, label: purchase.code }
@@ -217,6 +261,7 @@ function Form({ purchase, currencies, units, suppliers, trips }: FormProps) {
         title={purchase ? t('common.editItem', { name: purchase.code }) : t('purchase.new')}
         back={back}
       />
+      <PreparedPanel prepared={prepared} />
       <FormProvider {...form}>
         <form
           onSubmit={(event) => void saveAs(purchase ? undefined : 'ordered')(event)}
@@ -230,25 +275,55 @@ function Form({ purchase, currencies, units, suppliers, trips }: FormProps) {
             <h2 id="purchase-info" className="font-semibold sm:col-span-2">
               {t('purchase.info')}
             </h2>
-            <SelectField
-              label={t('purchase.supplier')}
-              error={errors.supplier_id?.message}
-              {...register('supplier_id', { onChange: proposeCurrency })}
-            >
-              <option value="">{t('common.choose')}</option>
-              {suppliers
-                .filter(({ id, is_active }) => is_active || id === purchase?.supplier_id)
-                .map(({ id, name, code: supplierCode }) => (
-                  <option key={id} value={id}>
-                    {name} ({supplierCode})
-                  </option>
-                ))}
-            </SelectField>
-            <TripSelect
-              current={purchase?.trip_id}
-              error={errors.trip_id?.message}
-              {...register('trip_id', { onChange: proposeCurrency })}
-            />
+            <div className="space-y-2">
+              <SelectField
+                label={t('purchase.supplier')}
+                // Un fournisseur ajouté depuis cette page doit pouvoir être sélectionné aussitôt
+                key={suppliers.length}
+                error={errors.supplier_id?.message}
+                {...register('supplier_id', { onChange: proposeCurrency })}
+              >
+                <option value="">{t('common.choose')}</option>
+                {suppliers
+                  .filter(({ id, is_active }) => is_active || id === purchase?.supplier_id)
+                  .map(({ id, name, code: supplierCode }) => (
+                    <option key={id} value={id}>
+                      {name} ({supplierCode})
+                    </option>
+                  ))}
+              </SelectField>
+              <HeardName
+                heard={draft?.supplier.heard}
+                isChosen={values.supplier_id !== ''}
+                candidates={draft?.supplier.candidates ?? []}
+                onPick={(id) => setAndPropose('supplier_id', id)}
+              >
+                {can('create_suppliers') && (
+                  <Button
+                    variant="outline"
+                    className="py-1.5"
+                    loading={addingSupplier}
+                    onClick={() => void addSupplier(draft?.supplier.heard ?? '')}
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    {t('assistant.create', { name: draft?.supplier.heard ?? '' })}
+                  </Button>
+                )}
+              </HeardName>
+            </div>
+            <div className="space-y-2">
+              <TripSelect
+                current={purchase?.trip_id}
+                error={errors.trip_id?.message}
+                {...register('trip_id', { onChange: proposeCurrency })}
+              />
+              <HeardName
+                heard={draft?.trip.heard}
+                isChosen={values.trip_id !== ''}
+                candidates={draft?.trip.candidates ?? []}
+                onPick={(id) => setAndPropose('trip_id', id)}
+              />
+            </div>
             <Field
               label={t('purchase.orderDate')}
               type="date"

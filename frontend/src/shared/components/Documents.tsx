@@ -7,7 +7,6 @@ import { useWorkspaceId } from '../hooks/useCatalog';
 import { useErrorMessage } from '../hooks/useErrorMessage';
 import { useI18n } from '../i18n/I18nProvider';
 import { DOCUMENT_TYPES, type AttachedDocument } from '../types';
-import { formatFileSize } from '../utils/formatters';
 import { openBlob } from '../utils/openBlob';
 import { Button } from './Button';
 import { DeleteButton } from './DeleteButton';
@@ -23,11 +22,20 @@ interface DocumentsProps {
 
 /** Photos et PDF joints à une fiche. */
 export function Documents({ owner, id, canEdit, defaultType }: DocumentsProps) {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, formatNumber } = useI18n();
   const errorMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const workspaceId = useWorkspaceId();
   const input = useRef<HTMLInputElement>(null);
+  /** « 41 ko », « 1,2 Mo » : l'unité suit la langue. */
+  const size = (bytes: number) =>
+    bytes < 1_000_000
+      ? formatNumber(Math.ceil(bytes / 1000), { style: 'unit', unit: 'kilobyte' })
+      : formatNumber(bytes / 1_000_000, {
+          style: 'unit',
+          unit: 'megabyte',
+          maximumFractionDigits: 1,
+        });
   const [type, setType] = useState(defaultType);
   const [sending, setSending] = useState(false);
   const queryKey = queryKeys.business(workspaceId, 'documents', owner, id);
@@ -89,7 +97,7 @@ export function Documents({ owner, id, canEdit, defaultType }: DocumentsProps) {
                       </button>
                       <span className="block text-sm text-neutral-600 dark:text-neutral-400">
                         {t(`document.type.${document.type}`)} ·{' '}
-                        <bdi>{formatFileSize(document.file_size)}</bdi> ·{' '}
+                        <bdi>{size(document.file_size)}</bdi> ·{' '}
                         {formatDate(document.created_at, { dateStyle: 'medium' })}
                       </span>
                     </span>

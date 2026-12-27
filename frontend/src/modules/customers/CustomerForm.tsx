@@ -21,12 +21,14 @@ import {
 
 interface CustomerFormProps {
   customer?: Customer;
+  /** Nom déjà connu d'un nouveau client. */
+  name?: string | undefined;
   onSaved?: (customer: Customer) => void;
   onClose: () => void;
 }
 
 /** Fiche d'un client, dans une fenêtre : elle s'ouvre aussi au milieu d'une vente. */
-export function CustomerForm({ customer, onSaved, onClose }: CustomerFormProps) {
+export function CustomerForm({ customer, name = '', onSaved, onClose }: CustomerFormProps) {
   const { t } = useI18n();
   const { save } = useMutations('customers');
   const { register, submit, formError, formState } = useApiForm(
@@ -42,7 +44,7 @@ export function CustomerForm({ customer, onSaved, onClose }: CustomerFormProps) 
       notes: optionalText(t, 5000),
     }),
     {
-      name: customer?.name ?? '',
+      name: customer?.name ?? name,
       phone: customer?.phone ?? '',
       code: customer?.code ?? '',
       email: customer?.email ?? '',

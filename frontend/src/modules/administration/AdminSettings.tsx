@@ -11,7 +11,7 @@ import { QueryView } from '../../shared/components/QueryView';
 import { useApiForm } from '../../shared/hooks/useApiForm';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import type { PlatformSettings } from '../../shared/types';
+import type { AdminPlatformSettings } from '../../shared/types';
 import { optionalEmail, optionalText, textOrNull } from '../../shared/utils/forms';
 
 export function AdminSettings() {
@@ -31,17 +31,19 @@ export function AdminSettings() {
   );
 }
 
-function SettingsForm({ settings }: { settings: PlatformSettings }) {
+function SettingsForm({ settings }: { settings: AdminPlatformSettings }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const { register, submit, formError, formState } = useApiForm(
     z.object({
       registrations_open: z.boolean(),
+      ai_enabled: z.boolean(),
       support_email: optionalEmail(t),
       support_phone: optionalText(t, 30),
     }),
     {
       registrations_open: settings.registrations_open,
+      ai_enabled: settings.ai_enabled,
       support_email: settings.support_email ?? '',
       support_phone: settings.support_phone ?? '',
     }
@@ -50,6 +52,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
   const onSubmit = submit(async (values) => {
     const next = await adminApi.updateSettings({
       registrations_open: values.registrations_open,
+      ai_enabled: values.ai_enabled,
       support_email: textOrNull(values.support_email),
       support_phone: textOrNull(values.support_phone),
     });
@@ -72,6 +75,16 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
         />
         <p id="registrations-hint" className="form-field-hint">
           {t('admin.registrationsHint')}
+        </p>
+      </div>
+      <div>
+        <CheckboxField
+          label={t('admin.aiEnabled')}
+          aria-describedby="ai-hint"
+          {...register('ai_enabled')}
+        />
+        <p id="ai-hint" className="form-field-hint">
+          {t('admin.aiEnabledHint')}
         </p>
       </div>
       <Field

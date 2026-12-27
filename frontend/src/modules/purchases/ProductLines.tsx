@@ -6,10 +6,13 @@ import { DecimalField, Field } from '../../shared/components/Field';
 import { ProductPicker } from '../../shared/components/ProductPicker';
 import { SelectField } from '../../shared/components/SelectField';
 import { useAmounts } from '../../shared/hooks/useAmounts';
+import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { PRICE_BASES, type Product, type Unit } from '../../shared/types';
 import { divide } from '../../shared/utils/decimal';
+import { HeardName } from '../assistant/HeardName';
+import { QuickProduct } from '../products/QuickProduct';
 import { usableUnits } from '../products/units';
 import { NEW_LINE, type LineValues } from './lineValues';
 import type { linePreview } from './purchaseMath';
@@ -43,6 +46,7 @@ export function ProductLines({
   children,
 }: ProductLinesProps) {
   const { t } = useI18n();
+  const can = usePermissions();
   const names = useReferenceNames();
   const { amount, unitAmount, quantity: quantityText } = useAmounts();
   const { control, register, watch, setValue, formState } = useFormContext<{
@@ -56,11 +60,28 @@ export function ProductLines({
   // Le symbole ISO dans une liste déroulante, « DA » pour le dinar
   const currencyName = currency === 'DZD' ? t('common.dzd') : currency;
 
+  /** Ligne pour laquelle on crée un produit. */
+  const [creating, setCreating] = useState<number | null>(null);
+  const created = creating === null ? undefined : values[creating];
+
+  const allowedUnits = (product: Product | undefined) =>
+    usableUnits(units, product?.base_unit, product?.packagings.map(({ unit_id }) => unit_id) ?? []);
+
   const pick = (index: number, product: Product) => {
+    const { heard, product_id, unit_id } = values[index] ?? NEW_LINE;
     onPick(product);
     setValue(`items.${index}.product_id`, product.id, { shouldValidate: true });
     setValue(`items.${index}.variant_id`, '');
-    setValue(`items.${index}.unit_id`, usualUnit(product) ?? product.base_unit_id);
+    // La quantité entendue compte des cartons : la garder en changeant l'unité dirait autre chose
+    const said = heard && !product_id && unit_id;
+    setValue(
+      `items.${index}.unit_id`,
+      said
+        ? allowedUnits(product).some(({ id }) => id === said)
+          ? said
+          : ''
+        : (usualUnit(product) ?? product.base_unit_id)
+    );
   };
 
   return (
@@ -74,8 +95,7 @@ export function ProductLines({
           const product = products[line.product_id];
           const preview = previews[index];
           const lineErrors = errors.items?.[index];
-          const packaged = product?.packagings.map(({ unit_id }) => unit_id) ?? [];
-          const allowed = usableUnits(units, product?.base_unit, packaged);
+          const allowed = allowedUnits(product);
           const unit = unitById(line.unit_id);
           const variants = product?.variants?.filter(
             ({ id, is_active }) => is_active || id === line.variant_id
@@ -104,6 +124,22 @@ export function ProductLines({
                   <X className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
+              <HeardName
+                heard={line.heard?.name}
+                isChosen={product !== undefined}
+                candidates={line.heard?.candidates ?? []}
+                onPick={(id) => {
+                  const picked = line.heard?.candidates.find((candidate) => candidate.id === id);
+                  if (picked) pick(index, picked);
+                }}
+              >
+                {can('create_products') && line.heard && (
+                  <Button variant="outline" className="py-1.5" onClick={() => setCreating(index)}>
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    {t('assistant.create', { name: line.heard.name })}
+                  </Button>
+                )}
+              </HeardName>
               {product && (
                 <>
                   <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-4">
@@ -118,6 +154,7 @@ export function ProductLines({
                       error={lineErrors?.unit_id?.message}
                       {...register(`items.${index}.unit_id`)}
                     >
+                      {!line.unit_id && <option value="">{t('common.choose')}</option>}
                       {allowed.map((item) => (
                         <option key={item.id} value={item.id}>
                           {names.unit(item)}
@@ -230,6 +267,16 @@ export function ProductLines({
         <Plus className="h-4 w-4" aria-hidden="true" />
         {t('purchase.addLine')}
       </Button>
+      {creating !== null && created?.heard && (
+        <QuickProduct
+          name={created.heard.name}
+          unitId={created.unit_id}
+          content={created.heard.content}
+          units={units}
+          onSaved={(product) => pick(creating, product)}
+          onClose={() => setCreating(null)}
+        />
+      )}
     </section>
   );
 }

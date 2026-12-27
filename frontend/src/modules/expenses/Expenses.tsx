@@ -31,6 +31,8 @@ export function Expenses() {
     trip_id: get('trip_id'),
     purchase_id: get('purchase_id'),
     unallocated: get('unallocated'),
+    from: get('from'),
+    to: get('to'),
   };
   const query = usePage('expenses', { ...filters, page });
   const categories = useAll('expenseCategories');
@@ -94,6 +96,17 @@ export function Expenses() {
               ))}
             </select>
           ))}
+        {(['from', 'to'] as const).map((name) => (
+          <label key={name} className="flex items-center gap-2 text-sm">
+            {t(`common.${name}`)}
+            <input
+              type="date"
+              value={filters[name] ?? ''}
+              onChange={(event) => set({ [name]: event.target.value })}
+              className="input h-11 w-auto py-0"
+            />
+          </label>
+        ))}
         {(filters.unallocated || filters.purchase_id) && (
           <Button variant="outline" onClick={() => set({ unallocated: '', purchase_id: '' })}>
             <X className="h-4 w-4" aria-hidden="true" />

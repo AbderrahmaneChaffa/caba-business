@@ -32,6 +32,7 @@ export function AdminSystem() {
           <>
             {state.debug && <Alert tone="warning">{t('admin.debugOn')}</Alert>}
             <Services services={state.services} />
+            <AssistantState assistant={state.assistant} />
             <Capacity state={state} />
             <FailedJobs jobs={state.failed_jobs} />
             <Errors errors={state.errors} />
@@ -69,6 +70,31 @@ function Services({ services }: { services: SystemState['services'] }) {
           );
         })}
       </ul>
+    </DetailSection>
+  );
+}
+
+function AssistantState({ assistant }: { assistant: SystemState['assistant'] }) {
+  const { t, formatNumber } = useI18n();
+  const { configured, month, day, day_failed, last_error } = assistant;
+  return (
+    <DetailSection id="system-assistant" title={t('admin.assistant')}>
+      <Details
+        items={[
+          {
+            label: t('admin.assistantState'),
+            value: t(configured ? 'admin.assistantReady' : 'admin.assistantNoKey'),
+          },
+          { label: t('admin.assistantMonth'), value: formatNumber(month) },
+          {
+            label: t('admin.assistantDay'),
+            value: `${formatNumber(day)}${day_failed > 0 ? `, ${t('admin.assistantFailed', { count: day_failed })}` : ''}`,
+          },
+          ...(last_error
+            ? [{ label: t('admin.assistantError'), value: <bdi>{last_error}</bdi> }]
+            : []),
+        ]}
+      />
     </DetailSection>
   );
 }

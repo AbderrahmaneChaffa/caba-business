@@ -253,6 +253,7 @@ class EntryReader
                 'product' => $product ? new ProductResource($product) : null,
                 'variant_id' => $variant['id'] ?? null,
                 'unit_id' => $unit?->id,
+                'pieces_per_unit' => $this->number($item, 'pieces_per_unit'),
                 'quantity' => $quantity,
                 'unit_price' => $price,
                 'price_basis' => $basis,

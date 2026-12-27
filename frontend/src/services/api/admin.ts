@@ -2,6 +2,7 @@ import type {
   AdminAnnouncement,
   AdminOverview,
   AdminPlan,
+  AdminPlatformSettings,
   AdminSubscription,
   AdminUser,
   AdminUserDetails,
@@ -98,9 +99,9 @@ export const adminApi = {
   system: () => read<SystemState>('/admin/system'),
   retryJob: async (id: string) =>
     (await apiClient.post<Data<SystemState>>(`/admin/system/failed-jobs/${id}/retry`)).data.data,
-  settings: () => read<PlatformSettings>('/admin/settings'),
-  updateSettings: async (payload: PlatformSettings) =>
-    (await apiClient.put<Data<PlatformSettings>>('/admin/settings', payload)).data.data,
+  settings: () => read<AdminPlatformSettings>('/admin/settings'),
+  updateSettings: async (payload: AdminPlatformSettings) =>
+    (await apiClient.put<Data<AdminPlatformSettings>>('/admin/settings', payload)).data.data,
 };
 
 /** Ce que la plateforme dit aux commerçants, et ce qu'ils autorisent au support. */

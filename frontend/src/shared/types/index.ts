@@ -1,6 +1,7 @@
 import type { Margin } from './sales';
 
 export * from './admin';
+export * from './assistant';
 export * from './catalog';
 export * from './inventory';
 export * from './invoices';

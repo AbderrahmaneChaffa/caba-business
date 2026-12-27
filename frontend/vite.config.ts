@@ -1,10 +1,40 @@
-import { defineConfig } from 'vite';
+import { readFileSync, readdirSync } from 'node:fs';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
 import { version } from './package.json';
 
 const src = (dir = '') => path.resolve(__dirname, 'src', dir);
+
+/**
+ * Décodeurs d'images, tables de caractères et polices qu'un PDF peut demander à la lecture, par exemple
+ * une facture scannée ou écrite en chinois. Servis sous /pdf/ avec leur nom d'origine.
+ */
+function pdfResources(): Plugin {
+  const root = path.resolve(__dirname, 'node_modules/pdfjs-dist');
+  const files = ['wasm', 'cmaps', 'standard_fonts'].flatMap((folder) =>
+    readdirSync(path.join(root, folder)).map((name) => `${folder}/${name}`)
+  );
+  return {
+    name: 'pdf-resources',
+    configureServer: ({ middlewares }) => {
+      middlewares.use('/pdf', (request, response, next) => {
+        const file = files.find((name) => `/${name}` === request.url);
+        if (file) response.end(readFileSync(path.join(root, file)));
+        else next();
+      });
+    },
+    generateBundle() {
+      for (const name of files)
+        this.emitFile({
+          type: 'asset',
+          fileName: `pdf/${name}`,
+          source: readFileSync(path.join(root, name)),
+        });
+    },
+  };
+}
 
 export default defineConfig({
   define: {
@@ -13,6 +43,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    pdfResources(),
     VitePWA({
       // « prompt » : c'est l'application qui choisit le moment de la mise à jour (services/pwa/updates.ts)
       registerType: 'prompt',
@@ -36,6 +67,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // La lecture des PDF ne se télécharge que le jour où elle sert
+        globIgnores: ['**/pdf*', 'pdf/**'],
         // Les réponses de l'API ne sont jamais mises en cache : elles contiennent les données
         // d'un espace de travail et survivraient à la déconnexion sur un appareil partagé.
         navigateFallbackDenylist: [/^\/api\//, /^\/sanctum\//, /^\/health/],

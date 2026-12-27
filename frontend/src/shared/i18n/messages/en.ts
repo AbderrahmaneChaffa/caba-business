@@ -1,4 +1,5 @@
 import type { Messages } from './fr';
+import { assistant } from './modules/assistant';
 import { costs } from './modules/costs';
 import { expenses } from './modules/expenses';
 import { inventory } from './modules/inventory';
@@ -16,7 +17,6 @@ export const en: Messages = {
   'common.tagline': 'Management for traders who import',
   'common.dzd': 'DZD',
   'common.soon': 'Coming soon',
-  'common.inDevelopment': 'In development',
   'common.loading': 'Loading…',
   'common.retry': 'Try again',
   'common.save': 'Save',
@@ -84,7 +84,7 @@ export const en: Messages = {
 
   'features.title': 'What Caba Business takes care of',
   'features.subtitle':
-    'The platform is in early access. Suppliers, products, trips and currency exchange already work; the modules below will open progressively.',
+    'The platform is in early access. Purchases, costs, stock, sales and invoices can already be used; assisted entry depends on the plan.',
   'features.purchases': 'International purchases',
   'features.purchasesText':
     'Suppliers, orders and payments in the original currency, linked to the trip.',
@@ -101,9 +101,9 @@ export const en: Messages = {
   'features.marginsText': 'A suggested price based on the real cost and the margin you aim for.',
   'features.stock': 'Stock and sales',
   'features.stockText': 'Stock entries, sales and customer debts linked to the original purchases.',
-  'features.voice': 'Voice entry',
-  'features.voiceText':
-    'Dictate a purchase or an expense from the market. This feature cannot be used yet.',
+  'features.assistant': 'Assisted entry',
+  'features.assistantText':
+    'Say or photograph a purchase, a sale or an expense: the form fills in, you check it.',
 
   'how.title': 'How it works',
   'how.step1': 'Create your workspace',
@@ -249,7 +249,6 @@ export const en: Messages = {
   'module.sales': 'Sales',
   'module.customers': 'Customers',
   'module.profitability': 'Profitability',
-  'module.voice': 'Voice entry',
   'module.reports': 'Reports',
   'module.subscriptions': 'Subscription',
   'module.settings': 'Settings',
@@ -516,6 +515,7 @@ export const en: Messages = {
   'expenseCategory.office-administrative': 'Office and administration',
   'expenseCategory.other': 'Other',
 
+  ...assistant.en,
   ...trips.en,
   ...inventory.en,
   ...purchases.en,

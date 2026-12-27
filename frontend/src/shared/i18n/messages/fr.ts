@@ -1,3 +1,4 @@
+import { assistant } from './modules/assistant';
 import { costs } from './modules/costs';
 import { expenses } from './modules/expenses';
 import { inventory } from './modules/inventory';
@@ -16,7 +17,6 @@ export const fr = {
   'common.tagline': 'La gestion des commerçants qui importent',
   'common.dzd': 'DA',
   'common.soon': 'Bientôt disponible',
-  'common.inDevelopment': 'En développement',
   'common.loading': 'Chargement…',
   'common.retry': 'Réessayer',
   'common.save': 'Enregistrer',
@@ -84,7 +84,7 @@ export const fr = {
 
   'features.title': 'Ce que Caba Business prend en charge',
   'features.subtitle':
-    'La plateforme est en accès anticipé. Les fournisseurs, les produits, les voyages et le change sont déjà utilisables ; les modules ci-dessous ouvriront progressivement.',
+    'La plateforme est en accès anticipé. Achats, coûts, stock, ventes et factures sont déjà utilisables ; la saisie assistée dépend de l’offre.',
   'features.purchases': 'Achats internationaux',
   'features.purchasesText':
     'Fournisseurs, commandes et paiements dans la devise d’origine, rattachés au voyage concerné.',
@@ -102,9 +102,9 @@ export const fr = {
   'features.stock': 'Stocks et ventes',
   'features.stockText':
     'Entrées en stock, ventes et créances clients reliées aux achats d’origine.',
-  'features.voice': 'Saisie vocale',
-  'features.voiceText':
-    'Dicter un achat ou une dépense depuis le marché. Cette fonction n’est pas encore utilisable.',
+  'features.assistant': 'Saisie assistée',
+  'features.assistantText':
+    'Dites ou photographiez un achat, une vente ou une dépense : le formulaire se remplit, vous vérifiez.',
 
   'how.title': 'Comment ça marche',
   'how.step1': 'Créez votre espace',
@@ -251,7 +251,6 @@ export const fr = {
   'module.sales': 'Ventes',
   'module.customers': 'Clients',
   'module.profitability': 'Rentabilité',
-  'module.voice': 'Saisie vocale',
   'module.reports': 'Rapports',
   'module.subscriptions': 'Abonnement',
   'module.settings': 'Paramètres',
@@ -527,6 +526,7 @@ export const fr = {
   'expenseCategory.office-administrative': 'Frais administratifs',
   'expenseCategory.other': 'Autre',
 
+  ...assistant.fr,
   ...trips.fr,
   ...inventory.fr,
   ...purchases.fr,

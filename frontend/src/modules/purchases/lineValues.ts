@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import type { useI18n } from '../../shared/i18n/I18nProvider';
-import { PRICE_BASES, type PurchaseItem, type SaleItem } from '../../shared/types';
+import {
+  PRICE_BASES,
+  type DraftLine,
+  type Product,
+  type PurchaseItem,
+  type SaleItem,
+} from '../../shared/types';
 import { isZero, parseDecimal, trimDecimal } from '../../shared/utils/decimal';
 import {
   decimalOrNull,
@@ -30,6 +36,15 @@ export const lineSchema = (t: Translate) => {
       notes: optionalText(t, 500),
       /** Dernier prix proposé par l'application, et pour quel article. Reste dans l'écran. */
       offer: z.object({ article: z.string(), price: z.string() }).optional(),
+      /** Nom entendu ou lu par l'assistant, et produits qui y ressemblent. Reste dans l'écran. */
+      heard: z
+        .object({
+          name: z.string(),
+          candidates: z.custom<Product[]>(),
+          /** Pièces annoncées dans un carton. */
+          content: z.string(),
+        })
+        .optional(),
     })
     .refine(
       ({ discount, discount_type }) =>
@@ -53,8 +68,8 @@ export const NEW_LINE: LineValues = {
 };
 
 /** Montant à remettre dans un champ facultatif : zéro s'affiche vide. */
-export const amountOrEmpty = (value: string | undefined) =>
-  value === undefined || isZero(value) ? '' : trimDecimal(value);
+export const amountOrEmpty = (value: string | null | undefined) =>
+  value == null || isZero(value) ? '' : trimDecimal(value);
 
 export const toLines = (items: (PurchaseItem | SaleItem)[] = []): LineValues[] =>
   items.map((item) => {
@@ -72,6 +87,29 @@ export const toLines = (items: (PurchaseItem | SaleItem)[] = []): LineValues[] =
       notes: item.notes ?? '',
     };
   });
+
+/** Lignes préparées par l'assistant. Ce qu'il n'a pas compris reste vide. */
+export const draftLines = (items: DraftLine[]): LineValues[] =>
+  items.map((item) => ({
+    ...NEW_LINE,
+    product_id: item.product?.id ?? '',
+    variant_id: item.variant_id ?? '',
+    unit_id: item.unit_id ?? '',
+    quantity: item.quantity ?? '',
+    unit_price: item.unit_price ?? '',
+    price_basis: item.price_basis,
+    ...(item.heard && {
+      heard: {
+        name: item.heard,
+        candidates: item.candidates,
+        content: item.pieces_per_unit ?? '',
+      },
+    }),
+  }));
+
+/** Fiches des produits présents dans des lignes, par identifiant. */
+export const productsOf = (items: { product?: Product | null }[] = []): Record<string, Product> =>
+  Object.fromEntries(items.flatMap(({ product }) => (product ? [[product.id, product]] : [])));
 
 export const linePayload = (line: LineValues) => ({
   ...(line.id && { id: line.id }),

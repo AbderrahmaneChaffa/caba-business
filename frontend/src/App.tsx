@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { Toaster } from 'react-hot-toast';
@@ -114,8 +114,8 @@ const Profitability = lazy(() =>
 const PricePage = lazy(() =>
   import('./modules/profitability/PricePage').then((m) => ({ default: m.PricePage }))
 );
-const VoiceAssistant = lazy(() =>
-  import('./modules/voice-assistant/VoiceAssistant').then((m) => ({ default: m.VoiceAssistant }))
+const Assistant = lazy(() =>
+  import('./modules/assistant/Assistant').then((m) => ({ default: m.Assistant }))
 );
 const Reports = lazy(() =>
   import('./modules/reports/Reports').then((m) => ({ default: m.Reports }))
@@ -207,6 +207,11 @@ export function AppRoutes() {
                 <Route path="dashboard" element={<Dashboard />} />
                 <Route path="profile" element={<Profile />} />
 
+                <Route element={<RequireModule href="/assistant" />}>
+                  <Route path="assistant" element={<Assistant />} />
+                </Route>
+                {/* Ancienne adresse, encore dans des favoris */}
+                <Route path="voice-assistant" element={<Navigate to="/assistant" replace />} />
                 <Route element={<RequireModule href="/trips" />}>
                   <Route path="trips" element={<Trips />} />
                   <Route path="trips/new" element={<TripForm />} />
@@ -273,7 +278,6 @@ export function AppRoutes() {
                 </Route>
 
                 {/* Modules métier non développés */}
-                <Route path="voice-assistant" element={<VoiceAssistant />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="subscriptions" element={<Subscriptions />} />
               </Route>

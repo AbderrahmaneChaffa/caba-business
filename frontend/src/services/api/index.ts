@@ -6,6 +6,7 @@ export {
   type SubscriptionPayload,
 } from './admin';
 export { apiClient } from './apiClient';
+export { assistantApi } from './assistant';
 export { queryClient, queryKeys, retryOutage } from './queryClient';
 export { catalogApi, documentApi, type DocumentOwner, type ListParams } from './catalog';
 export { inventoryApi, type StockPage } from './inventory';

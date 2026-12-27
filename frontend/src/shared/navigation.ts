@@ -7,12 +7,12 @@ import {
   FileCheck,
   LineChart,
   MapPin,
-  Mic,
   Package,
   Receipt,
   Settings,
   ShoppingBag,
   ShoppingCart,
+  Sparkles,
   TrendingUp,
   Truck,
   Users,
@@ -34,6 +34,12 @@ export interface OpenModule extends ModuleLink {
 
 /** Modules utilisables, affichés selon les permissions du membre. */
 export const OPEN_MODULES: OpenModule[] = [
+  {
+    label: 'module.assistant',
+    href: '/assistant',
+    icon: Sparkles,
+    permissions: ['use_ai_extraction', 'use_voice_assistant'],
+  },
   { label: 'module.trips', href: '/trips', icon: MapPin, permissions: ['view_trips'] },
   {
     label: 'module.purchases',
@@ -98,7 +104,6 @@ export const OPEN_MODULES: OpenModule[] = [
 
 /** Modules prévus mais non développés. En retirer un d'ici quand il devient utilisable. */
 export const UPCOMING_MODULES: ModuleLink[] = [
-  { label: 'module.voice', href: '/voice-assistant', icon: Mic },
   { label: 'module.reports', href: '/reports', icon: FileText },
   { label: 'module.subscriptions', href: '/subscriptions', icon: CreditCard },
 ];

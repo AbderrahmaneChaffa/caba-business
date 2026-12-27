@@ -20,6 +20,7 @@ export const USAGE_KEYS = [
   'products',
   'purchases',
   'expenses',
+  'ai_tokens',
   'storage_mb',
 ] as const;
 
@@ -186,6 +187,14 @@ export const SERVICES = ['database', 'redis', 'queue', 'storage'] as const;
 
 export interface SystemState {
   services: Record<(typeof SERVICES)[number], { ok: boolean; ms: number | null }>;
+  assistant: {
+    configured: boolean;
+    /** Jetons consommés ce mois-ci par tous les espaces. */
+    month: number;
+    day: number;
+    day_failed: number;
+    last_error: string | null;
+  };
   queue: { pending: number | null; failed: number };
   database_mb: number;
   documents_mb: number;
@@ -208,6 +217,11 @@ export interface PlatformSettings {
   registrations_open: boolean;
   support_email: string | null;
   support_phone: string | null;
+}
+
+/** Les mêmes, avec ceux que seule l'administration connaît. */
+export interface AdminPlatformSettings extends PlatformSettings {
+  ai_enabled: boolean;
 }
 
 /** Annonce en cours, dans la langue de la personne. */

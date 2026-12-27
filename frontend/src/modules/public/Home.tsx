@@ -24,19 +24,14 @@ const PROBLEMS: [MessageId, MessageId][] = [
   ['problem.notes', 'problem.notesText'],
 ];
 
-const FEATURES: { icon: LucideIcon; title: MessageId; text: MessageId; status?: MessageId }[] = [
+const FEATURES: { icon: LucideIcon; title: MessageId; text: MessageId }[] = [
   { icon: ShoppingBag, title: 'features.purchases', text: 'features.purchasesText' },
   { icon: Calculator, title: 'features.cost', text: 'features.costText' },
   { icon: Receipt, title: 'features.expenses', text: 'features.expensesText' },
   { icon: ArrowLeftRight, title: 'features.currency', text: 'features.currencyText' },
   { icon: TrendingUp, title: 'features.margins', text: 'features.marginsText' },
-  { icon: Boxes, title: 'features.stock', text: 'features.stockText', status: 'common.soon' },
-  {
-    icon: Mic,
-    title: 'features.voice',
-    text: 'features.voiceText',
-    status: 'common.inDevelopment',
-  },
+  { icon: Boxes, title: 'features.stock', text: 'features.stockText' },
+  { icon: Mic, title: 'features.assistant', text: 'features.assistantText' },
 ];
 
 const STEPS: [MessageId, MessageId][] = [
@@ -116,7 +111,7 @@ export function Home() {
           <h2 className={HEADING}>{t('features.title')}</h2>
           <p className={`mt-4 max-w-2xl ${MUTED}`}>{t('features.subtitle')}</p>
           <ul className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURES.map(({ icon: Icon, title, text, status }) => (
+            {FEATURES.map(({ icon: Icon, title, text }) => (
               <li key={title}>
                 <Icon
                   className="h-6 w-6 text-teal-700 dark:text-teal-400"
@@ -125,7 +120,6 @@ export function Home() {
                 />
                 <h3 className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg font-semibold">
                   {t(title)}
-                  {status && <span className="badge-warning">{t(status)}</span>}
                 </h3>
                 <p className={`mt-1.5 ${MUTED}`}>{t(text)}</p>
               </li>

@@ -1,4 +1,5 @@
 import type { Messages } from './fr';
+import { assistant } from './modules/assistant';
 import { costs } from './modules/costs';
 import { expenses } from './modules/expenses';
 import { inventory } from './modules/inventory';
@@ -16,7 +17,6 @@ export const ar: Messages = {
   'common.tagline': 'تسيير نشاط التجار المستوردين',
   'common.dzd': 'دج',
   'common.soon': 'متاح قريبا',
-  'common.inDevelopment': 'قيد التطوير',
   'common.loading': 'جار التحميل…',
   'common.retry': 'إعادة المحاولة',
   'common.save': 'حفظ',
@@ -82,7 +82,7 @@ export const ar: Messages = {
 
   'features.title': 'ما الذي يتكفل به Caba Business',
   'features.subtitle':
-    'المنصة في مرحلة الوصول المبكر. يمكن استعمال المورّدين والمنتجات والسفرات وعمليات الصرف من الآن، أما الوحدات التالية فستفتح تدريجيا.',
+    'المنصة في مرحلة الوصول المبكر. المشتريات والتكاليف والمخزون والمبيعات والفواتير قابلة للاستعمال من الآن، والإدخال بالمساعدة حسب العرض.',
   'features.purchases': 'المشتريات الدولية',
   'features.purchasesText':
     'الموردون والطلبيات والمدفوعات بالعملة الأصلية، مرتبطة بالسفرة المعنية.',
@@ -97,8 +97,8 @@ export const ar: Messages = {
   'features.marginsText': 'سعر مقترح انطلاقا من التكلفة الحقيقية والهامش الذي تريده.',
   'features.stock': 'المخزون والمبيعات',
   'features.stockText': 'دخول المخزون والمبيعات وديون الزبائن مرتبطة بالمشتريات الأصلية.',
-  'features.voice': 'الإدخال الصوتي',
-  'features.voiceText': 'إملاء عملية شراء أو مصروف من السوق. لا يمكن استعمال هذه الوظيفة بعد.',
+  'features.assistant': 'الإدخال بالمساعدة',
+  'features.assistantText': 'قل عملية شراء أو بيع أو مصروف أو صوّرها: تُعبأ الاستمارة وأنت تتحقق.',
 
   'how.title': 'كيف يعمل',
   'how.step1': 'أنشئ مساحتك',
@@ -242,7 +242,6 @@ export const ar: Messages = {
   'module.sales': 'المبيعات',
   'module.customers': 'الزبائن',
   'module.profitability': 'المردودية',
-  'module.voice': 'الإدخال الصوتي',
   'module.reports': 'التقارير',
   'module.subscriptions': 'الاشتراك',
   'module.settings': 'الإعدادات',
@@ -507,6 +506,7 @@ export const ar: Messages = {
   'expenseCategory.office-administrative': 'مصاريف إدارية',
   'expenseCategory.other': 'أخرى',
 
+  ...assistant.ar,
   ...trips.ar,
   ...inventory.ar,
   ...purchases.ar,
