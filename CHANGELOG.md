@@ -14,6 +14,7 @@
 - Pièces jointes privées sur un voyage (JPG, PNG, WebP, PDF).
 - Message clair quand la limite de 60 requêtes par minute est atteinte.
 - 35 tests backend et 2 parcours dans un navigateur.
+- Commande `demo:setup` : cinq comptes de démonstration, un par rôle, et un espace fictif ([mode d'emploi](LOCAL_SETUP.md#54-demo-accounts)). Refusée en production.
 
 ### Migration
 - 3 migrations additives : voyages, `currency_exchanges`, rattachement des documents.

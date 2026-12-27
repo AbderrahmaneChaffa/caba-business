@@ -25,6 +25,18 @@ export function watchErrors(page: Page) {
   return errors;
 }
 
+/** 5 essais par minute et par adresse IP : au-delà, attendre comme le demande l'API. */
+async function submitWithinLimit(page: Page, button: string, url: string) {
+  for (let status = 429; status === 429;) {
+    const answered = page.waitForResponse((response) => response.url().endsWith(url));
+    await page.getByRole('button', { name: button }).click();
+    const response = await answered;
+    status = response.status();
+    if (status === 429)
+      await page.waitForTimeout(1000 * (Number(response.headers()['retry-after']) + 1));
+  }
+}
+
 export async function register(page: Page, email: string) {
   await page.goto('/register');
   await page.getByLabel('Nom complet').fill('Amina Belkacem');
@@ -32,15 +44,7 @@ export async function register(page: Page, email: string) {
   await page.getByLabel('Adresse e-mail').fill(email);
   await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Confirmez le mot de passe').fill(PASSWORD);
-  // 5 inscriptions par minute et par adresse IP : au-delà, attendre comme le demande l'API
-  for (let status = 429; status === 429;) {
-    const answered = page.waitForResponse((response) => response.url().endsWith('/auth/register'));
-    await page.getByRole('button', { name: 'Créer mon compte' }).click();
-    const response = await answered;
-    status = response.status();
-    if (status === 429)
-      await page.waitForTimeout(1000 * (Number(response.headers()['retry-after']) + 1));
-  }
+  await submitWithinLimit(page, 'Créer mon compte', '/auth/register');
   await expect(page.getByRole('heading', { name: 'Confirmez votre adresse e-mail' })).toBeVisible();
 }
 
@@ -72,7 +76,7 @@ export async function mailedLink(request: APIRequestContext, email: string, patt
 export async function login(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel('Adresse e-mail').fill(email);
   await page.getByLabel('Mot de passe', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await submitWithinLimit(page, 'Se connecter', '/auth/login');
 }
 
 export async function expectNoOverflow(page: Page) {

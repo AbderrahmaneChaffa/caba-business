@@ -1,0 +1,154 @@
+<?php
+
+namespace App\Demo;
+
+use App\Models\Workspace;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Activite fictive et coherente d'un importateur : trois voyages, du premier taux de change au profit.
+ *
+ * - Istanbul (termine) reprend le scenario de reference : 10 cartons de 40 montres a 100 EUR,
+ *   485 EUR de frais, un taux de 250. Le cout de revient attendu est de 365,625 DZD par montre.
+ * - Guangzhou (en cours) comporte plusieurs fournisseurs, produits et devises.
+ * - Dubai (prevu) n'a qu'un budget.
+ *
+ * Chaque etape est ignoree si son resultat existe deja : la commande complete l'espace au fur et a
+ * mesure que des modules s'ajoutent, sans rien dupliquer ni remplacer.
+ */
+class DemoScenario
+{
+    private int $created = 0;
+
+    /** Depart du premier voyage : toutes les dates en decoulent. */
+    private CarbonImmutable $start;
+
+    /** @var array<string, string> */
+    private array $ids = [];
+
+    public function __construct(private readonly Workspace $workspace, private readonly DemoClient $api)
+    {
+        $first = DB::table('trips')->where('workspace_id', $workspace->id)->where('code', 'DEMO-IST')->value('departure_date');
+        $this->start = CarbonImmutable::parse($first ?? now('Africa/Algiers')->subDays(40)->toDateString());
+
+        foreach (['currencies' => 'code', 'units' => 'symbol', 'expense_categories' => 'slug'] as $table => $key) {
+            $this->ids += DB::table($table)->whereNull('workspace_id')->pluck('id', $key)->all();
+        }
+    }
+
+    /** @return int nombre d'elements ajoutes */
+    public function run(): int
+    {
+        DB::transaction(function (): void {
+            $this->suppliersAndProducts();
+            $this->ratesAndTrips();
+        });
+
+        return $this->created;
+    }
+
+    private function suppliersAndProducts(): void
+    {
+        foreach (['Montres', 'Électronique', 'Maison'] as $name) {
+            $this->ensure($name, 'categories', 'product_categories', ['name' => $name], as: 'manager');
+        }
+
+        $suppliers = [
+            'F-IST' => ['Saatçi Toptan (démo)', 'TR', 'Istanbul', 'EUR', '30 % à la commande, solde au départ', ['Emre Yıldız', '+90 555 000 01 01']],
+            'F-CAN' => ['Guangzhou Bright Electronics (démo)', 'CN', 'Guangzhou', 'USD', '30 % à la commande, solde avant expédition', ['Chen Jing', '+86 138 0000 0001']],
+            'F-YIW' => ['Yiwu Home Trading (démo)', 'CN', 'Yiwu', 'CNY', 'Comptant', ['Li Wei', '+86 138 0000 0002']],
+        ];
+        foreach ($suppliers as $code => [$name, $country, $city, $currency, $terms, [$contact, $phone]]) {
+            $this->ensure($code, 'suppliers', 'suppliers', ['code' => $code], [
+                'name' => $name, 'country' => $country, 'city' => $city, 'payment_terms' => $terms,
+                'preferred_currency_id' => $this->ids[$currency],
+                'contacts' => [['name' => $contact, 'whatsapp' => $phone, 'is_primary' => true]],
+            ], as: 'staff');
+        }
+
+        // [nom, arabe, categorie, fournisseur, pieces par carton, kg par piece, m3 par piece, stock minimum]
+        $products = [
+            'MONTRE' => ['Montre classique', 'ساعة كلاسيكية', 'Montres', 'F-IST', '40', '0.12', '0.0004', '50'],
+            'ECOUTEUR' => ['Écouteurs sans fil', 'سماعات لاسلكية', 'Électronique', 'F-CAN', '50', '0.15', '0.0006', '60'],
+            'LAMPE' => ['Lampe LED de bureau', 'مصباح مكتب LED', 'Maison', 'F-YIW', '20', '0.9', '0.004', '20'],
+            'COQUE' => ['Coque de téléphone', 'غطاء هاتف', 'Électronique', 'F-CAN', '200', '0.04', '0.0002', '100'],
+        ];
+        foreach ($products as $code => [$name, $arabic, $category, $supplier, $perCarton, $weight, $volume, $minimum]) {
+            $this->ensure($code, 'products', 'products', ['code' => $code], [
+                'name' => $name, 'name_fr' => $name, 'name_ar' => $arabic,
+                'category_id' => $this->ids[$category], 'supplier_id' => $this->ids[$supplier],
+                'packagings' => [['unit_id' => $this->ids['ctn'], 'quantity' => $perCarton]],
+                'purchase_unit_id' => $this->ids['ctn'],
+                'weight' => $weight, 'volume' => $volume, 'min_stock_level' => $minimum,
+            ], as: 'manager');
+        }
+    }
+
+    private function ratesAndTrips(): void
+    {
+        // Taux inventes pour l'exemple : ils ne decrivent aucun cours reel
+        foreach (['EUR' => [-5, '240'], 'USD' => [25, '205'], 'CNY' => [25, '28.5']] as $currency => [$day, $rate]) {
+            $this->ensure("officiel {$currency}", 'exchange-rates', 'exchange_rates', [
+                'rate_type' => 'official', 'from_currency_id' => $this->ids[$currency], 'rate_date' => $this->day($day),
+            ], ['currency_id' => $this->ids[$currency], 'rate' => $rate, 'source' => 'Exemple fictif'], as: 'accountant');
+        }
+
+        $trips = [
+            'DEMO-IST' => ['Istanbul, montres', 'TR', 'Istanbul', 0, 6, 'EUR', '200000', ['travel-accommodation' => '90000', 'transport-shipping' => '30000'], ['in_progress', 'completed']],
+            'DEMO-CAN' => ['Guangzhou et Yiwu', 'CN', 'Guangzhou', 30, 44, 'USD', '3500000', ['travel-accommodation' => '450000', 'transport-shipping' => '500000', 'customs-duties' => '300000'], ['in_progress']],
+            'DEMO-DXB' => ['Dubaï, repérage', 'AE', 'Dubaï', 75, 80, 'USD', '900000', ['travel-accommodation' => '250000'], []],
+        ];
+        foreach ($trips as $code => [$name, $country, $city, $from, $to, $currency, $budget, $lines, $statuses]) {
+            $isNew = $this->ensure($code, 'trips', 'trips', ['code' => $code], [
+                'name' => $name, 'destination_country' => $country, 'destination_city' => $city, 'departure_city' => 'Alger',
+                'departure_date' => $this->day($from), 'return_date' => $this->day($to),
+                'currency_id' => $this->ids[$currency], 'budget_amount' => $budget,
+                'budgets' => array_map(
+                    fn (string $slug, string $amount) => ['expense_category_id' => $this->ids[$slug], 'budgeted_amount' => $amount],
+                    array_keys($lines),
+                    $lines,
+                ),
+            ], as: 'manager');
+
+            foreach ($isNew ? $statuses : [] as $status) {
+                $this->api->put("trips/{$this->ids[$code]}/status", ['status' => $status], 'manager');
+            }
+        }
+
+        $exchanges = [
+            // 585 EUR : la marchandise et tous les frais du voyage
+            ['DEMO-IST', -1, 'DZD', '146250', 'EUR', '585', 'Bureau de change (fictif)'],
+            ['DEMO-CAN', 28, 'DZD', '2580000', 'USD', '12000', 'Bureau de change (fictif)'],
+            ['DEMO-CAN', 32, 'USD', '2000', 'CNY', '14000', 'Hôtel, Guangzhou'],
+        ];
+        foreach ($exchanges as [$trip, $day, $paid, $amount, $received, $quantity, $provider]) {
+            $this->ensure("change {$trip} {$received}", 'currency-exchanges', 'currency_exchanges', [
+                'trip_id' => $this->ids[$trip], 'received_currency_id' => $this->ids[$received], 'exchange_date' => $this->day($day),
+            ], [
+                'paid_currency_id' => $this->ids[$paid], 'paid_amount' => $amount, 'received_amount' => $quantity, 'provider' => $provider,
+            ], as: 'manager');
+        }
+    }
+
+    private function day(int $offset): string
+    {
+        return $this->start->addDays($offset)->toDateString();
+    }
+
+    /**
+     * Cree l'element par l'API s'il n'existe pas encore, et retient son identifiant sous ce nom.
+     *
+     * @param  array<string, string>  $match  valeurs qui le reconnaissent dans l'espace de demonstration
+     * @param  array<string, mixed>  $data
+     * @return bool vrai s'il vient d'etre cree
+     */
+    private function ensure(string $name, string $path, string $table, array $match, array $data = [], string $as = 'owner'): bool
+    {
+        $found = DB::table($table)->where('workspace_id', $this->workspace->id)->where($match)->value('id');
+        $this->ids[$name] = $found ?? $this->api->post($path, [...$match, ...$data], $as)['id'];
+        $this->created += $found ? 0 : 1;
+
+        return !$found;
+    }
+}

@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Demo\DemoAccounts;
+use App\Demo\DemoClient;
+use App\Demo\DemoScenario;
+use Illuminate\Console\Command;
+
+class DemoSetup extends Command
+{
+    protected $signature = 'demo:setup {--reset-passwords : Remplace les mots de passe des comptes de demonstration}';
+
+    protected $description = 'Cree ou complete les comptes et les donnees de demonstration (local et test seulement)';
+
+    public function handle(DemoAccounts $accounts): int
+    {
+        // Liste fermee : un environnement inconnu est traite comme la production
+        if (!$this->laravel->environment('local', 'testing')) {
+            $this->error('Refuse : les comptes de demonstration n\'existent qu\'en local et en test.');
+
+            return self::FAILURE;
+        }
+
+        DemoClient::forgetContext();
+        [$workspace, $users] = $accounts->prepare((bool) $this->option('reset-passwords'));
+        $created = (new DemoScenario($workspace, new DemoClient($workspace, $users)))->run();
+
+        $this->info("Espace « {$workspace->name} » : {$created} element(s) ajoute(s).");
+        $this->table(['Compte', 'Adresse'], array_values(DemoAccounts::MEMBERS));
+        $this->line('Mots de passe : backend/storage/app/' . DemoAccounts::FILE);
+
+        return self::SUCCESS;
+    }
+}

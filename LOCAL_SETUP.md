@@ -299,6 +299,22 @@ docker compose exec php-fpm php artisan make:seeder TripSeeder
 # Backup and test restore: docs/ACCES_BASE_DE_DONNEES.md
 ```
 
+### 5.4 Demo Accounts
+
+```bash
+# Creates or completes the demo workspace. Safe to run again: nothing is duplicated or replaced.
+docker compose exec php-fpm php artisan demo:setup
+
+# Generates new passwords and closes the open sessions of these accounts
+docker compose exec php-fpm php artisan demo:setup --reset-passwords
+```
+
+- One account per role: `owner`, `admin`, `manager`, `staff`, `accountant`, all `@demo.caba.test`.
+- Passwords are random and written only to `backend/storage/app/demo/comptes-demo.txt`, which Git ignores.
+- The data is fictional and lives in its own workspace, "Caba Démo (données fictives)".
+- The command refuses to run unless `APP_ENV` is `local` or `testing`.
+- `.test` addresses receive no e-mail: use `--reset-passwords`, not "Forgot password".
+
 ---
 
 ## 6. Common Issues & Solutions
