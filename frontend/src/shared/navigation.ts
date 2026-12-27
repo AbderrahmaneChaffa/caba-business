@@ -48,6 +48,7 @@ export const OPEN_MODULES: OpenModule[] = [
     permissions: ['view_suppliers'],
   },
   { label: 'module.products', href: '/products', icon: Package, permissions: ['view_products'] },
+  { label: 'module.inventory', href: '/inventory', icon: Boxes, permissions: ['view_inventory'] },
   {
     label: 'module.exchangeRates',
     href: '/exchange-rates',
@@ -77,7 +78,6 @@ export const OPEN_MODULES: OpenModule[] = [
 
 /** Modules prévus mais non développés. En retirer un d'ici quand il devient utilisable. */
 export const UPCOMING_MODULES: ModuleLink[] = [
-  { label: 'module.inventory', href: '/inventory', icon: Boxes },
   { label: 'module.sales', href: '/sales', icon: ShoppingCart },
   { label: 'module.customers', href: '/customers', icon: Users },
   { label: 'module.profitability', href: '/profitability', icon: TrendingUp },

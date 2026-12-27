@@ -1,6 +1,5 @@
-import * as Tabs from '@radix-ui/react-tabs';
 import { PageHeader } from '../../shared/components/PageHeader';
-import { useListParams } from '../../shared/hooks/useListParams';
+import { SectionTabs } from '../../shared/components/SectionTabs';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
@@ -11,10 +10,9 @@ import { ReferenceSection } from './ReferenceSection';
 
 /** Unités, catégories et devises : listes communes, complétées par chaque entreprise. */
 export function Reference() {
-  const { t, isRTL, formatNumber } = useI18n();
+  const { t, formatNumber } = useI18n();
   const can = usePermissions();
   const names = useReferenceNames();
-  const { get, set } = useListParams();
   usePageTitle('module.reference');
 
   const unitDetail = (unit: Unit) => {
@@ -167,38 +165,12 @@ export function Reference() {
         />
       ),
     },
-  ].filter(({ visible }) => visible);
-  const requested = get('tab');
-  const tab = sections.some(({ id }) => id === requested) ? requested : 'units';
+  ];
 
   return (
     <div className="space-y-6">
       <PageHeader title={t('module.reference')} subtitle={t('reference.subtitle')} />
-      <Tabs.Root
-        value={tab ?? 'units'}
-        onValueChange={(value) => set({ tab: value })}
-        dir={isRTL ? 'rtl' : 'ltr'}
-      >
-        <Tabs.List
-          aria-label={t('module.reference')}
-          className="flex gap-1 overflow-x-auto border-b border-neutral-200 dark:border-neutral-700"
-        >
-          {sections.map(({ id, label }) => (
-            <Tabs.Trigger
-              key={id}
-              value={id}
-              className="min-h-11 whitespace-nowrap border-b-2 border-transparent px-3 text-sm font-medium text-neutral-600 hover:text-neutral-900 data-[state=active]:border-teal-600 data-[state=active]:text-neutral-900 dark:text-neutral-400 dark:hover:text-white dark:data-[state=active]:border-teal-400 dark:data-[state=active]:text-white"
-            >
-              {label}
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
-        {sections.map(({ id, content }) => (
-          <Tabs.Content key={id} value={id} className="pt-6 focus-visible:outline-none">
-            {content}
-          </Tabs.Content>
-        ))}
-      </Tabs.Root>
+      <SectionTabs label={t('module.reference')} sections={sections} />
     </div>
   );
 }

@@ -15,6 +15,7 @@ import {
 } from '../../test/catalogData';
 import { apiError, connectedRoutes, fakeApi, makeWorkspace } from '../../test/fakeApi';
 import { currentPath, openSession, renderApp, resetBrowser } from '../../test/renderApp';
+import { reception } from '../../test/stockData';
 
 const WS = '/workspaces/ws-1';
 const MANAGER = [
@@ -71,6 +72,8 @@ const routes = (permissions = MANAGER): Parameters<typeof fakeApi>[0] => ({
   [`GET ${WS}/purchases`]: { body: { ...paginated([purchase()]), totals: TOTALS } },
   [`GET ${WS}/purchases/pur-1`]: { body: { data: purchase() } },
   [`GET ${WS}/purchases/pur-1/documents`]: { body: { data: [] } },
+  [`GET ${WS}/purchases/pur-1/receptions`]: { body: { data: [] } },
+  [`GET ${WS}/warehouses`]: { body: { data: [] } },
 });
 
 beforeEach(() => {
@@ -203,16 +206,26 @@ describe('achats', () => {
     expect(api.to(`GET ${WS}/exchange-rates/suggest`)).toHaveLength(0);
   });
 
-  it('réceptionne la commande à une date', async () => {
+  it('réceptionne toute la commande à une date', async () => {
     const received = purchase({
       status: 'received',
       next_statuses: ['ordered'],
       is_editable: false,
       received_date: '2026-12-20',
+      items: [purchaseItem({ quantity_received: '400.000000' })],
     });
+    let isReceived = false;
     const api = fakeApi({
       ...routes(),
-      [`PUT ${WS}/purchases/pur-1/status`]: { body: { data: received } },
+      [`GET ${WS}/purchases/pur-1`]: () => ({ body: { data: isReceived ? received : purchase() } }),
+      [`POST ${WS}/purchases/pur-1/receptions`]: () => {
+        isReceived = true;
+        return { status: 201, body: { data: [reception()] } };
+      },
+      [`PUT ${WS}/purchases/pur-1/status`]: () => {
+        isReceived = false;
+        return { body: { data: purchase() } };
+      },
     });
     const { user } = renderApp('/purchases/pur-1');
 
@@ -221,12 +234,72 @@ describe('achats', () => {
     expect(goods).toHaveTextContent('0,25 EUR / pcs · 62,5 DA / pcs');
     await user.click(screen.getByRole('button', { name: 'Réceptionner' }));
     const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Confirmer' }));
-    expect(await screen.findByRole('button', { name: 'Rouvrir' })).toBeInTheDocument();
-    expect(api.to(`PUT ${WS}/purchases/pur-1/status`)[0]?.body).toMatchObject({
-      status: 'received',
-    });
+    await user.click(within(dialog).getByRole('button', { name: 'Enregistrer la réception' }));
+
+    const reopen = await screen.findByRole('button', { name: 'Rouvrir' });
+    const body = api.to(`POST ${WS}/purchases/pur-1/receptions`)[0]?.body;
+    expect(body).toMatchObject({ warehouse_id: null });
+    expect(body).toHaveProperty('received_date');
+    expect(body).not.toHaveProperty('items');
     expect(screen.queryByRole('link', { name: 'Modifier' })).not.toBeInTheDocument();
+
+    // Rouvrir vide le stock : rien ne part avant la confirmation
+    await user.click(reopen);
+    const question = await screen.findByRole('alertdialog');
+    expect(question).toHaveTextContent('Toute la marchandise reçue ressort du stock');
+    expect(api.to(`PUT ${WS}/purchases/pur-1/status`)).toHaveLength(0);
+    await user.click(within(question).getByRole('button', { name: 'Rouvrir' }));
+    expect(await screen.findByRole('button', { name: 'Réceptionner' })).toBeInTheDocument();
+    expect(api.to(`PUT ${WS}/purchases/pur-1/status`)[0]?.body).toEqual({ status: 'ordered' });
+  });
+
+  it('réceptionne le reste d’une commande arrivée en partie', async () => {
+    const partial = purchase({
+      status: 'partial',
+      next_statuses: ['received', 'ordered'],
+      is_editable: false,
+      items: [purchaseItem({ quantity_received: '130.000000' })],
+    });
+    const api = fakeApi({
+      ...routes(),
+      [`GET ${WS}/purchases/pur-1`]: { body: { data: partial } },
+      [`GET ${WS}/purchases/pur-1/receptions`]: { body: { data: [reception()] } },
+      [`POST ${WS}/purchases/pur-1/receptions`]: { status: 201, body: { data: [] } },
+      [`POST ${WS}/purchases/pur-1/receptions/rec-1/cancel`]: apiError(409, 'STOCK_USED'),
+    });
+    const { user } = renderApp('/purchases/pur-1');
+
+    expect(await screen.findByRole('region', { name: 'Marchandise' })).toHaveTextContent(
+      'reçu : 130 pcs'
+    );
+    await user.click(screen.getByRole('button', { name: 'Réceptionner' }));
+    let dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('radio', { name: 'Une partie seulement' }));
+    expect(within(dialog).getByText('Reste à recevoir : 270 pcs')).toBeInTheDocument();
+    // Un carton est entamé : le reste se compte en pièces
+    const quantity = within(dialog).getByLabelText('Quantité reçue : Montre');
+    expect(quantity).toHaveValue('270');
+    expect(within(dialog).getByLabelText('Unité')).toHaveValue('unit-pcs');
+    await user.clear(quantity);
+    await user.type(quantity, '5');
+    await user.selectOptions(within(dialog).getByLabelText('Unité'), 'unit-ctn');
+    await user.click(within(dialog).getByRole('radio', { name: 'Il n’arrivera pas' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Enregistrer la réception' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(api.to(`POST ${WS}/purchases/pur-1/receptions`)[0]?.body).toMatchObject({
+      rest: 'missing',
+      items: [{ purchase_item_id: 'item-1', quantity: '5', unit_id: 'unit-ctn' }],
+    });
+
+    // Des pièces déjà vendues ou déplacées : la réception ne s'annule plus
+    const receptions = screen.getByRole('region', { name: 'Réceptions' });
+    await user.click(within(receptions).getByRole('button', { name: 'Annuler REC-0001' }));
+    dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Motif'), 'Erreur de saisie');
+    await user.click(within(dialog).getByRole('button', { name: 'Annuler la réception' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Des pièces de cette réception ont déjà été sorties ou déplacées.'
+    );
   });
 
   it('paie dans une autre devise en précisant le montant déduit', async () => {

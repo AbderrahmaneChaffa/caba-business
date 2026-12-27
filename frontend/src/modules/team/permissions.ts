@@ -44,6 +44,15 @@ export const PERMISSION_GROUPS = [
       'delete_products',
     ],
   },
+  {
+    id: 'inventory',
+    names: [
+      'view_inventory',
+      'manage_stock_movements',
+      'manage_warehouses',
+      'view_low_stock_alerts',
+    ],
+  },
   { id: 'team', names: ['view_users', 'manage_users', 'view_roles', 'manage_roles'] },
 ] as const;
 
@@ -61,9 +70,14 @@ const NEEDS: Partial<Record<PermissionName, PermissionName>> = {
 for (const { names } of PERMISSION_GROUPS) {
   const view = names[0];
   if (
-    !['view_trips', 'view_purchases', 'view_expenses', 'view_suppliers', 'view_products'].includes(
-      view
-    )
+    ![
+      'view_trips',
+      'view_purchases',
+      'view_expenses',
+      'view_suppliers',
+      'view_products',
+      'view_inventory',
+    ].includes(view)
   )
     continue;
   // Les catégories de dépenses et les unités se gèrent dans les données de base, ouvertes à tous

@@ -2,21 +2,18 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Ban, Pencil, Plus } from 'lucide-react';
-import { z } from 'zod';
 import { catalogApi } from '../../services/api';
-import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
+import { ConfirmButton } from '../../shared/components/ConfirmButton';
 import { DeleteButton } from '../../shared/components/DeleteButton';
 import { DetailSection, Details } from '../../shared/components/Details';
+import { Dotted } from '../../shared/components/Dotted';
 import { Documents } from '../../shared/components/Documents';
-import { Field } from '../../shared/components/Field';
-import { Modal } from '../../shared/components/Modal';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { QueryView } from '../../shared/components/QueryView';
 import { ReasonModal } from '../../shared/components/ReasonModal';
 import { useAmounts } from '../../shared/hooks/useAmounts';
-import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useItem, useMutations } from '../../shared/hooks/useCatalog';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
@@ -25,11 +22,14 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { MessageId } from '../../shared/i18n/messages/fr';
 import type { Purchase, PurchaseItem, PurchasePayment, PurchaseStatus } from '../../shared/types';
 import { isNegative, isZero } from '../../shared/utils/decimal';
-import { todayIn } from '../../shared/utils/forms';
 import { LandedCosts } from '../costs/LandedCosts';
 import { ExpenseList } from '../expenses/ExpenseList';
+import { useQuantities } from '../inventory/useQuantities';
 import { PaymentForm } from './PaymentForm';
 import { PurchaseBadges } from './PurchaseBadges';
+import { remainingOf } from './purchaseMath';
+import { ReceptionForm } from './ReceptionForm';
+import { Receptions } from './Receptions';
 
 const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 
@@ -133,6 +133,9 @@ function PurchaseDetails({ purchase }: { purchase: Purchase }) {
       </DetailSection>
 
       <PurchaseLines purchase={purchase} />
+      {purchase.status !== 'draft' && purchase.status !== 'cancelled' && (
+        <Receptions purchase={purchase} />
+      )}
       <PurchasePayments purchase={purchase} />
       {can('view_expenses') && (
         <ExpenseList by="purchase_id" id={purchase.id} canAdd={purchase.status !== 'cancelled'} />
@@ -154,7 +157,7 @@ const actionLabel = (from: PurchaseStatus, to: PurchaseStatus): MessageId =>
     ? 'purchase.action.receive'
     : to === 'draft'
       ? 'purchase.action.restore'
-      : from === 'received'
+      : from === 'received' || from === 'partial'
         ? 'purchase.action.reopen'
         : 'purchase.action.order';
 
@@ -168,12 +171,12 @@ function PurchaseActions({ purchase }: { purchase: Purchase }) {
 
   const to = async (status: PurchaseStatus, details: Record<string, string> = {}) => {
     setBusy(true);
-    const done = await act((workspaceId) =>
+    await act((workspaceId) =>
       catalogApi.setPurchaseStatus(workspaceId, purchase.id, { status, ...details })
     );
     setBusy(false);
-    return done;
   };
+  const isStocked = purchase.status === 'received' || purchase.status === 'partial';
   // Un brouillon passe par la commande avant la réception, sauf achat fait sur place
   const steps = purchase.next_statuses.filter(
     (status) =>
@@ -182,16 +185,29 @@ function PurchaseActions({ purchase }: { purchase: Purchase }) {
 
   return (
     <>
-      {steps.map((status, index) => (
-        <Button
-          key={status}
-          variant={index === 0 && purchase.status !== 'received' ? 'primary' : 'outline'}
-          loading={busy && status !== 'received'}
-          onClick={() => (status === 'received' ? setDialog('receive') : void to(status))}
-        >
-          {t(actionLabel(purchase.status, status))}
-        </Button>
-      ))}
+      {steps.map((status, index) => {
+        const label = t(actionLabel(purchase.status, status));
+        // Rouvrir vide le stock de ce qui est arrivé : la question se pose d'abord
+        return isStocked && status === 'ordered' ? (
+          <ConfirmButton
+            key={status}
+            trigger={<Button variant="outline">{label}</Button>}
+            question={t('purchase.reopenItem', { code: purchase.code })}
+            consequence={t('reception.reopenHint')}
+            confirmLabel={label}
+            onConfirm={() => to(status)}
+          />
+        ) : (
+          <Button
+            key={status}
+            variant={index === 0 ? 'primary' : 'outline'}
+            loading={busy && status !== 'received'}
+            onClick={() => (status === 'received' ? setDialog('receive') : void to(status))}
+          >
+            {label}
+          </Button>
+        );
+      })}
       {can('edit_purchases') && purchase.is_editable && (
         <Button asChild variant="outline">
           <Link to={`/purchases/${purchase.id}/edit`}>
@@ -216,10 +232,7 @@ function PurchaseActions({ purchase }: { purchase: Purchase }) {
         />
       )}
       {dialog === 'receive' && (
-        <ReceiveForm
-          onClose={() => setDialog(null)}
-          onConfirm={(received_date) => to('received', { received_date })}
-        />
+        <ReceptionForm purchase={purchase} onClose={() => setDialog(null)} />
       )}
       {dialog === 'cancel' && (
         <ReasonModal
@@ -231,42 +244,6 @@ function PurchaseActions({ purchase }: { purchase: Purchase }) {
         />
       )}
     </>
-  );
-}
-
-function ReceiveForm({
-  onConfirm,
-  onClose,
-}: {
-  onConfirm: (date: string) => Promise<unknown>;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-  const today = todayIn(useWorkspace().currentWorkspace?.timezone);
-  const { register, submit, formState } = useApiForm(
-    z.object({ received_date: z.string().min(1, t('validation.required')) }),
-    { received_date: today }
-  );
-  const onSubmit = submit(async ({ received_date }) => {
-    await onConfirm(received_date);
-    onClose();
-  });
-  return (
-    <Modal title={t('purchase.action.receive')} onClose={onClose}>
-      <form onSubmit={(event) => void onSubmit(event)} noValidate className="space-y-4">
-        <p className={muted}>{t('purchase.receiveHint')}</p>
-        <Field
-          label={t('purchase.receivedDate')}
-          type="date"
-          max={today}
-          error={formState.errors.received_date?.message}
-          {...register('received_date')}
-        />
-        <Button type="submit" fullWidth loading={formState.isSubmitting}>
-          {t('common.confirm')}
-        </Button>
-      </form>
-    </Modal>
   );
 }
 
@@ -325,6 +302,7 @@ function Line({ item, purchase }: { item: PurchaseItem; purchase: Purchase }) {
   const can = usePermissions();
   const names = useReferenceNames();
   const { amount, unitAmount, quantity } = useAmounts();
+  const { of } = useQuantities();
   const code = purchase.currency.code;
   const product = item.product;
   const label = product ? names.product(product) : '—';
@@ -376,12 +354,32 @@ function Line({ item, purchase }: { item: PurchaseItem; purchase: Purchase }) {
           )}
           {!isZero(item.charges_share.replace('-', '')) && ` (${t('purchase.chargesIncluded')})`}
         </p>
+        {product && purchase.status !== 'draft' && purchase.status !== 'cancelled' && (
+          <Progress item={item} of={(value) => of(value, product.base_unit)} />
+        )}
         {item.notes && <p className={`break-words ${muted}`}>{item.notes}</p>}
       </div>
       <bdi className="whitespace-nowrap font-medium tabular-nums">
         {amount(item.line_total, code)}
       </bdi>
     </li>
+  );
+}
+
+/** Ce qui est arrivé d'une ligne, quand ce n'est pas toute la quantité commandée. */
+function Progress({ item, of }: { item: PurchaseItem; of: (value: string) => string }) {
+  const { t } = useI18n();
+  const { quantity_received: received, quantity_missing: missing } = item;
+  if (isZero(missing) && (isZero(received) || isZero(remainingOf(item)))) return null;
+  return (
+    <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
+      <Dotted
+        parts={[
+          t('reception.received', { amount: of(received) }),
+          !isZero(missing) && t('reception.missing', { amount: of(missing) }),
+        ]}
+      />
+    </p>
   );
 }
 

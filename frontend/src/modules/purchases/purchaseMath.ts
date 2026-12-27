@@ -1,4 +1,4 @@
-import type { PriceBasis, Product, Unit } from '../../shared/types';
+import type { PriceBasis, Product, PurchaseItem, Unit } from '../../shared/types';
 import {
   add,
   divide,
@@ -8,6 +8,7 @@ import {
   parseDecimal,
   round,
   subtract,
+  trimDecimal,
 } from '../../shared/utils/decimal';
 
 /*
@@ -77,4 +78,19 @@ export function purchasePreview(lineTotals: string[], charges: ChargesInput, rat
 
   const total = round(subtract(add(subtotal, ...(extra as string[])), discount), 6);
   return { subtotal, total, dzd: rate ? round(multiply(total, rate), 6) : null };
+}
+
+/** Ce qui n'est ni arrivé, ni déclaré manquant, en unités de base. */
+export const remainingOf = (item: PurchaseItem) =>
+  subtract(subtract(item.quantity_base, item.quantity_received), item.quantity_missing);
+
+/** Le même reste dans l'unité de l'achat, ou en unités de base si un carton est entamé. */
+export function remainingIn(item: PurchaseItem) {
+  const remaining = remainingOf(item);
+  const content = divide(item.quantity_base, item.quantity, 6);
+  const packs = trimDecimal(divide(remaining, content, 6));
+  const isWhole = !packs.includes('.') && isZero(subtract(multiply(packs, content), remaining));
+  return isWhole
+    ? { quantity: packs, unit_id: item.unit_id }
+    : { quantity: remaining, unit_id: item.product?.base_unit_id ?? item.unit_id };
 }

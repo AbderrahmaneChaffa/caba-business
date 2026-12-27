@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
+import { queryClient } from '../../services/api';
+import type { Dashboard } from '../../shared/types';
 import {
   apiError,
   connectedRoutes,
@@ -55,6 +57,29 @@ describe('tableau de bord', () => {
     renderApp('/dashboard');
     expect(await screen.findByText('2 opérations')).toBeInTheDocument();
     expect(screen.getByText(/45.?000 DA/)).toBeInTheDocument();
+  });
+
+  it('affiche la valeur du stock et ce qu’il faut racheter, selon les droits', async () => {
+    let stock: Dashboard['stock'] = { low: 2, value: '17312.500000' };
+    fakeApi({
+      ...connectedRoutes(),
+      'GET /workspaces/ws-1/dashboard': () => ({ body: makeDashboard({ stock }) }),
+    });
+    const { unmount } = renderApp('/dashboard');
+    expect(await screen.findByText('2 produits sont à racheter.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir la liste' })).toHaveAttribute(
+      'href',
+      '/inventory?state=low'
+    );
+    expect(screen.getByText('Valeur du stock').parentElement).toHaveTextContent('17 313 DA');
+    unmount();
+
+    // Sans accès aux coûts : l'alerte reste, la valeur disparaît
+    stock = { low: 1, value: null };
+    queryClient.clear();
+    renderApp('/dashboard');
+    expect(await screen.findByText('1 produit est à racheter.')).toBeInTheDocument();
+    expect(screen.queryByText('Valeur du stock')).not.toBeInTheDocument();
   });
 
   it('explique la fin de l’essai', async () => {

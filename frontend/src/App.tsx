@@ -89,6 +89,9 @@ const CurrencyExchange = lazy(() =>
 const Inventory = lazy(() =>
   import('./modules/inventory/Inventory').then((m) => ({ default: m.Inventory }))
 );
+const StockPage = lazy(() =>
+  import('./modules/inventory/StockPage').then((m) => ({ default: m.StockPage }))
+);
 const Sales = lazy(() => import('./modules/sales/Sales').then((m) => ({ default: m.Sales })));
 const Customers = lazy(() =>
   import('./modules/customers/Customers').then((m) => ({ default: m.Customers }))
@@ -225,6 +228,10 @@ export function AppRoutes() {
                 <Route element={<RequireModule href="/currency-exchange" />}>
                   <Route path="currency-exchange" element={<CurrencyExchange />} />
                 </Route>
+                <Route element={<RequireModule href="/inventory" />}>
+                  <Route path="inventory" element={<Inventory />} />
+                  <Route path="inventory/:id" element={<StockPage />} />
+                </Route>
                 <Route path="reference" element={<Reference />} />
                 <Route element={<RequireModule href="/team" />}>
                   <Route path="team" element={<Team />} />
@@ -234,7 +241,6 @@ export function AppRoutes() {
                 </Route>
 
                 {/* Modules métier non développés */}
-                <Route path="inventory" element={<Inventory />} />
                 <Route path="sales" element={<Sales />} />
                 <Route path="customers" element={<Customers />} />
                 <Route path="profitability" element={<Profitability />} />

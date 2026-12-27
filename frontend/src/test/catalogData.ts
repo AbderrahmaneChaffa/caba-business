@@ -104,6 +104,9 @@ export const product = (overrides: Partial<Product> = {}): Product => ({
   is_active: true,
   packagings: [{ unit_id: 'unit-ctn', unit: unit('ctn'), quantity: '40.000000' }],
   variants: [],
+  costing_method: 'FIFO',
+  track_inventory: true,
+  min_stock_level: '0.000000',
   ...overrides,
 });
 
@@ -188,6 +191,8 @@ export const purchaseItem = (overrides: Partial<PurchaseItem> = {}): PurchaseIte
   unit: unit('ctn'),
   quantity: '10.000000',
   quantity_base: '400.000000',
+  quantity_received: '0.000000',
+  quantity_missing: '0.000000',
   unit_price: '10.000000',
   price_basis: 'unit',
   discount_percentage: '0.000000',

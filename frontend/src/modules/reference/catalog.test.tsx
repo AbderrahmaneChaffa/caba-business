@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { queryClient } from '../../services/api';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   CURRENCIES,
@@ -497,6 +498,29 @@ describe('produits', () => {
     await user.click(await screen.findByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(api.to(`PUT ${WS}/products/prd-1`)).toHaveLength(1));
     expect(api.to(`PUT ${WS}/products/prd-1`)[0]?.body).not.toHaveProperty('variants');
+  });
+
+  it('règle l’alerte de stock ; le mode de calcul du coût demande la permission des coûts', async () => {
+    const save = async (permissions: string[]) => {
+      const api = fakeApi({
+        ...routes(permissions),
+        [`GET ${WS}/products/prd-1`]: { body: { data: product() } },
+        [`PUT ${WS}/products/prd-1`]: { body: { data: product() } },
+      });
+      const { user, unmount } = renderApp('/products/prd-1/edit');
+      await user.type(await screen.findByLabelText('M’alerter quand il en reste (Pièce)'), '1 200');
+      const costing = screen.queryByLabelText('Coût des pièces vendues');
+      if (costing) await user.selectOptions(costing, 'WAC');
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+      await waitFor(() => expect(api.to(`PUT ${WS}/products/prd-1`)).toHaveLength(1));
+      unmount();
+      queryClient.clear();
+      return api.to(`PUT ${WS}/products/prd-1`)[0]?.body;
+    };
+    const withoutCosts = await save(ALL);
+    expect(withoutCosts).toMatchObject({ min_stock_level: '1200', track_inventory: true });
+    expect(withoutCosts).not.toHaveProperty('costing_method');
+    expect(await save([...ALL, 'manage_landed_costs'])).toMatchObject({ costing_method: 'WAC' });
   });
 });
 

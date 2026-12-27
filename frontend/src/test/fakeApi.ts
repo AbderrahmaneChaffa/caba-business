@@ -116,6 +116,7 @@ export const makeDashboard = (overrides: Partial<Dashboard> = {}): Dashboard => 
     expenses: { count: 0, total: '0.000000' },
     margin: null,
   },
+  stock: null,
   subscription: {
     plan: 'Starter',
     status: 'trial',

@@ -147,6 +147,9 @@ export interface ProductVariant {
   is_active: boolean;
 }
 
+export const COSTING_METHODS = ['FIFO', 'WAC'] as const;
+export type CostingMethod = (typeof COSTING_METHODS)[number];
+
 export interface Product {
   id: string;
   code: string;
@@ -166,6 +169,11 @@ export interface Product {
   sale_unit_id: string | null;
   weight: string | null;
   volume: string | null;
+  costing_method: CostingMethod;
+  /** Faux pour un service ou un emballage : il se reçoit sans entrer en stock. */
+  track_inventory: boolean;
+  /** Quantité à partir de laquelle il faut racheter ; zéro : aucune alerte. */
+  min_stock_level: string;
   is_active: boolean;
   packagings: ProductPackaging[];
   /** Absentes des listes. */
@@ -253,8 +261,8 @@ export interface PaymentMethod {
   is_shared: boolean;
 }
 
-export const PURCHASE_STATUSES = ['draft', 'ordered', 'received', 'cancelled'] as const;
-export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number] | 'partial';
+export const PURCHASE_STATUSES = ['draft', 'ordered', 'partial', 'received', 'cancelled'] as const;
+export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number];
 export const PAYMENT_STATUSES = ['unpaid', 'partial', 'paid'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 /** Le prix saisi vaut pour une unité achetée (carton), une unité de base (pièce) ou toute la ligne. */
@@ -271,6 +279,9 @@ export interface PurchaseItem {
   unit: Unit;
   quantity: string;
   quantity_base: string;
+  /** Arrivées en stock, et jamais arrivées, dans l'unité de base. */
+  quantity_received: string;
+  quantity_missing: string;
   unit_price: string;
   price_basis: PriceBasis;
   discount_percentage: string;

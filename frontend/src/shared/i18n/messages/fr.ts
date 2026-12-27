@@ -1,5 +1,6 @@
 import { costs } from './modules/costs';
 import { expenses } from './modules/expenses';
+import { inventory } from './modules/inventory';
 import { purchases } from './modules/purchases';
 import { admin } from './modules/admin';
 import { team } from './modules/team';
@@ -524,6 +525,7 @@ export const fr = {
   'expenseCategory.other': 'Autre',
 
   ...trips.fr,
+  ...inventory.fr,
   ...purchases.fr,
   ...costs.fr,
   ...expenses.fr,

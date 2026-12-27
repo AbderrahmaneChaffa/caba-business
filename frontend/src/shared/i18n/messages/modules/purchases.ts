@@ -73,10 +73,9 @@ export const purchases = translations(
     'purchase.action.order': 'Commander',
     'purchase.action.receive': 'Réceptionner',
     'purchase.action.reopen': 'Rouvrir',
+    'purchase.reopenItem': 'Rouvrir l’achat {code} ?',
     'purchase.action.restore': 'Reprendre en brouillon',
     'purchase.action.cancel': 'Annuler l’achat',
-    'purchase.receiveHint':
-      'Toute la marchandise est arrivée. Les quantités et les prix ne pourront plus changer.',
     'purchase.cancelItem': 'Annuler l’achat {code}',
     'purchase.cancelHint':
       'L’achat reste visible, mais ne compte plus. Annulez d’abord ses paiements s’il en a.',
@@ -201,10 +200,9 @@ export const purchases = translations(
     'purchase.action.order': 'Place the order',
     'purchase.action.receive': 'Mark as received',
     'purchase.action.reopen': 'Reopen',
+    'purchase.reopenItem': 'Reopen purchase {code}?',
     'purchase.action.restore': 'Turn back into a draft',
     'purchase.action.cancel': 'Cancel the purchase',
-    'purchase.receiveHint':
-      'All the goods have arrived. Quantities and prices can no longer change.',
     'purchase.cancelItem': 'Cancel purchase {code}',
     'purchase.cancelHint':
       'The purchase stays visible but no longer counts. Cancel its payments first if it has any.',
@@ -328,9 +326,9 @@ export const purchases = translations(
     'purchase.action.order': 'تأكيد الطلب',
     'purchase.action.receive': 'تسجيل الاستلام',
     'purchase.action.reopen': 'إعادة الفتح',
+    'purchase.reopenItem': 'إعادة فتح الشراء {code}؟',
     'purchase.action.restore': 'إرجاعه إلى مسودة',
     'purchase.action.cancel': 'إلغاء الشراء',
-    'purchase.receiveHint': 'وصلت البضاعة كلها. لن يمكن تغيير الكميات والأسعار بعد ذلك.',
     'purchase.cancelItem': 'إلغاء الشراء {code}',
     'purchase.cancelHint': 'يبقى الشراء ظاهرًا لكنه لا يُحتسب. ألغِ مدفوعاته أولًا إن وُجدت.',
     'purchase.cancelledBy': 'ألغى {name} هذا الشراء: {label}',

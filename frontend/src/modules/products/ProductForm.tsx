@@ -17,8 +17,14 @@ import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import type { Product, ProductCategory, SupplierOption, Unit } from '../../shared/types';
-import { trimDecimal } from '../../shared/utils/decimal';
+import {
+  COSTING_METHODS,
+  type Product,
+  type ProductCategory,
+  type SupplierOption,
+  type Unit,
+} from '../../shared/types';
+import { isZero, trimDecimal } from '../../shared/utils/decimal';
 import {
   decimalOrNull,
   optionalNumber,
@@ -42,6 +48,11 @@ const toValues = (product: Product | undefined, units: Unit[], supplierId: strin
   base_unit_id: product?.base_unit_id ?? units.find(({ symbol }) => symbol === 'pcs')?.id ?? '',
   purchase_unit_id: product?.purchase_unit_id ?? '',
   sale_unit_id: product?.sale_unit_id ?? '',
+  track_inventory: product?.track_inventory ?? true,
+  // Zéro veut dire « aucune alerte » : le champ reste alors vide
+  min_stock_level:
+    product && !isZero(product.min_stock_level) ? trimDecimal(product.min_stock_level) : '',
+  costing_method: product?.costing_method ?? 'FIFO',
   weight: trimDecimal(product?.weight ?? null),
   volume: trimDecimal(product?.volume ?? null),
   packagings: (product?.packagings ?? []).map(({ unit_id, quantity }) => ({
@@ -116,6 +127,7 @@ function Form({ product, units, categories, suppliers }: FormProps) {
   const { save } = useMutations('products');
   const [params] = useSearchParams();
   const canVariants = can('manage_product_variants');
+  const canCosting = can('manage_landed_costs');
 
   const schema = z.object({
     name: requiredText(t),
@@ -130,6 +142,9 @@ function Form({ product, units, categories, suppliers }: FormProps) {
     base_unit_id: z.string().min(1, t('validation.required')),
     purchase_unit_id: z.string(),
     sale_unit_id: z.string(),
+    track_inventory: z.boolean(),
+    min_stock_level: optionalNumber(t),
+    costing_method: z.enum(COSTING_METHODS),
     weight: optionalNumber(t),
     volume: optionalNumber(t),
     packagings: z.array(
@@ -174,7 +189,7 @@ function Form({ product, units, categories, suppliers }: FormProps) {
     ));
 
   const onSubmit = submit(async (values) => {
-    const { variants: rows, supplier_id, ...rest } = values;
+    const { variants: rows, supplier_id, costing_method, ...rest } = values;
     const saved = await save(product?.id, {
       ...rest,
       name_fr: textOrNull(values.name_fr),
@@ -186,6 +201,8 @@ function Form({ product, units, categories, suppliers }: FormProps) {
       description: textOrNull(values.description),
       purchase_unit_id: textOrNull(values.purchase_unit_id),
       sale_unit_id: textOrNull(values.sale_unit_id),
+      min_stock_level: decimalOrNull(values.min_stock_level) ?? '0',
+      ...(canCosting && { costing_method }),
       weight: decimalOrNull(values.weight),
       volume: decimalOrNull(values.volume),
       packagings: values.packagings.map(({ unit_id, quantity }) => ({
@@ -388,6 +405,40 @@ function Form({ product, units, categories, suppliers }: FormProps) {
               {...register('volume')}
             />
           </div>
+        </section>
+
+        <section aria-labelledby="product-stock" className="card space-y-4 p-5 sm:p-6">
+          <h2 id="product-stock" className="font-semibold">
+            {t('product.stock')}
+          </h2>
+          <CheckboxField label={t('product.trackInventory')} {...register('track_inventory')} />
+          {errors.track_inventory && (
+            <p className="form-field-error">{errors.track_inventory.message}</p>
+          )}
+          {watch('track_inventory') && (
+            <div className="grid items-start gap-5 sm:grid-cols-2">
+              <DecimalField
+                label={t('product.minStock', { unit: base ? names.unit(base) : '' })}
+                hint={t('product.minStockHint')}
+                error={errors.min_stock_level?.message}
+                {...register('min_stock_level')}
+              />
+              {canCosting && (
+                <SelectField
+                  label={t('product.costing')}
+                  hint={t('product.costingHint')}
+                  error={errors.costing_method?.message}
+                  {...register('costing_method')}
+                >
+                  {COSTING_METHODS.map((method) => (
+                    <option key={method} value={method}>
+                      {t(`product.costing.${method}`)}
+                    </option>
+                  ))}
+                </SelectField>
+              )}
+            </div>
+          )}
         </section>
 
         <fieldset disabled={!canVariants}>

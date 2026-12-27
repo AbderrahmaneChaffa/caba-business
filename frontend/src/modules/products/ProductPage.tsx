@@ -10,6 +10,8 @@ import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Product, Unit } from '../../shared/types';
+import { isZero } from '../../shared/utils/decimal';
+import { ProductStockCard } from '../inventory/ProductStockCard';
 import { PriceHistory } from '../purchases/PriceHistory';
 import { CostPreviewCard } from './CostPreviewCard';
 
@@ -124,6 +126,34 @@ function ProductDetails({ product, units }: { product: Product; units: Unit[] })
             { label: t('product.volume'), value: number(product.volume, 'm³') },
           ]}
         />
+      </DetailSection>
+
+      <DetailSection id="product-stock" title={t('product.stock')}>
+        {product.track_inventory ? (
+          <>
+            {can('view_inventory') && <ProductStockCard product={product} />}
+            <Details
+              items={[
+                {
+                  label: t('stock.minimum'),
+                  value: isZero(product.min_stock_level)
+                    ? t('stock.minimumNone')
+                    : number(product.min_stock_level, product.base_unit.symbol),
+                },
+                ...(can('manage_landed_costs')
+                  ? [
+                      {
+                        label: t('product.costing'),
+                        value: t(`product.costing.${product.costing_method}`),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </>
+        ) : (
+          <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('stock.untracked')}</p>
+        )}
       </DetailSection>
 
       {can('manage_exchange_rates', 'view_purchases', 'view_expenses') && (

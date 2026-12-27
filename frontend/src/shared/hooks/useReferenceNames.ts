@@ -26,7 +26,7 @@ export function useReferenceNames() {
         item.is_shared ? translated(`expenseCategory.${item.slug}`, item.name) : item.name,
       paymentMethod: (item: PaymentMethod) =>
         item.is_shared ? translated(`paymentMethod.${item.name}`, item.name) : item.name,
-      product: (item: Pick<Product, 'name' | 'name_fr' | 'name_ar'>) =>
+      product: (item: Pick<Product, 'name'> & Partial<Pick<Product, 'name_fr' | 'name_ar'>>) =>
         (locale === 'ar' && item.name_ar) || (locale === 'fr' && item.name_fr) || item.name,
       country,
       countries: COUNTRY_CODES.map((code) => ({ code, name: country(code) })).sort((a, b) =>

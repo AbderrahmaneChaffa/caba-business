@@ -31,21 +31,22 @@ type Resource =
 type Item<R extends Resource> = Awaited<ReturnType<(typeof catalogApi)[R]['get']>>;
 
 /** Ce que l'écriture d'une ressource peut changer ailleurs : noms affichés, nombre de produits… */
-const DEPENDENTS: Record<Resource, (Resource | 'suggestedRate' | 'dashboard')[]> = {
+const DEPENDENTS: Record<Resource, (Resource | 'suggestedRate' | 'dashboard' | 'stock')[]> = {
   currencies: ['exchangeRates', 'suppliers', 'trips', 'currencyExchanges', 'purchases', 'expenses'],
-  units: ['products', 'purchases'],
-  categories: ['products'],
+  units: ['products', 'purchases', 'stock'],
+  categories: ['products', 'stock'],
   expenseCategories: ['trips', 'purchases', 'expenses'],
   exchangeRates: ['suggestedRate'],
-  suppliers: ['products', 'purchases'],
+  suppliers: ['products', 'purchases', 'stock'],
   // Un poids renseigné peut débloquer la répartition d'une dépense
-  products: ['categories', 'purchases', 'expenses', 'trips'],
+  products: ['categories', 'purchases', 'expenses', 'trips', 'stock', 'dashboard'],
   trips: ['exchangeRates', 'currencyExchanges', 'purchases', 'expenses'],
   currencyExchanges: ['exchangeRates', 'suggestedRate'],
   paymentMethods: ['purchases'],
-  // Bilan du voyage, historique de prix du produit, totaux du tableau de bord
-  purchases: ['trips', 'products', 'expenses', 'dashboard'],
-  expenses: ['trips', 'purchases', 'dashboard'],
+  // Bilan du voyage, historique de prix du produit, totaux du tableau de bord, marchandise reçue
+  purchases: ['trips', 'products', 'expenses', 'dashboard', 'stock'],
+  // Une dépense tardive change le coût des pièces encore en stock
+  expenses: ['trips', 'purchases', 'dashboard', 'stock'],
 };
 
 /** Identifiant de l'espace courant ; RequireWorkspace garantit qu'il existe. */

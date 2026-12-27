@@ -142,3 +142,55 @@ export async function openAccount(page: Page, request: APIRequestContext) {
   await page.goto('/dashboard');
   await expect(page.getByRole('heading', { name: 'Bonjour Amina Belkacem' })).toBeVisible();
 }
+
+/** Fournisseur, produit en cartons de 40 et argent changé à 250 : le minimum pour acheter. */
+export async function prepare(page: Page) {
+  await page.goto('/suppliers/new');
+  await page.getByLabel('Nom', { exact: true }).fill('Saatçi Toptan');
+  await page.getByLabel('Pays').selectOption('TR');
+  await page.getByLabel('Devise').selectOption({ label: 'EUR · euro' });
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('heading', { name: 'Saatçi Toptan' })).toBeVisible();
+
+  await page.goto('/products/new');
+  await page.getByLabel('Nom', { exact: true }).fill('Montre classique');
+  await page.getByRole('button', { name: 'Ajouter un conditionnement' }).click();
+  await page.getByLabel('Conditionnement', { exact: true }).selectOption({ label: 'Carton (ctn)' });
+  await page.getByLabel('Contenu (Pièce)').fill('40');
+  await page.getByLabel('Unité d’achat habituelle').selectOption({ label: 'Carton (ctn)' });
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('heading', { name: 'Montre classique' })).toBeVisible();
+
+  await page.goto('/trips/new');
+  await page.getByLabel('Nom', { exact: true }).fill('Istanbul');
+  await page.getByLabel('Pays').selectOption('TR');
+  await page.getByLabel('Devise principale').selectOption({ label: 'EUR · euro' });
+  await page.getByLabel('Budget total (DA)').fill('50 000');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('heading', { name: 'Istanbul' })).toBeVisible();
+  await page.getByRole('button', { name: 'Nouvelle opération' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Montant remis').fill('25 000');
+  await dialog.getByLabel('Montant reçu').fill('100');
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('region', { name: 'Change et taux' })).toContainText('100 EUR');
+}
+
+/** 10 cartons de 40 montres à 10 EUR, soit 100 EUR et 25 000 DA. */
+export async function fillOrder(page: Page) {
+  await page
+    .getByRole('region', { name: 'Achats' })
+    .getByRole('link', { name: 'Nouvel achat' })
+    .click();
+  await page
+    .getByLabel('Fournisseur', { exact: true })
+    .selectOption({ label: 'Saatçi Toptan (SUP-0001)' });
+  await expect(page.getByLabel('Devise').locator('option:checked')).toHaveText('EUR · euro');
+  await expect(page.getByText('Vide : 250 DA, votre dernier taux connu.')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Produit 1' }).fill('montre');
+  await page.getByRole('option', { name: /Montre classique/ }).click();
+  await page.getByLabel('Quantité').fill('10');
+  await page.getByLabel('Prix (EUR)').fill('10');
+  await expect(page.getByText('400 pcs')).toBeVisible();
+  await expect(page.getByText(/^25\s000 DA$/)).toBeVisible();
+}

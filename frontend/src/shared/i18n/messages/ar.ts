@@ -1,6 +1,7 @@
 import type { Messages } from './fr';
 import { costs } from './modules/costs';
 import { expenses } from './modules/expenses';
+import { inventory } from './modules/inventory';
 import { purchases } from './modules/purchases';
 import { admin } from './modules/admin';
 import { team } from './modules/team';
@@ -504,6 +505,7 @@ export const ar: Messages = {
   'expenseCategory.other': 'أخرى',
 
   ...trips.ar,
+  ...inventory.ar,
   ...purchases.ar,
   ...costs.ar,
   ...expenses.ar,

@@ -1,5 +1,6 @@
 export * from './admin';
 export * from './catalog';
+export * from './inventory';
 export * from './team';
 
 /** Réponse de GET /user. */
@@ -65,6 +66,8 @@ export interface Dashboard {
     /** Null tant que le module Rentabilité n'existe pas. */
     margin: DashboardTotal | null;
   };
+  /** Null sans accès aux alertes de stock ; valeur nulle sans accès aux coûts de revient. */
+  stock: { low: number; value: string | null } | null;
   subscription: { plan: string; status: string; trial_ends_at: string | null } | null;
   recent_activity: {
     type: 'workspace_created' | 'member_joined' | 'trial_started' | 'subscription_started';

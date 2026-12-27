@@ -13,6 +13,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { MessageId } from '../../shared/i18n/messages/fr';
 import { UPCOMING_MODULES } from '../../shared/navigation';
 import type { Dashboard as DashboardData, DashboardTotal } from '../../shared/types';
+import { isZero } from '../../shared/utils/decimal';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -38,6 +39,7 @@ export function Dashboard() {
     enabled: workspaceId !== '',
     staleTime: 30_000,
   });
+  const stockValue = data?.stock?.value ?? null;
 
   return (
     <div className="space-y-8">
@@ -66,7 +68,11 @@ export function Dashboard() {
       ) : (
         <>
           {data && <TrialNotice subscription={data.subscription} />}
-          <dl aria-busy={!data} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {data?.stock && data.stock.low > 0 && <LowStock count={data.stock.low} />}
+          <dl
+            aria-busy={!data}
+            className={`grid gap-4 sm:grid-cols-2 ${stockValue === null ? 'xl:grid-cols-4' : 'lg:grid-cols-3'}`}
+          >
             {CARDS.map(({ key, label, empty }) => (
               <div key={key} className="card p-5">
                 <dt className="text-sm text-neutral-600 dark:text-neutral-400">{t(label)}</dt>
@@ -79,6 +85,20 @@ export function Dashboard() {
                 </dd>
               </div>
             ))}
+            {stockValue !== null && (
+              <div className="card p-5">
+                <dt className="text-sm text-neutral-600 dark:text-neutral-400">
+                  {t('dashboard.stock')}
+                </dt>
+                <dd className="mt-2">
+                  <Figure
+                    value={isZero(stockValue) ? null : stockValue}
+                    currency={data?.currency ?? ''}
+                    detail={t(isZero(stockValue) ? 'dashboard.stockEmpty' : 'dashboard.stockHint')}
+                  />
+                </dd>
+              </div>
+            )}
           </dl>
         </>
       )}
@@ -143,29 +163,61 @@ function Total({
   currency: string;
   empty: string;
 }) {
-  const { t, formatMoney } = useI18n();
-  if (!total || total.count === 0) {
-    return (
-      <>
+  const { t } = useI18n();
+  return !total || total.count === 0 ? (
+    <Figure value={null} currency={currency} detail={empty} />
+  ) : (
+    <Figure
+      value={total.total}
+      currency={currency}
+      detail={t('dashboard.operations', { count: total.count })}
+    />
+  );
+}
+
+/** Montant et ce qu'il recouvre ; un tiret quand il n'y a encore rien à compter. */
+function Figure({
+  value,
+  currency,
+  detail,
+}: {
+  value: string | null;
+  currency: string;
+  detail: string;
+}) {
+  const { formatMoney } = useI18n();
+  return (
+    <>
+      {value === null ? (
         <span
           aria-hidden="true"
           className="block text-2xl font-semibold text-neutral-400 dark:text-neutral-600"
         >
           —
         </span>
-        <span className="mt-1 block text-sm text-neutral-600 dark:text-neutral-400">{empty}</span>
-      </>
-    );
-  }
-  return (
-    <>
-      <span className="block text-2xl font-semibold tracking-tight">
-        {formatMoney(Number(total.total), currency)}
-      </span>
-      <span className="mt-1 block text-sm text-neutral-600 dark:text-neutral-400">
-        {t('dashboard.operations', { count: total.count })}
-      </span>
+      ) : (
+        <span className="block text-2xl font-semibold tracking-tight">
+          {formatMoney(Number(value), currency)}
+        </span>
+      )}
+      <span className="mt-1 block text-sm text-neutral-600 dark:text-neutral-400">{detail}</span>
     </>
+  );
+}
+
+function LowStock({ count }: { count: number }) {
+  const { t } = useI18n();
+  return (
+    <Alert
+      tone="warning"
+      action={
+        <Button asChild size="sm" variant="outline">
+          <Link to="/inventory?state=low">{t('dashboard.lowStockSee')}</Link>
+        </Button>
+      }
+    >
+      {t('dashboard.lowStock', { count })}
+    </Alert>
   );
 }
 
