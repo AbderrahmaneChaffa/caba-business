@@ -231,6 +231,8 @@ test('la methode de cout et le suivi ne changent que sans stock', function () {
     $this->company->put("products/{$this->product}", ['costing_method' => 'FIFO', 'name' => 'Montre or'])->assertOk();
 
     adjust($this->company, $this->product, ['quantity' => '10'])->assertCreated();
+    $this->company->put("products/{$this->product}", ['costing_method' => 'WAC'], 'staff')->assertForbidden(); // sans acces aux couts
+    $this->company->put("products/{$this->product}", ['min_stock_level' => '5'], 'staff')->assertOk();
     $this->company->put("products/{$this->product}", ['costing_method' => 'WAC'])->assertOk()->assertJsonPath('data.costing_method', 'WAC');
 });
 

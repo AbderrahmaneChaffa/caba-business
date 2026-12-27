@@ -78,7 +78,7 @@ class ProductController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $this->authorizeVariants($request);
+        $this->authorizeFields($request);
         $data = $request->validate($this->rules('required'));
 
         $product = DB::transaction(function () use ($data) {
@@ -100,7 +100,7 @@ class ProductController extends Controller
 
     public function update(Request $request, Workspace $workspace, string $product): ProductResource
     {
-        $this->authorizeVariants($request);
+        $this->authorizeFields($request);
         $product = Product::findOrFail($product);
         $data = $request->validate($this->rules('sometimes', $product));
         $data['code'] ??= $product->code;
@@ -260,12 +260,15 @@ class ProductController extends Controller
         return $variants;
     }
 
-    private function authorizeVariants(Request $request): void
+    /** Modifier un produit ne suffit pas pour ces champs. La methode de cout decide des marges a venir. */
+    private function authorizeFields(Request $request): void
     {
         $role = $request->user()->currentWorkspaceMembership->role;
 
-        if ($request->has('variants') && !$role->hasPermissionTo('manage_product_variants')) {
-            throw new ApiException(403, 'ACCESS_DENIED', 'This action requires the following permission: manage_product_variants');
+        foreach (['variants' => 'manage_product_variants', 'costing_method' => 'manage_landed_costs'] as $field => $permission) {
+            if ($request->has($field) && !$role->hasPermissionTo($permission)) {
+                throw new ApiException(403, 'ACCESS_DENIED', "This action requires the following permission: {$permission}");
+            }
         }
     }
 
