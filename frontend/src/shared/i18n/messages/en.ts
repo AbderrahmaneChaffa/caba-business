@@ -1,4 +1,5 @@
 import type { Messages } from './fr';
+import { costs } from './modules/costs';
 import { expenses } from './modules/expenses';
 import { purchases } from './modules/purchases';
 import { trips } from './modules/trips';
@@ -29,6 +30,8 @@ export const en: Messages = {
   'error.trialExpired': 'The trial period of this workspace has ended.',
   'error.workspaceSuspended': 'This workspace is suspended.',
   'error.validation': 'Correct the highlighted fields, then try again.',
+  'error.resumesSoon':
+    'Too many requests in one minute. This part will appear by itself in a moment.',
   'error.rateLimitedTitle': 'Too many requests in one minute',
   'error.unreachableTitle': 'Cannot reach the server',
 
@@ -510,5 +513,6 @@ export const en: Messages = {
 
   ...trips.en,
   ...purchases.en,
+  ...costs.en,
   ...expenses.en,
 };

@@ -1,11 +1,12 @@
 import type {
   AllocationLine,
-  Expense,
-  ExpenseCategory,
-  TripSummary,
   Currency,
   CurrencyExchange,
   ExchangeRate,
+  Expense,
+  ExpenseCategory,
+  LandedCostLine,
+  LandedCostReport,
   PaymentMethod,
   Product,
   Purchase,
@@ -13,6 +14,7 @@ import type {
   PurchasePayment,
   Supplier,
   Trip,
+  TripSummary,
   Unit,
 } from '../shared/types';
 
@@ -318,6 +320,33 @@ export const allocationLine = (overrides: Partial<AllocationLine> = {}): Allocat
   variant: null,
   quantity_base: '400.000000',
   base_unit: 'pcs',
+  ...overrides,
+});
+
+/** 400 montres à 0,25 EUR, 1,2125 EUR de dépenses chacune, au taux de 250. */
+export const landedCostLine = (overrides: Partial<LandedCostLine> = {}): LandedCostLine => ({
+  ...allocationLine(),
+  version: 2,
+  is_estimated: false,
+  product_cost_dzd: '25000.000000',
+  expenses_dzd: '121250.000000',
+  total_dzd: '146250.000000',
+  unit_cost_dzd: '365.625000',
+  unit_cost: '1.462500',
+  currency: 'EUR',
+  by_category: [{ category: expenseCategory(), amount_dzd: '121250.000000' }],
+  ...overrides,
+});
+
+export const landedCost = (overrides: Partial<LandedCostReport> = {}): LandedCostReport => ({
+  status: 'actual',
+  trip_in_progress: false,
+  pending_dzd: '0.000000',
+  unallocated_dzd: '0.000000',
+  product_cost_dzd: '25000.000000',
+  expenses_dzd: '121250.000000',
+  total_dzd: '146250.000000',
+  items: [landedCostLine()],
   ...overrides,
 });
 

@@ -35,7 +35,7 @@ const DEPENDENTS: Record<Resource, (Resource | 'suggestedRate' | 'dashboard')[]>
   currencies: ['exchangeRates', 'suppliers', 'trips', 'currencyExchanges', 'purchases', 'expenses'],
   units: ['products', 'purchases'],
   categories: ['products'],
-  expenseCategories: ['trips', 'expenses'],
+  expenseCategories: ['trips', 'purchases', 'expenses'],
   exchangeRates: ['suggestedRate'],
   suppliers: ['products', 'purchases'],
   // Un poids renseigné peut débloquer la répartition d'une dépense
@@ -109,6 +109,22 @@ export function useTripSummary(id: string) {
   return useQuery({
     queryKey: queryKeys.business(workspaceId, 'trips', 'summary', id),
     queryFn: () => catalogApi.tripSummary(workspaceId, id),
+  });
+}
+
+export function useLandedCost(of: 'purchases' | 'trips', id: string) {
+  const workspaceId = useWorkspaceId();
+  return useQuery({
+    queryKey: queryKeys.business(workspaceId, of, 'landedCost', id),
+    queryFn: () => catalogApi.landedCost(workspaceId, of, id),
+  });
+}
+
+export function useCostVersions(purchaseId: string, itemId: string) {
+  const workspaceId = useWorkspaceId();
+  return useQuery({
+    queryKey: queryKeys.business(workspaceId, 'purchases', 'costVersions', itemId),
+    queryFn: () => catalogApi.costVersions(workspaceId, purchaseId, itemId),
   });
 }
 

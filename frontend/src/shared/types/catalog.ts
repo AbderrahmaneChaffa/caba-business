@@ -282,6 +282,8 @@ export interface PurchaseItem {
   line_total_dzd: string;
   cost_per_base_unit: string;
   cost_per_base_unit_dzd: string;
+  /** Dépenses comprises. Absent pour un rôle qui ne voit pas les coûts de revient. */
+  landed_cost_per_unit_dzd?: string | null;
   notes: string | null;
 }
 
@@ -386,6 +388,51 @@ export interface ExpenseAllocation extends AllocationLine {
   basis: string;
   amount_dzd: string;
   percentage: string;
+}
+
+/** Coût d'une ligne d'achat, dépenses comprises. */
+export interface LandedCostLine extends AllocationLine {
+  version: number;
+  is_estimated: boolean;
+  product_cost_dzd: string;
+  expenses_dzd: string;
+  total_dzd: string;
+  unit_cost_dzd: string;
+  /** Même coût dans la devise de l'achat, à son taux. */
+  unit_cost: string;
+  currency: string;
+  by_category: { category: ExpenseCategory; amount_dzd: string }[];
+}
+
+export interface LandedCostReport {
+  /** Incomplet : des dépenses connues manquent encore. Estimé : aucune ne manque, mais une est approximative. */
+  status: 'actual' | 'estimated' | 'incomplete';
+  trip_in_progress: boolean;
+  pending_dzd: string;
+  unallocated_dzd: string;
+  product_cost_dzd: string;
+  expenses_dzd: string;
+  total_dzd: string;
+  /** Pour un voyage seulement : dépenses qu'aucun produit ne porte, et coût total. */
+  not_carried_dzd?: string;
+  trip_total_dzd?: string;
+  items: LandedCostLine[];
+}
+
+export interface CostVersion {
+  version: number;
+  is_current: boolean;
+  is_estimated: boolean;
+  product_cost_dzd: string;
+  expenses_dzd: string;
+  total_dzd: string;
+  quantity_base: string;
+  unit_cost_dzd: string;
+  /** Codes des dépenses prises en compte. */
+  expenses: string[];
+  calculated_at: string;
+  /** Null pour un recalcul lancé hors de l'application. */
+  calculated_by: string | null;
 }
 
 export interface AllocationPreview {

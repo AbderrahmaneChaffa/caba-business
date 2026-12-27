@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { queryKeys, workspaceApi } from '../api';
+import { queryKeys, retryOutage, workspaceApi } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import type { WorkspaceSummary } from '../../shared/types';
@@ -29,6 +29,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     queryKey: queryKeys.workspaces.all(),
     queryFn: workspaceApi.list,
     enabled: isVerified,
+    // Rien d'autre à l'écran : mieux vaut dire tout de suite combien de temps attendre
+    retry: retryOutage,
   });
   const workspaces = isVerified ? (data ?? NONE) : NONE;
 

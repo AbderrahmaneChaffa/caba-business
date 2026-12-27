@@ -1,6 +1,13 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { authApi, queryKeys, toApiFailure, type LoginPayload, type RegisterPayload } from '../api';
+import {
+  authApi,
+  queryKeys,
+  retryOutage,
+  toApiFailure,
+  type LoginPayload,
+  type RegisterPayload,
+} from '../api';
 import { useAuthStore } from '../../store/authStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import type { User } from '../../shared/types';
@@ -31,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: queryKeys.auth.user(),
     queryFn: authApi.me,
     enabled: token !== null,
+    retry: retryOutage,
   });
   const user = token ? (data ?? null) : null;
 

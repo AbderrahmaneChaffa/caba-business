@@ -1,3 +1,4 @@
+import { costs } from './modules/costs';
 import { expenses } from './modules/expenses';
 import { purchases } from './modules/purchases';
 import { trips } from './modules/trips';
@@ -30,6 +31,8 @@ export const fr = {
   'error.trialExpired': 'La période d’essai de cet espace est terminée.',
   'error.workspaceSuspended': 'Cet espace de travail est suspendu.',
   'error.validation': 'Corrigez les champs signalés, puis réessayez.',
+  'error.resumesSoon':
+    'Trop de demandes en une minute. Cette partie s’affichera d’elle-même dans un instant.',
   'error.rateLimitedTitle': 'Trop de requêtes en une minute',
   'error.unreachableTitle': 'Connexion au serveur impossible',
 
@@ -522,6 +525,7 @@ export const fr = {
 
   ...trips.fr,
   ...purchases.fr,
+  ...costs.fr,
   ...expenses.fr,
 } as const;
 

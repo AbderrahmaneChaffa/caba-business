@@ -4,7 +4,7 @@ import { breathe, demoAccounts, loginAs, ready, shot, watchErrors } from './help
 /** Ce que chaque rôle voit et peut faire, avec les comptes créés par « php artisan demo:setup ». */
 interface Access {
   menu: string[];
-  /** Page, bouton ou lien, et les rôles qui doivent le voir. */
+  /** Page, puis bouton, lien ou bloc, et si le rôle doit le voir. */
   actions: Record<string, boolean>;
   /** Pages absentes du menu : leur adresse directe doit être refusée. */
   refused: string[];
@@ -35,6 +35,7 @@ const ROLES: Record<string, Access> = {
       '/purchases/DEMO-A2 > Réceptionner': true,
       '/purchases/DEMO-A2 > Modifier': true,
       '/purchases/DEMO-A2 > Ajouter un paiement': true,
+      '/purchases/DEMO-A1 > Coût de revient': true,
       '/expenses > Nouvelle dépense': true,
       '/expenses/DEMO-D7 > Approuver': true,
       '/expenses/DEMO-D7 > Modifier': true,
@@ -56,6 +57,7 @@ const ROLES: Record<string, Access> = {
       '/purchases/DEMO-A2 > Réceptionner': true,
       '/purchases/DEMO-A2 > Modifier': true,
       '/purchases/DEMO-A2 > Ajouter un paiement': true,
+      '/purchases/DEMO-A1 > Coût de revient': true,
       '/expenses > Nouvelle dépense': true,
       '/expenses/DEMO-D7 > Approuver': true,
       '/expenses/DEMO-D7 > Modifier': true,
@@ -77,6 +79,7 @@ const ROLES: Record<string, Access> = {
       '/purchases/DEMO-A2 > Réceptionner': true,
       '/purchases/DEMO-A2 > Modifier': true,
       '/purchases/DEMO-A2 > Ajouter un paiement': true,
+      '/purchases/DEMO-A1 > Coût de revient': true,
       '/expenses > Nouvelle dépense': true,
       '/expenses/DEMO-D7 > Approuver': false,
       '/expenses/DEMO-D7 > Modifier': true,
@@ -98,6 +101,7 @@ const ROLES: Record<string, Access> = {
       '/purchases/DEMO-A2 > Réceptionner': true,
       '/purchases/DEMO-A2 > Modifier': true,
       '/purchases/DEMO-A2 > Ajouter un paiement': false,
+      '/purchases/DEMO-A1 > Coût de revient': false,
       '/expenses > Nouvelle dépense': true,
       '/expenses/DEMO-D7 > Approuver': false,
       '/expenses/DEMO-D7 > Modifier': true,
@@ -124,6 +128,7 @@ const ROLES: Record<string, Access> = {
       '/purchases/DEMO-A2 > Réceptionner': false,
       '/purchases/DEMO-A2 > Modifier': false,
       '/purchases/DEMO-A2 > Ajouter un paiement': true,
+      '/purchases/DEMO-A1 > Coût de revient': true,
       '/expenses > Nouvelle dépense': false,
       '/expenses/DEMO-D7 > Approuver': true,
       '/expenses/DEMO-D7 > Modifier': false,
@@ -167,7 +172,8 @@ for (const [role, { menu, actions, refused }] of Object.entries(ROLES)) {
       const action = page
         .getByRole('main')
         .getByRole('button', { name, exact: true })
-        .or(page.getByRole('main').getByRole('link', { name, exact: true }));
+        .or(page.getByRole('main').getByRole('link', { name, exact: true }))
+        .or(page.getByRole('main').getByRole('region', { name, exact: true }));
       await expect(action, `${role} : ${target}`).toHaveCount(visible ? 1 : 0);
     }
     await shot(page, `50-role-${role}`);

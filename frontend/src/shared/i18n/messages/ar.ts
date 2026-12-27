@@ -1,4 +1,5 @@
 import type { Messages } from './fr';
+import { costs } from './modules/costs';
 import { expenses } from './modules/expenses';
 import { purchases } from './modules/purchases';
 import { trips } from './modules/trips';
@@ -28,6 +29,7 @@ export const ar: Messages = {
   'error.trialExpired': 'انتهت الفترة التجريبية لهذه المساحة.',
   'error.workspaceSuspended': 'مساحة العمل هذه موقوفة.',
   'error.validation': 'صحح الحقول المشار إليها ثم أعد المحاولة.',
+  'error.resumesSoon': 'طلبات كثيرة في دقيقة واحدة. سيظهر هذا الجزء تلقائيا بعد لحظات.',
   'error.rateLimitedTitle': 'طلبات كثيرة في دقيقة واحدة',
   'error.unreachableTitle': 'تعذر الاتصال بالخادم',
 
@@ -501,5 +503,6 @@ export const ar: Messages = {
 
   ...trips.ar,
   ...purchases.ar,
+  ...costs.ar,
   ...expenses.ar,
 };

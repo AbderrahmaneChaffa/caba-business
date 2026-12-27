@@ -3,6 +3,7 @@ import type {
   AttachedDocument,
   Conversion,
   CostPreview,
+  CostVersion,
   Currency,
   CurrencyExchange,
   CurrentRate,
@@ -10,13 +11,14 @@ import type {
   ExchangeSummary,
   Expense,
   ExpenseCategory,
+  LandedCostReport,
   Paginated,
   PaymentMethod,
   Product,
   ProductCategory,
   Purchase,
-  PurchaseReference,
   PurchaseItem,
+  PurchaseReference,
   RateSuggestion,
   Supplier,
   SupplierOption,
@@ -116,6 +118,12 @@ export const catalogApi = {
 
   tripSummary: (workspaceId: string, id: string) =>
     read<TripSummary>(`/workspaces/${workspaceId}/trips/${id}/summary`),
+  landedCost: (workspaceId: string, of: 'purchases' | 'trips', id: string) =>
+    read<LandedCostReport>(`/workspaces/${workspaceId}/${of}/${id}/landed-cost`),
+  costVersions: (workspaceId: string, purchaseId: string, itemId: string) =>
+    read<CostVersion[]>(
+      `/workspaces/${workspaceId}/purchases/${purchaseId}/items/${itemId}/landed-costs`
+    ),
 
   setPurchaseStatus: async (workspaceId: string, id: string, payload: Payload) =>
     (

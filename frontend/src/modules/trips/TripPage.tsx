@@ -19,6 +19,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { MessageId } from '../../shared/i18n/messages/fr';
 import type { Trip, TripStatus, TripSummary } from '../../shared/types';
 import { add, isNegative, isZero, subtract } from '../../shared/utils/decimal';
+import { LandedCosts } from '../costs/LandedCosts';
 import { ExpenseList } from '../expenses/ExpenseList';
 import { PurchaseList } from '../purchases/PurchaseList';
 import { TripRates } from './TripRates';
@@ -77,6 +78,7 @@ function TripDetails({ trip }: { trip: Trip }) {
       {can('view_expenses') && (
         <ExpenseList by="trip_id" id={trip.id} canAdd={trip.status !== 'cancelled'} />
       )}
+      {can('manage_landed_costs') && <LandedCosts of="trips" id={trip.id} />}
       {can('manage_exchange_rates', 'view_purchases', 'view_expenses') && <TripRates trip={trip} />}
       <Documents owner="trips" id={trip.id} canEdit={canEdit} defaultType="other" />
     </div>

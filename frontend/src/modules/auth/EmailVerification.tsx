@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { authApi, queryKeys, toApiFailure } from '../../services/api';
+import { authApi, queryKeys, toApiFailure, retryOutage } from '../../services/api';
 import { useAuth } from '../../services/auth/AuthContext';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
@@ -48,6 +48,7 @@ function ConfirmLink({ id, query }: { id: string; query: string }) {
       return true;
     },
     staleTime: Infinity,
+    retry: retryOutage,
   });
 
   if (isPending) {

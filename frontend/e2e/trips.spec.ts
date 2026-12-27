@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoOverflow, openAccount, shot, watchErrors } from './helpers';
+import { breathe, expectNoOverflow, openAccount, shot, watchErrors } from './helpers';
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP4z8CAB+GTG8HSALfKY52fTcuYAAAAAElFTkSuQmCC',
@@ -110,6 +110,7 @@ test('voyage : budget, change à 250, surcoût de 4,17 %, pièce jointe et annul
   await expect(page.getByText(/Annulée par Amina Belkacem : Saisie en double/)).toBeVisible();
   await expect(page.getByRole('region', { name: 'Par devise' })).not.toContainText('TRY');
 
+  await breathe(page);
   // Un voyage utilisé ne se supprime pas ; annulé, il se ferme aux opérations
   await menu.getByRole('link', { name: 'Voyages' }).click();
   await shot(page, '35-voyages');

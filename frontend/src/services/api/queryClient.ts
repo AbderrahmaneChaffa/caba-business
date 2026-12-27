@@ -1,15 +1,23 @@
 import { QueryClient } from '@tanstack/react-query';
 import { toApiFailure } from './errors';
 
+/** Panne passagère. Un refus de l'API (4xx) ne changera pas à la tentative suivante. */
+export const retryOutage = (failureCount: number, error: unknown) => {
+  const { status } = toApiFailure(error);
+  return (status === 0 || status >= 500) && failureCount < 2;
+};
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 1000 * 60 * 5, // 5 minutes
       gcTime: 1000 * 60 * 30, // 30 minutes (formerly cacheTime)
-      // Un refus de l'API (4xx) ne changera pas à la tentative suivante
-      retry: (failureCount, error) => {
-        const { status } = toApiFailure(error);
-        return (status === 0 || status >= 500) && failureCount < 2;
+      // Limite de requêtes atteinte : la lecture reprend d'elle-même après le délai indiqué par l'API
+      retry: (failureCount, error) =>
+        toApiFailure(error).status === 429 ? failureCount < 3 : retryOutage(failureCount, error),
+      retryDelay: (failureCount, error) => {
+        const { retryAfter } = toApiFailure(error);
+        return 1000 * (retryAfter ? retryAfter + 1 : 2 ** failureCount);
       },
       refetchOnWindowFocus: false,
       refetchOnReconnect: true,

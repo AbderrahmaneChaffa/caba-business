@@ -52,6 +52,11 @@ export function PriceHistory({ product }: { product: Product }) {
                           {unitAmount(item.cost_per_base_unit_dzd)} / {symbol}
                         </bdi>
                       )}
+                      {item.landed_cost_per_unit_dzd && (
+                        <bdi className="block whitespace-nowrap text-sm font-medium">
+                          {t('landed.landed', { amount: unitAmount(item.landed_cost_per_unit_dzd) })}
+                        </bdi>
+                      )}
                     </span>
                   </li>
                 );

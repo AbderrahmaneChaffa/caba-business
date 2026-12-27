@@ -26,6 +26,7 @@ import type { MessageId } from '../../shared/i18n/messages/fr';
 import type { Purchase, PurchaseItem, PurchasePayment, PurchaseStatus } from '../../shared/types';
 import { isNegative, isZero } from '../../shared/utils/decimal';
 import { todayIn } from '../../shared/utils/forms';
+import { LandedCosts } from '../costs/LandedCosts';
 import { ExpenseList } from '../expenses/ExpenseList';
 import { PaymentForm } from './PaymentForm';
 import { PurchaseBadges } from './PurchaseBadges';
@@ -136,6 +137,7 @@ function PurchaseDetails({ purchase }: { purchase: Purchase }) {
       {can('view_expenses') && (
         <ExpenseList by="purchase_id" id={purchase.id} canAdd={purchase.status !== 'cancelled'} />
       )}
+      {can('manage_landed_costs') && <LandedCosts of="purchases" id={purchase.id} />}
       <Documents
         owner="purchases"
         id={purchase.id}

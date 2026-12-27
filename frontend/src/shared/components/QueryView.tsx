@@ -6,7 +6,14 @@ import { Alert } from './Alert';
 import { Button } from './Button';
 
 interface QueryViewProps<T> {
-  query: { data: T | undefined; error: unknown; isFetching: boolean; refetch: () => unknown };
+  query: {
+    data: T | undefined;
+    error: unknown;
+    /** Échec de la dernière tentative, quand une autre est prévue. */
+    failureReason?: unknown;
+    isFetching: boolean;
+    refetch: () => unknown;
+  };
   children: (data: T) => ReactNode;
 }
 
@@ -37,9 +44,14 @@ export function QueryView<T>({ query, children }: QueryViewProps<T>) {
       </Alert>
     );
   }
+  const limited = query.failureReason ? toApiFailure(query.failureReason).status === 429 : false;
   return (
     <div role="status" className="space-y-3">
-      <span className="sr-only">{t('common.loading')}</span>
+      {limited ? (
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('error.resumesSoon')}</p>
+      ) : (
+        <span className="sr-only">{t('common.loading')}</span>
+      )}
       <div className="skeleton h-12" />
       <div className="skeleton h-12" />
       <div className="skeleton h-12" />

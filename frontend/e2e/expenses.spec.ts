@@ -109,7 +109,20 @@ test('dépense : répartition au poids, à la main, budget du voyage et annulati
   const budget = page.getByRole('region', { name: 'Budget' });
   await expect(budget).toContainText(/Achats100\s000 DADépenses30\s000 DA/);
   await expect(budget).toContainText(/Dépassement : 30\s000 DA/);
+  // Le coût d'une montre : 30 EUR l'unité, plus sa part du transport
+  const costs = page.getByRole('region', { name: 'Coût de revient' });
+  await expect(costs).toContainText(/Montre.*10\s000 DApar pcssoit 40 EUR/);
+  await expect(costs).toContainText(/Coût du voyage130\s000 DA/);
+  await costs.getByText('Détail').first().click();
+  await expect(costs.getByRole('row', { name: /Transport et expédition/ }).first()).toContainText(
+    /2\s500 DA25\s000 DA/
+  );
   await shot(page, '61-voyage-budget', true);
+  await costs.getByRole('button', { name: 'Versions du coût' }).first().click();
+  await expect(dialog.getByRole('listitem').first()).toContainText('En vigueur');
+  await expect(dialog.getByRole('listitem').last()).toContainText(/7\s500 DA \/ pcs/);
+  await shot(page, '63-versions-cout');
+  await dialog.getByRole('button', { name: 'Fermer' }).click();
 
   await page.goto(expenseUrl);
   await page.getByRole('button', { name: 'Annuler la dépense' }).click();
@@ -122,13 +135,20 @@ test('dépense : répartition au poids, à la main, budget du voyage et annulati
   expect(errors).toEqual([]);
 });
 
-test('dépenses : liste, saisie et fiche sur téléphone, tablette et en arabe', async ({ page }) => {
+test('dépenses et coûts : liste, saisie et fiches sur téléphone, tablette et en arabe', async ({
+  page,
+}) => {
   test.skip(!demoAccounts.has('owner'), 'E2E_DEMO_FILE absent : lancer « php artisan demo:setup »');
   test.setTimeout(150_000);
   const errors = watchErrors(page);
   await loginAs(page, 'owner');
   await page.goto('/expenses?search=Inspection');
   const detail = await page.getByRole('link', { name: /Inspection/ }).getAttribute('href');
+  await page.goto('/purchases?search=DEMO-A1');
+  const purchase = await page
+    .getByRole('row', { name: /DEMO-A1/ })
+    .getByRole('link')
+    .getAttribute('href');
 
   for (const [width, name, language] of [
     [390, 'telephone', null],
@@ -146,9 +166,12 @@ test('dépenses : liste, saisie et fiche sur téléphone, tablette et en arabe',
       ['/expenses', 'liste'],
       ['/expenses/new', 'saisie'],
       [detail ?? '', 'fiche'],
+      [purchase ?? '', 'cout'],
     ] as const) {
       await page.goto(path);
       await ready(page);
+      const details = page.locator('details');
+      if (await details.count()) await details.first().locator('summary').click();
       await expectNoOverflow(page);
       await shot(page, `62-depense-${label}-${name}`, true);
     }
