@@ -20,7 +20,7 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | 7 | Clients et ventes | **Terminée** (27 décembre 2026) | 6 |
 | 8 | Factures et créances | **Terminée** (27 décembre 2026) | 7 |
 | 9 | Rentabilité, prix de vente, marges | **Terminée** (27 décembre 2026) | 5, 7 |
-| 10 | IA : voix, extraction, OCR | À faire | 3, 4, 7 |
+| 10 | IA : voix, extraction, OCR | **Développée** (27 décembre 2026) ; lecture réelle à vérifier avec votre clé NVIDIA | 3, 4, 7 |
 | 11 | Rapports et exports | À faire | 9 |
 | 12 | Abonnements et paiements SaaS | Partielle | 0 |
 | 13 | PWA, synchronisation, notifications | Partielle | 3, 4 |
@@ -222,11 +222,24 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 
 ### Phase 10 : IA
 
-Interface indépendante du fournisseur, NVIDIA en premier, voix, OCR, quotas. L'IA propose, la personne confirme, Laravel calcule.
+**Compris**
+- Une phrase écrite ou dictée, en français, arabe ou anglais, ouvre un achat, une dépense ou une vente déjà remplis.
+- La photo ou le PDF d'une facture ou d'un reçu fait de même, puis se joint à la fiche.
+- Questions sur ses chiffres : solde d'un client, stock, prix, résultat d'un voyage, bénéfice, dépenses. Les chiffres affichés sont ceux de l'application.
+- Création sur place d'un fournisseur, d'un client ou d'un produit inconnu.
+- Quota mensuel par offre, consommation par personne, coupure générale par l'administration.
+- Service d'IA interchangeable : NVIDIA d'abord, tout service compatible ensuite.
 
 **Validé si** : aucune écriture sans confirmation. L'application reste utilisable quand l'IA est en panne. Les textes envoyés ne contiennent que les données de l'espace concerné.
 
-**Il faut de votre part** : une clé NVIDIA, un choix de service de reconnaissance vocale, des enregistrements réels en français et en arabe algérien.
+**Résultat** : ces trois critères sont vérifiés par 14 tests backend, 22 tests d'écran et 2 parcours dans un navigateur, avec un service d'IA simulé. [Règles](docs/REGLES_METIER.md#assistant-de-saisie).
+
+**Reste à vérifier** : la qualité de lecture du vrai service. La clé enregistrée aujourd'hui est un texte d'exemple. Une fois la vraie clé en place, `php artisan ai:check` donne la réponse. Il faudra ensuite l'essayer sur vos propres factures et vos phrases en arabe algérien.
+
+**Limites connues**
+- La dictée dépend du navigateur : Chrome, Edge et Safari la proposent, pas Firefox. NVIDIA ne propose pas de reconnaissance vocale en français ni en arabe.
+- 3 pages au plus par document.
+- L'assistant ne modifie pas une opération déjà enregistrée.
 
 ### Phase 11 : rapports et exports
 

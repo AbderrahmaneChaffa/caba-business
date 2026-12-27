@@ -216,6 +216,32 @@ Pour un voyage, trois chiffres à ne pas confondre :
 
 Pas encore géré : impôt sur le bénéfice (à voir avec un comptable), rentabilité par client.
 
+## Assistant de saisie
+
+Code : [Assistant](../backend/app/Services/Assistant.php) et [EntryReader](../backend/app/AI/EntryReader.php).
+
+**Le service d'IA lit, l'application vérifie, la personne enregistre.** L'assistant ouvre le formulaire habituel, déjà rempli. Il ne crée, ne modifie et ne valide rien.
+
+- **Aucun calcul par l'IA.** Elle relève des quantités et des prix ; les totaux, les conversions et les taux viennent de Laravel. À une question (« combien me doit Karim ? »), elle dit seulement de quoi il s'agit, et l'application affiche ses propres chiffres.
+- **Ce qui part** : la phrase, ou la photo, avec les listes d'unités, de devises et de catégories de dépenses. Jamais les clients, fournisseurs, produits ou montants enregistrés. Le rapprochement des noms se fait sur notre serveur.
+- **Un nom proche n'est retenu que s'il n'y a pas de doute.** Sinon les fiches possibles sont proposées. Un nom inconnu peut être créé en un clic, sans quitter la saisie.
+- Une valeur impossible (nombre négatif, date à venir, unité inconnue) est laissée vide, pas devinée.
+- Le formulaire signale : un total imprimé différent des lignes, une facture ou un fichier déjà enregistrés, un conditionnement différent de la fiche, un montant peut-être dit en centimes, une vente annoncée en devise.
+- La photo ou le PDF lu se joint à l'achat ou à la dépense au moment de l'enregistrement. 3 pages au plus. La photo est réduite dans le navigateur avant l'envoi.
+- **Les droits restent les mêmes.** Sans le droit de créer une vente, l'assistant n'en prépare pas. Sans le droit de voir une fiche, il ne dit pas si elle existe.
+- La dictée utilise la reconnaissance vocale du navigateur, qui peut transmettre le son à son éditeur. Le texte dicté s'affiche et se corrige avant l'envoi.
+
+Selon l'offre : phrases écrites dès « Starter », dictée et photos avec « Pro » et « Business ». Chaque offre a un nombre de jetons par mois (un jeton est un petit morceau de texte ou d'image). Le compteur repart le 1er du mois ; la dernière lecture du mois peut dépasser un peu. 20 demandes par minute au plus pour un espace.
+
+L'administration de la plateforme peut couper l'assistant pour tous. Il s'éteint aussi seul si aucune clé n'est renseignée. Dans tous les cas, la saisie à la main fonctionne.
+
+Pour le mettre en service : écrire la clé dans `NVIDIA_API_KEY` (`backend/.env`), puis vérifier. La commande lit deux phrases et un reçu fabriqués, compare le résultat attendu et n'affiche jamais la clé :
+
+```bash
+docker compose restart php-fpm queue
+docker compose exec php-fpm php artisan ai:check
+```
+
 ## Équipe et droits
 
 - Un espace a un seul propriétaire. Ce rôle ne se donne pas et l'accès du propriétaire ne se modifie pas.

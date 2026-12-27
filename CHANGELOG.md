@@ -5,6 +5,38 @@
 
 ---
 
+## [0.16.0] - 2026-12-27 (phase 10 : assistant de saisie)
+
+### Ajouté
+- Page « Assistant » : une phrase écrite ou dictée, en français, arabe ou anglais, ouvre un achat, une dépense ou une vente déjà remplis. Rien n'est enregistré sans la personne.
+- Lecture d'une facture ou d'un reçu en photo ou en PDF. Le fichier se joint ensuite à la fiche.
+- Questions sur ses chiffres : solde d'un client, stock, prix, voyage, bénéfice, dépenses.
+- Alertes avant d'enregistrer : facture déjà saisie, fichier déjà joint, total qui ne correspond pas aux lignes.
+- Création sur place d'un fournisseur ou d'un produit inconnu.
+- Quota mensuel selon l'offre et consommation par personne.
+- Administration : état de l'assistant, interrupteur général, consommation par espace.
+- Commande `ai:check`, qui vérifie la clé du service sans l'afficher.
+- Dépenses : filtre par dates.
+
+### Modifié
+- La page d'accueil ne présente plus que des fonctions disponibles.
+- La taille des pièces jointes s'affiche dans la langue de la personne.
+
+### Sécurité
+- Seule la phrase ou la photo part vers le service d'IA. Clients, fournisseurs, produits et montants enregistrés restent sur le serveur.
+- Le micro est autorisé pour l'application seule.
+
+### Dépendances
+- `pdfjs-dist` pour lire les PDF dans le navigateur. Après la mise à jour : `npm install` dans `frontend`.
+
+### Migration
+- 1 migration : une colonne pour reconnaître un fichier déjà joint. Aucune donnée existante modifiée.
+
+### À faire de votre côté
+- Remplacer la clé d'exemple par une vraie clé NVIDIA dans `backend/.env`. D'ici là, la page indique que l'assistant n'est pas disponible.
+
+---
+
 ## [0.15.0] - 2026-12-27 (phase 9 : prix de vente et rentabilité)
 
 ### Ajouté
