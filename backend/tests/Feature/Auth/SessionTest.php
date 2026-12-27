@@ -99,6 +99,31 @@ test('login attempts are limited without blocking normal navigation', function (
     $this->withToken($token)->getJson('/api/v1/user')->assertOk();
 });
 
+test('a forged address does not give more login attempts', function () {
+    $attempt = fn (int $i) => $this->withHeader('X-Forwarded-For', "203.0.113.{$i}")
+        ->postJson('/api/v1/auth/login', ['email' => 'user@example.com', 'password' => 'faux']);
+
+    foreach (range(1, 5) as $i) {
+        $attempt($i)->assertUnauthorized();
+    }
+    $attempt(6)->assertTooManyRequests();
+
+    // Un serveur declare devant l'application transmet, lui, la vraie adresse
+    config(['trustedproxy.proxies' => '127.0.0.1']);
+    $attempt(7)->assertUnauthorized();
+});
+
+test('announcements and public settings have their own request budget', function () {
+    $token = ($this->login)()->assertOk()['token'];
+    $remaining = fn () => (int) $this->withToken($token)->getJson('/api/v1/user')->assertOk()->headers->get('X-RateLimit-Remaining');
+    $before = $remaining();
+    foreach (range(1, 5) as $ignored) {
+        $this->withToken($token)->getJson('/api/v1/platform')->assertOk();
+        $this->withToken($token)->getJson('/api/v1/announcements')->assertOk();
+    }
+    expect($remaining())->toBe($before - 1);
+});
+
 test('the password reset link points to the application and closes open sessions', function () {
     Notification::fake();
     $token = ($this->login)()->assertOk()['token'];

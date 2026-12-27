@@ -50,6 +50,9 @@ class ApiRateLimiter
         return $response;
     }
 
+    /** Lues par l'application elle-meme a chaque page : elles n'entament pas le quota de travail. */
+    private const NOTICE_ROUTES = ['platform.show', 'announcements.index'];
+
     /**
      * Un compteur par route sensible, distinct du compteur general : sinon la navigation
      * normale epuise la limite de connexion.
@@ -66,6 +69,8 @@ class ApiRateLimiter
 
         $user = $request->user('sanctum');
 
-        return [$user ? "user:{$user->id}" : "ip:{$request->ip()}", self::PER_MINUTE];
+        $scope = in_array($route, self::NOTICE_ROUTES, true) ? 'notices:' : '';
+
+        return [$scope . ($user ? "user:{$user->id}" : "ip:{$request->ip()}"), self::PER_MINUTE];
     }
 }
