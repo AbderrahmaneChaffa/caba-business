@@ -1,23 +1,23 @@
 # Caba Business : état du projet
 
-**Mis à jour le 27 décembre 2026**, après la correction de la phase 1 (référentiels), qui attend votre validation. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
+**Mis à jour le 27 décembre 2026**, après la phase 2 (voyages et change). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
 
 ## En bref
 
-**On peut créer un compte, puis gérer ses fournisseurs, ses produits et ses taux de change, et calculer un prix d'achat à la pièce en dinars.** Les voyages, achats, dépenses, stocks et ventes n'existent pas encore : le coût de revient réel et la marge ne sont donc pas calculés.
+**On peut gérer ses fournisseurs, ses produits et ses taux, préparer un voyage avec son budget, et savoir ce que ses devises ont réellement coûté.** Les achats, dépenses, stocks et ventes n'existent pas encore : le coût de revient réel et la marge ne sont donc pas calculés.
 
 ## Chiffres vérifiés
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 237 réussis, 58 échoués, sur 295 (avant la phase 1 : 144 et 62, sur 206) |
-| Tests frontend | 103 réussis sur 103 |
-| Parcours dans un navigateur (Edge) | 8 réussis sur 8, sur la version compilée |
+| Tests backend | 275 réussis, 55 échoués, sur 330 (avant la phase 1 : 144 et 62, sur 206) |
+| Tests frontend | 120 réussis sur 120 |
+| Parcours dans un navigateur (Edge) | 10 réussis sur 10, sur la version compilée |
 | `npm run build` | Réussi (audit : échec) |
 | Erreurs TypeScript et ESLint | 0 |
-| Migrations | 70, toutes appliquées |
+| Migrations | 73, toutes appliquées |
 
-Les 58 échecs backend existaient avant la phase 1. Ils viennent surtout de modules absents, de la double authentification et des invitations ; l'[audit de reprise](docs/audit/AUDIT_REPRISE.md) les classe un par un. Aucune assertion n'a été modifiée pour réduire ce nombre.
+Les 55 échecs backend existaient avant la phase 1. Ils viennent surtout de modules absents, de la double authentification et des invitations ; l'[audit de reprise](docs/audit/AUDIT_REPRISE.md) les classe un par un. Aucune assertion n'a été modifiée pour réduire ce nombre.
 
 ## État par domaine
 
@@ -31,12 +31,13 @@ Les 58 échecs backend existaient avant la phase 1. Ils viennent surtout de modu
 | Tableau de bord | Opérationnel ; chiffres vides tant que les modules n'existent pas |
 | Fournisseurs, produits (conditionnements, variantes), catégories, unités, devises | Opérationnel |
 | Taux de change historisés, conversion, prix d'achat à la pièce | Opérationnel ; les taux se saisissent à la main |
+| Voyages, budget, carnet de change, pièces jointes | Opérationnel |
 | Mise à jour de l'application dans le navigateur | Automatique au changement de page ; jamais pendant une saisie |
 | Isolation entre entreprises | Fuite connue corrigée et testée sur les routes existantes ; à retester à chaque nouveau module |
 | Membres, rôles, invitations | API partielle, sans écran. **Accepter une invitation échoue** (`WorkspaceInvitation.php:81`) |
 | Abonnements | Essai de 14 jours créé à l'inscription ; ni paiement ni changement d'offre |
 | Double authentification | Non disponible (paquet absent), reportée |
-| Voyages, achats, dépenses, carnet de change, stock, ventes, rentabilité, rapports, voix | Non commencés |
+| Achats, dépenses, stock, ventes, rentabilité, rapports, voix | Non commencés |
 | Docker, développement | Opérationnel |
 | Docker, production et CI/CD | Non validé |
 
@@ -51,6 +52,7 @@ Les 58 échecs backend existaient avant la phase 1. Ils viennent surtout de modu
 ## Rapports détaillés
 
 - [Audit de reprise](docs/audit/AUDIT_REPRISE.md)
+- [Règles de calcul et de gestion](docs/REGLES_METIER.md)
 - [Accéder à la base depuis Windows](docs/ACCES_BASE_DE_DONNEES.md)
 - [Captures d'écran](docs/captures/)
 - [Structure du projet](docs/audit/PROJECT_STRUCTURE_AUDIT.md)

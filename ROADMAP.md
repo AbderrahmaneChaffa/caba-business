@@ -9,12 +9,13 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | # | Phase | État | Dépend de |
 |---|---|---|---|
 | 0 | Socle : comptes, espaces, e-mails, Docker | **Terminée** (sauf double authentification, reportée) | - |
-| 1 | Référentiels : devises, taux, unités, catégories, fournisseurs, produits | **En attente de validation** (27 décembre 2026) | 0 |
-| 2 | Voyages, et carnet de change | À faire, après validation de la phase 1 | 1 |
+| 1 | Référentiels : devises, taux, unités, catégories, fournisseurs, produits | **Terminée et validée** (27 décembre 2026) | 0 |
+| 2 | Voyages, et carnet de change | **Terminée** (27 décembre 2026) | 1 |
 | 3 | Achats et lignes d'achat | À faire | 1, 2 |
 | 4 | Dépenses et répartition des frais | À faire | 2, 3 |
 | 5 | Coût de revient réel | À faire | 3, 4 |
 | 5 bis | Équipe et paramètres de l'espace | À faire | 0 |
+| 5 ter | Administration de la plateforme (`SuperAdmin`) | À faire | 5 bis |
 | 6 | Stocks | À faire | 5 |
 | 7 | Clients et ventes | À faire | 6 |
 | 8 | Factures et paiements | À faire | 7 |
@@ -27,10 +28,11 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 
 ### Écarts avec l'ordre demandé
 
-L'ordre des 14 phases est conservé. Trois précisions :
+L'ordre des 14 phases est conservé. Quatre précisions :
 
 - **Carnet de change ajouté à la phase 2.** Il est obligatoire dans les spécifications mais absent des 14 phases. L'argent se change pour un voyage, et le taux réellement payé sert ensuite aux achats.
 - **Phase 5 bis ajoutée.** L'équipe (membres, invitations, rôles) et les paramètres n'étaient dans aucune phase, alors que les offres payantes vendent plusieurs utilisateurs.
+- **Phase 5 ter ajoutée**, à votre demande : un espace d'administration de la plateforme, séparé des espaces des commerçants. Elle suit l'équipe car elle réutilise les droits et le journal, et précède les abonnements qu'elle devra valider.
 - **Les limites d'une offre sont contrôlées dès qu'un module arrive**, sans attendre la phase 12. Sinon des comptes dépasseraient leur limite avant qu'elle existe.
 
 ## Critères de validation communs à toutes les phases
@@ -75,9 +77,20 @@ L'ordre des 14 phases est conservé. Trois précisions :
 
 ### Phase 2 : voyages et carnet de change
 
-Voyage (destination, dates, budget, statut), taux propres au voyage, opérations de change avec taux effectif et coût du change par rapport au taux officiel.
+**Compris**
+- Voyage : destination, dates, devise principale, budget en dinars avec réserves par catégorie, statut (prévu, en cours, terminé, annulé).
+- Taux propre à un voyage, qui passe avant le taux général dans les saisies de ce voyage.
+- Carnet de change : montant remis, montant reçu, taux obtenu, écart avec le taux officiel, moyenne par devise. Le change entre deux devises étrangères est accepté.
+- Une opération de change ne se modifie pas et ne se supprime pas : elle s'annule, avec un motif et le nom de la personne.
+- Pièces jointes (photo ou PDF, 10 Mo), conservées hors du site public et comptées dans l'espace de stockage de l'offre.
 
 **Validé si** : payer 25 000 DZD pour 100 EUR donne un taux effectif de 250, et un surcoût de 1 000 DZD (4,17 %) face à un taux officiel de 240. Un voyage annulé n'accepte plus d'opération.
+
+**Résultat** : critères vérifiés par 35 tests sur PostgreSQL et 2 parcours dans un navigateur (ordinateur, tablette, téléphone, arabe).
+
+**Limites connues**
+- Revendre des devises restantes contre des dinars n'est pas prévu.
+- Le bilan financier d'un voyage arrive avec les achats et les dépenses ; la comparaison des voyages, avec la rentabilité (phase 9).
 
 ### Phase 3 : achats
 
@@ -102,6 +115,12 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 Écran des membres, correction de l'acceptation d'une invitation, rôles, paramètres de l'espace.
 
 **Validé si** : une personne invitée rejoint l'espace par son e-mail et ne voit que ce que son rôle permet.
+
+### Phase 5 ter : administration de la plateforme
+
+Rôle global `SuperAdmin`, indépendant des espaces et doté de ses propres écrans : utilisateurs, espaces, offres, abonnements, journal global, annonces, état des services. Double authentification obligatoire.
+
+**Validé si** : un propriétaire d'espace n'atteint aucune route d'administration. Le `SuperAdmin` ne lit aucune donnée commerciale sans motif enregistré. Chacune de ses actions sensibles figure dans un journal que personne ne peut modifier depuis l'application.
 
 ### Phase 6 : stocks
 

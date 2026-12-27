@@ -5,6 +5,21 @@
 
 ---
 
+## [0.6.0] - 2026-12-27 (phase 2 : voyages et change)
+
+### Ajouté
+- Voyages avec budget, réserves par catégorie et statut.
+- Carnet de change : taux obtenu, surcoût par rapport au taux officiel, moyenne par devise, annulation avec motif.
+- Taux propre à un voyage, proposé avant le taux général.
+- Pièces jointes privées sur un voyage (JPG, PNG, WebP, PDF).
+- Message clair quand la limite de 60 requêtes par minute est atteinte.
+- 35 tests backend et 2 parcours dans un navigateur.
+
+### Migration
+- 3 migrations additives : voyages, `currency_exchanges`, rattachement des documents.
+
+---
+
 ## [0.5.0] - 2026-12-27 (correction de la phase 1)
 
 ### Corrigé
