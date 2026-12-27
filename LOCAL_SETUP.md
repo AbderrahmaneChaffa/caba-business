@@ -396,8 +396,9 @@ docker compose -f docker-compose.test.yml down
 docker compose exec vite npx vitest run
 ```
 
-Browser journey (registration, e-mail, dashboard, logout). It creates accounts, so it has no default
-target: point it at a throwaway stack, never at the development database.
+Browser journeys (account, then suppliers, rates and products, on desktop and phone). They create
+accounts, so they have no default target: point them at a throwaway stack, never at the development
+database. Registration is limited to 5 per minute and the suite uses all 5: wait a minute between runs.
 
 ```powershell
 cd frontend

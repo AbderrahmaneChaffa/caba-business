@@ -74,6 +74,8 @@ Aucune des 14 phases n'est terminée. Le socle qui les précède l'est.
 
 206 tests : 144 réussis, 62 échoués. **Aucune régression, aucun problème d'environnement.**
 
+*Après la phase 1 : 286 tests, 228 réussis, 58 échoués. Quatre des tests ci-dessous passent désormais (fournisseurs, produits, limite de produits, journal des rôles). Aucun nouvel échec.*
+
 | Catégorie | Nombre | Détail |
 |---|---|---|
 | Fonctionnalité non développée | 48 | 21 RBAC (routes métier absentes, journal d'audit), 21 abonnements, 5 double authentification, 1 inscription par invitation |

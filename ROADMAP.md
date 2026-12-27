@@ -9,8 +9,8 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | # | Phase | État | Dépend de |
 |---|---|---|---|
 | 0 | Socle : comptes, espaces, e-mails, Docker | **Terminée** (sauf double authentification, reportée) | - |
-| 1 | Référentiels : devises, taux, unités, catégories, fournisseurs, produits | **En cours** | 0 |
-| 2 | Voyages, et carnet de change | À faire | 1 |
+| 1 | Référentiels : devises, taux, unités, catégories, fournisseurs, produits | **Terminée** le 27 décembre 2026 | 0 |
+| 2 | Voyages, et carnet de change | **Prochaine** | 1 |
 | 3 | Achats et lignes d'achat | À faire | 1, 2 |
 | 4 | Dépenses et répartition des frais | À faire | 2, 3 |
 | 5 | Coût de revient réel | À faire | 3, 4 |
@@ -63,6 +63,13 @@ L'ordre des 14 phases est conservé. Trois précisions :
 - 10 cartons de 40 pièces à 100 EUR donnent 400 pièces, 10 EUR par carton, 0,25 EUR par pièce et 62,50 DZD par pièce à un taux de 250.
 - Un taux enregistré n'est jamais modifié ; une date passée retrouve le taux de l'époque.
 - Deux espaces peuvent utiliser les mêmes codes et codes-barres.
+
+**Résultat** : les trois critères sont vérifiés par 80 tests sur PostgreSQL (17 de calcul, 32 d'isolation, 31 d'API) et par 2 parcours dans un navigateur, sur ordinateur et sur téléphone. [Captures](docs/captures/).
+
+**Limites connues**
+- Le mode de calcul du coût et le stock minimum existent dans l'API, mais pas à l'écran : ils n'ont d'effet qu'à partir des phases 5 et 6.
+- Un taux se saisit à la main ; aucun service extérieur ne le fournit.
+- Chaque personne est limitée à 60 requêtes par minute, comme l'exigent les spécifications. Un écran en demande 2 à 5.
 
 ### Phase 2 : voyages et carnet de change
 

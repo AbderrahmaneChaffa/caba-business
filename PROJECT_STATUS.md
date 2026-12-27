@@ -1,23 +1,23 @@
 # Caba Business : état du projet
 
-**Mis à jour le 27 décembre 2026**, après la livraison de la première version utilisable. L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
+**Mis à jour le 27 décembre 2026**, après la phase 1 (référentiels). La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
 
 ## En bref
 
-**On peut créer un compte, confirmer son adresse, se connecter et ouvrir son tableau de bord.** Aucun module métier n'est commencé : le tableau de bord affiche donc des états vides.
+**On peut créer un compte, puis gérer ses fournisseurs, ses produits et ses taux de change, et calculer un prix d'achat à la pièce en dinars.** Les voyages, achats, dépenses, stocks et ventes n'existent pas encore : le coût de revient réel et la marge ne sont donc pas calculés.
 
 ## Chiffres vérifiés
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 144 réussis, 62 échoués, sur 206 (audit : 42 sur 145) |
-| Tests frontend | 55 réussis sur 55 (audit : 0) |
-| Parcours dans un navigateur (Edge) | 5 réussis sur 5, en développement et en production |
+| Tests backend | 228 réussis, 58 échoués, sur 286 (avant la phase 1 : 144 et 62, sur 206) |
+| Tests frontend | 86 réussis sur 86 |
+| Parcours dans un navigateur (Edge) | 7 réussis sur 7, en mode développement |
 | `npm run build` | Réussi (audit : échec) |
 | Erreurs TypeScript et ESLint | 0 |
-| Migrations | 64, toutes appliquées |
+| Migrations | 68, toutes appliquées |
 
-Les 62 échecs backend viennent des modules métier absents, de la double authentification, de l'acceptation des invitations et de deux tests contradictoires sur le filtrage par espace. Aucune assertion n'a été modifiée pour réduire ce nombre.
+Les 58 échecs backend existaient avant la phase 1. Ils viennent surtout de modules absents, de la double authentification et des invitations ; l'[audit de reprise](docs/audit/AUDIT_REPRISE.md) les classe un par un. Aucune assertion n'a été modifiée pour réduire ce nombre.
 
 ## État par domaine
 
@@ -29,11 +29,13 @@ Les 62 échecs backend viennent des modules métier absents, de la double authen
 | Profil, changement de mot de passe, langue | Opérationnel |
 | Création et choix d'un espace de travail | Opérationnel |
 | Tableau de bord | Opérationnel ; chiffres vides tant que les modules n'existent pas |
+| Fournisseurs, produits (conditionnements, variantes), catégories, unités, devises | Opérationnel |
+| Taux de change historisés, conversion, prix d'achat à la pièce | Opérationnel ; les taux se saisissent à la main |
 | Isolation entre entreprises | Fuite connue corrigée et testée sur les routes existantes ; à retester à chaque nouveau module |
 | Membres, rôles, invitations | API partielle, sans écran. **Accepter une invitation échoue** (`WorkspaceInvitation.php:81`) |
 | Abonnements | Essai de 14 jours créé à l'inscription ; ni paiement ni changement d'offre |
 | Double authentification | Non disponible (paquet absent), reportée |
-| Voyages, achats, dépenses, change, stock, ventes, rentabilité, rapports, voix | Non commencés |
+| Voyages, achats, dépenses, carnet de change, stock, ventes, rentabilité, rapports, voix | Non commencés |
 | Docker, développement | Opérationnel |
 | Docker, production et CI/CD | Non validé |
 
@@ -47,6 +49,7 @@ Les 62 échecs backend viennent des modules métier absents, de la double authen
 
 ## Rapports détaillés
 
+- [Audit de reprise](docs/audit/AUDIT_REPRISE.md)
 - [Accéder à la base depuis Windows](docs/ACCES_BASE_DE_DONNEES.md)
 - [Captures d'écran](docs/captures/)
 - [Structure du projet](docs/audit/PROJECT_STRUCTURE_AUDIT.md)

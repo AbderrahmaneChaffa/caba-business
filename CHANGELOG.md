@@ -5,6 +5,29 @@
 
 ---
 
+## [0.4.0] - 2026-12-27 (phase 1 : référentiels)
+
+### Ajouté
+- Fournisseurs avec contacts, produits avec conditionnements et variantes, catégories, unités et devises propres à chaque espace.
+- Taux de change historisés (payé, officiel, personnalisé), convertisseur, écart entre taux payé et taux officiel.
+- Calcul du prix d'achat à l'unité, en devise et en dinars, en décimal exact.
+- Limite de produits de l'offre contrôlée par l'API ; journal des modifications.
+- 80 tests backend, 31 tests frontend et 2 parcours dans un navigateur.
+
+### Modifié
+- Un code ou un code-barres est unique dans un espace, et non plus dans toute l'application.
+- Carton, boîte et paquet n'ont plus de contenu fixe : il se définit sur chaque produit.
+- `GET /workspaces` renvoie les permissions de la personne ; les menus en dépendent.
+- Le bouton d'inspection des requêtes ne s'affiche qu'avec `VITE_QUERY_DEVTOOLS=true`.
+
+### Sécurité
+- Les modèles métier refusent toute lecture sans espace courant et toute écriture dans un autre espace. Des clés étrangères le garantissent aussi dans PostgreSQL.
+
+### Migration
+- 4 migrations additives. Sauvegarder la base avant `php artisan migrate`, puis lancer `php artisan db:seed --class=CurrencySeeder` et `--class=UnitSeeder`.
+
+---
+
 ## [0.3.1] - 2026-12-27
 
 ### Corrigé
