@@ -27,6 +27,7 @@ class AuditLog extends Model
         'sale' => 'sale',
         SalePayment::class => 'salePayment',
         SaleReturn::class => 'saleReturn',
+        'invoice' => 'invoice',
         'expense' => 'expense',
         'currency_exchange' => 'exchange',
         ExchangeRate::class => 'rate',

@@ -262,6 +262,8 @@ class SaleService
     /** Remet tout en stock : la vente redevient modifiable, ou n'a plus d'effet. */
     private function withdrawConfirmation(Sale $sale, ?string $reason): void
     {
+        $sale->ensureNotInvoiced();
+
         if ($sale->payments()->valid()->exists()) {
             throw new ApiException(409, 'HAS_PAYMENTS', 'Cancel the payments of this sale first.');
         }

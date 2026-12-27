@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** Marchandise rendue par un client, en tout ou partie. */
 class SaleReturn extends Model
@@ -47,6 +48,12 @@ class SaleReturn extends Model
     public function items(): HasMany
     {
         return $this->hasMany(SaleReturnItem::class);
+    }
+
+    /** Avoir en vigueur. */
+    public function creditNote(): HasOne
+    {
+        return $this->hasOne(Invoice::class)->where('status', 'issued');
     }
 
     public function createdBy(): BelongsTo

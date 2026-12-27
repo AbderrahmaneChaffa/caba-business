@@ -83,6 +83,9 @@ class SaleReturnService
             if ($return->cancelled_at) {
                 throw new ApiException(409, 'ALREADY_CANCELLED', 'This return is already cancelled.');
             }
+            if ($return->creditNote()->exists()) {
+                throw new ApiException(409, 'HAS_INVOICE', 'Cancel the credit note of this return first.');
+            }
             $this->ledger->lock($return->items->pluck('item.product_id'));
 
             foreach ($return->items as $line) {

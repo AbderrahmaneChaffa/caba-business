@@ -50,6 +50,7 @@ class AppServiceProvider extends ServiceProvider
             'expense' => \App\Models\Expense::class,
             'customer' => \App\Models\Customer::class,
             'sale' => \App\Models\Sale::class,
+            'invoice' => \App\Models\Invoice::class,
         ]);
 
         // Register model observers

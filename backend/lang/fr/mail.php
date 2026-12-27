@@ -33,4 +33,14 @@ return [
         'action' => 'Répondre à la demande',
         'ignore' => 'Sans réponse de votre part, l\'accès reste fermé.',
     ],
+    'invoice' => [
+        'subject' => 'Facture :number de :company',
+        'greeting' => 'Bonjour,',
+        'intro' => 'Vous trouverez ci-joint la facture :number de :company.',
+        'reply' => 'Cet e-mail est envoyé par Caba Business pour le compte de :company.',
+    ],
+    'credit_note' => [
+        'subject' => 'Avoir :number de :company',
+        'intro' => 'Vous trouverez ci-joint l\'avoir :number de :company.',
+    ],
 ];

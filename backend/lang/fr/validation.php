@@ -45,6 +45,7 @@ return [
     'credit_needs_customer' => 'Choisissez un client : sans lui, la vente doit être payée en totalité.',
     'refund_too_large' => 'Ce remboursement dépasse ce que vous devez au client.',
     'sale_without_items' => 'Ajoutez au moins une ligne à la vente.',
+    'invoice_date_too_early' => 'Choisissez le :date ou après : une facture suit la vente et les numéros déjà donnés.',
     'due_before_sale' => 'L\'échéance ne peut pas précéder la vente.',
     'return_before_sale' => 'Le retour ne peut pas précéder la vente.',
     'return_too_large' => 'Le client ne peut plus rendre que :remaining.',

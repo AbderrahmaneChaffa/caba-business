@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b50d737e136fbd0f8f89e76ed9399a2c",
+    "content-hash": "522dce3fc0ce896a1f4cbea1c688d107",
     "packages": [
         {
             "name": "barryvdh/laravel-dompdf",
@@ -8664,6 +8664,132 @@
             ],
             "time": "2026-11-27T13:07:44+00:00",
             "published-time": "2026-11-27T14:41:42+00:00"
+        },
+        {
+            "name": "tecnickcom/tc-lib-unicode",
+            "version": "3.5.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/tecnickcom/tc-lib-unicode.git",
+                "reference": "e1aa3c35d6bb6ef7b5655a5e6b30b32c035c7f9f"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-unicode/zipball/e1aa3c35d6bb6ef7b5655a5e6b30b32c035c7f9f",
+                "reference": "e1aa3c35d6bb6ef7b5655a5e6b30b32c035c7f9f",
+                "shasum": ""
+            },
+            "require": {
+                "ext-ctype": "*",
+                "ext-mbstring": "*",
+                "ext-pcre": "*",
+                "php": "^8.3",
+                "tecnickcom/tc-lib-unicode-data": "~3.2.1"
+            },
+            "require-dev": {
+                "carthage-software/mago": "1.69.0",
+                "pdepend/pdepend": "~3.1.0",
+                "phpunit/phpunit": "~12.5.50 || ~13.5.5"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Com\\Tecnick\\Unicode\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "LGPL-3.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "Nicola Asuni",
+                    "email": "info@tecnick.com",
+                    "role": "lead"
+                }
+            ],
+            "description": "PHP library to process UTF-8 and Unicode text",
+            "homepage": "https://tcpdf.org",
+            "keywords": [
+                "font",
+                "pdf",
+                "tc-lib-unicode",
+                "unicode",
+                "utf-8"
+            ],
+            "support": {
+                "issues": "https://github.com/tecnickcom/tc-lib-unicode/issues",
+                "source": "https://github.com/tecnickcom/tc-lib-unicode"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/sponsors/tecnickcom",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-12-23T13:44:32+00:00",
+            "published-time": "2026-12-23T13:44:42+00:00"
+        },
+        {
+            "name": "tecnickcom/tc-lib-unicode-data",
+            "version": "3.2.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/tecnickcom/tc-lib-unicode-data.git",
+                "reference": "fdf411ee085fab32f28fa924003bb67a752966d0"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-unicode-data/zipball/fdf411ee085fab32f28fa924003bb67a752966d0",
+                "reference": "fdf411ee085fab32f28fa924003bb67a752966d0",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.3"
+            },
+            "require-dev": {
+                "carthage-software/mago": "1.69.0",
+                "pdepend/pdepend": "~3.1.0",
+                "phpunit/phpunit": "~12.5.50 || ~13.5.5"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Com\\Tecnick\\Unicode\\Data\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "LGPL-3.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "Nicola Asuni",
+                    "email": "info@tecnick.com",
+                    "role": "lead"
+                }
+            ],
+            "description": "PHP library containing Unicode definitions",
+            "homepage": "https://tcpdf.org",
+            "keywords": [
+                "font",
+                "pdf",
+                "tc-lib-unicode-data",
+                "unicode",
+                "utf-8"
+            ],
+            "support": {
+                "issues": "https://github.com/tecnickcom/tc-lib-unicode-data/issues",
+                "source": "https://github.com/tecnickcom/tc-lib-unicode-data"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/sponsors/tecnickcom",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-12-23T13:40:55+00:00",
+            "published-time": "2026-12-23T13:41:06+00:00"
         },
         {
             "name": "tijsverkoyen/css-to-inline-styles",

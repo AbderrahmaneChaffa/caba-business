@@ -74,3 +74,14 @@ function expectBalancedStock(): void
 
     expect($wrong)->toBe([]);
 }
+
+/** Retire de la base de test une entreprise enregistree pour de bon, journaux compris. */
+function forget(Company $company): void
+{
+    DB::statement('SET session_replication_role = replica');
+    foreach (DB::select("select table_name from information_schema.columns where table_schema = 'public' and column_name = 'workspace_id' and table_name in (select tablename from pg_tables where schemaname = 'public')") as $table) {
+        DB::table($table->table_name)->where('workspace_id', $company->workspace->id)->delete();
+    }
+    DB::table('workspaces')->where('id', $company->workspace->id)->delete();
+    DB::table('users')->whereIn('id', array_map(fn ($user) => $user->id, $company->members))->delete();
+}

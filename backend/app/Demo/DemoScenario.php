@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
  *   partie, l'autre est encore attendu.
  * - Dubai (prevu) n'a qu'un budget.
  * - Les montres d'Istanbul se vendent au grossiste et a la boutique : comptant, a credit, avec un retour.
+ *   Les ventes aux professionnels sont facturees, et le retour donne un avoir.
  *
  * Chaque etape est ignoree si son resultat existe deja : la commande complete l'espace au fur et a
  * mesure que des modules s'ajoutent, sans rien dupliquer ni remplacer.
@@ -49,6 +50,7 @@ class DemoScenario
             $this->expenses();
             $this->stock();
             $this->sales();
+            $this->invoices();
             $this->team();
         });
 
@@ -275,6 +277,36 @@ class DemoScenario
                     'items' => [['sale_item_id' => DB::table('sale_items')->where('sale_id', $this->ids[$code])->value('id'), 'quantity' => '4']],
                     'refund' => ['payment_method_id' => $this->ids['Cash'], 'amount' => '2000'],
                 ], 'manager');
+                $this->created++;
+            }
+        }
+    }
+
+    /** Dans l'ordre des dates : un numero ne revient jamais en arriere, donc rien n'est ajoute apres une premiere facture. */
+    private function invoices(): void
+    {
+        if (DB::table('invoices')->where('workspace_id', $this->workspace->id)->exists()) {
+            return;
+        }
+        if (!$this->api->get('invoice-settings')['legal_name']) {
+            $this->api->put('invoice-settings', [
+                'legal_name' => 'Caba Démo Import (entreprise fictive)', 'activity' => 'Importation et vente en gros', 'address' => '1, rue de la Démonstration', 'city' => 'Alger',
+                'phone' => '0550 00 00 00', 'email' => 'facturation@demo.caba.test', 'registry' => 'RC-FICTIF-0001', 'tax_id' => 'NIF-FICTIF-0001', 'stats_id' => 'NIS-FICTIF-0001',
+                'footer' => "Document de démonstration, sans valeur.\nMarchandise échangeable sous 7 jours avec la facture.",
+            ]);
+            $this->created++;
+        }
+        $sales = DB::table('sales')->where('workspace_id', $this->workspace->id)->where('status', 'confirmed');
+
+        foreach (['DEMO-V1' => 12, 'DEMO-V3' => 25, 'DEMO-V4' => 40] as $code => $day) {
+            if (!$sale = (clone $sales)->where('code', $code)->value('id')) {
+                continue;
+            }
+            $this->api->post('invoices', ['sale_id' => $sale, 'invoice_date' => $this->day($day)], 'manager');
+            $this->created++;
+
+            foreach (DB::table('sale_returns')->where('sale_id', $sale)->whereNull('cancelled_at')->get() as $return) {
+                $this->api->post('invoices', ['sale_return_id' => $return->id, 'invoice_date' => $return->return_date], 'accountant');
                 $this->created++;
             }
         }

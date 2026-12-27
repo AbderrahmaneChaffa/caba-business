@@ -23,7 +23,7 @@ function demoPasswords(): array
 /** @return array<string, int> nombre de lignes par table */
 function demoCounts(): array
 {
-    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'roles', 'audit_logs', 'platform_logs', 'announcements', 'support_accesses', 'subscriptions', 'warehouses', 'purchase_receptions', 'inventory_batches', 'stock_movements', 'inventory_adjustments', 'inventory_transfers', 'customers', 'sales', 'sale_items', 'sale_payments', 'sale_returns'];
+    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'roles', 'audit_logs', 'platform_logs', 'announcements', 'support_accesses', 'subscriptions', 'warehouses', 'purchase_receptions', 'inventory_batches', 'stock_movements', 'inventory_adjustments', 'inventory_transfers', 'customers', 'sales', 'sale_items', 'sale_payments', 'sale_returns', 'invoices'];
 
     return array_combine($tables, array_map(fn (string $table) => DB::table($table)->count(), $tables));
 }
@@ -153,12 +153,22 @@ it('sells the watches for cash, on credit and with a return, at their exact land
         ->and($sales['DEMO-V5'])->status->toBe('draft');
 });
 
+it('invoices the professional customers in order and corrects the return with a credit note', function () {
+    Artisan::call('demo:setup');
+    $rows = DB::table('invoices')->join('sales', 'sales.id', '=', 'sale_id')->orderBy('invoices.kind', 'desc')->orderBy('sequence')
+        ->selectRaw("sales.code || ' ' || kind || ' ' || sequence as name, invoices.total_amount")->pluck('total_amount', 'name')->all();
+
+    expect($rows)->toBe([
+        'DEMO-V1 invoice 1' => '40000.000000', 'DEMO-V3 invoice 2' => '50000.000000', 'DEMO-V4 invoice 3' => '107500.000000', 'DEMO-V1 credit_note 1' => '2000.000000',
+    ])->and(DB::table('invoices')->whereRaw("content::text not like '%fictive%'")->count())->toBe(0);
+});
+
 it('completes a workspace installed before the stock module', function () {
     Artisan::call('demo:setup');
     $demo = Workspace::where('name', DemoAccounts::WORKSPACE)->sole();
     // Etat d'avant le module : des achats, aucune ligne de stock
     DB::statement('SET LOCAL session_replication_role = replica');
-    foreach (['sale_return_batches', 'sale_return_items', 'sale_returns', 'sale_item_batches', 'sale_payments', 'sale_items', 'sales', 'customers', 'stock_movements', 'inventory_batches', 'inventory_adjustments', 'inventory_transfers', 'purchase_reception_items', 'purchase_receptions', 'warehouses'] as $table) {
+    foreach (['invoices', 'sale_return_batches', 'sale_return_items', 'sale_returns', 'sale_item_batches', 'sale_payments', 'sale_items', 'sales', 'customers', 'stock_movements', 'inventory_batches', 'inventory_adjustments', 'inventory_transfers', 'purchase_reception_items', 'purchase_receptions', 'warehouses'] as $table) {
         DB::table($table)->where('workspace_id', $demo->id)->delete();
     }
     DB::statement('SET LOCAL session_replication_role = DEFAULT');

@@ -132,17 +132,6 @@ test('deux sorties simultanees se suivent au lieu de depasser le stock', functio
     }
 });
 
-/** Retire de la base de test une entreprise enregistree pour de bon, journaux compris. */
-function forget(Company $company): void
-{
-    DB::statement('SET session_replication_role = replica');
-    foreach (DB::select("select table_name from information_schema.columns where table_schema = 'public' and column_name = 'workspace_id' and table_name in (select tablename from pg_tables where schemaname = 'public')") as $table) {
-        DB::table($table->table_name)->where('workspace_id', $company->workspace->id)->delete();
-    }
-    DB::table('workspaces')->where('id', $company->workspace->id)->delete();
-    DB::table('users')->whereIn('id', array_map(fn ($user) => $user->id, $company->members))->delete();
-}
-
 test('le stock de depart entre avec son cout, puis sert de reference', function () {
     adjust($this->company, $this->product, ['type' => 'increase', 'reason' => 'opening', 'quantity' => '2', 'unit_id' => unit('ctn')])
         ->assertStatus(422)->assertJsonValidationErrors('unit_cost'); // aucun cout connu : on ne l'invente pas

@@ -376,6 +376,7 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
             Route::middleware('permission:manage_customers,view_sales')->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/options', 'options')->name('options');
+                Route::get('/receivables', 'receivables')->name('receivables');
                 Route::get('/{customer}', 'show')->name('show');
             });
             Route::middleware('permission:manage_customers')->group(function () {
@@ -408,7 +409,38 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     });
 
     // ========================================================================
-    // MODULES A VENIR (phases 8 a 12)
+    // FACTURES, AVOIRS, DEVIS ET BONS DE LIVRAISON (phase 8)
+    // ========================================================================
+    Route::prefix('/workspaces/{workspace}')->group(function () {
+        Route::controller(\App\Http\Controllers\Api\InvoiceController::class)->group(function () {
+            Route::middleware('permission:view_sales,manage_invoices')->group(function () {
+                Route::get('/invoices', 'index')->name('invoices.index');
+                Route::get('/invoices/{invoice}', 'show')->name('invoices.show');
+                Route::get('/invoices/{invoice}/pdf', 'pdf')->name('invoices.pdf');
+                Route::get('/sales/{sale}/documents/{kind}', 'document')->whereIn('kind', ['quote', 'delivery_note'])->name('sales.documents');
+            });
+            Route::middleware('permission:manage_invoices')->group(function () {
+                Route::post('/invoices', 'store')->name('invoices.store');
+                Route::post('/invoices/{invoice}/cancel', 'cancel')->name('invoices.cancel');
+                Route::post('/invoices/{invoice}/send', 'send')->name('invoices.send');
+            });
+        });
+
+        Route::controller(\App\Http\Controllers\Api\InvoiceSettingsController::class)->prefix('invoice-settings')->name('invoice-settings.')->group(function () {
+            Route::middleware('permission:manage_workspace,manage_invoices')->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::get('/logo', 'logo')->name('logo');
+            });
+            Route::middleware('permission:manage_workspace')->group(function () {
+                Route::put('/', 'update')->name('update');
+                Route::post('/logo', 'storeLogo')->name('logo.store');
+                Route::delete('/logo', 'destroyLogo')->name('logo.destroy');
+            });
+        });
+    });
+
+    // ========================================================================
+    // MODULES A VENIR (phases 9 a 12)
     // ========================================================================
 
     // Profitability
@@ -451,11 +483,6 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     // Route::get('/workspaces/{workspace}/payments', \App\Http\Controllers\Api\PaymentController::class.'@index')->name('payments.index');
     // Route::post('/workspaces/{workspace}/payments/{payment}/proof', \App\Http\Controllers\Api\PaymentController::class.'@uploadProof')->name('payments.upload-proof');
     // Route::delete('/workspaces/{workspace}/payments/{payment}/proof', \App\Http\Controllers\Api\PaymentController::class.'@deleteProof')->name('payments.delete-proof');
-
-    // Invoices (Commented - Phase 7)
-    // Route::get('/workspaces/{workspace}/invoices', \App\Http\Controllers\Api\InvoiceController::class.'@index')->name('invoices.index');
-    // Route::get('/workspaces/{workspace}/invoices/{invoice}', \App\Http\Controllers\Api\InvoiceController::class.'@show')->name('invoices.show');
-    // Route::get('/workspaces/{workspace}/invoices/{invoice}/pdf', \App\Http\Controllers\Api\InvoiceController::class.'@pdf')->name('invoices.pdf');
 
     // Reports (Commented - Phase 8)
     // Route::get('/workspaces/{workspace}/reports/dashboard', \App\Http\Controllers\Api\ReportController::class.'@dashboard')->name('reports.dashboard');

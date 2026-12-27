@@ -15,7 +15,7 @@ use Illuminate\Support\Arr;
 class ActivityController extends Controller
 {
     /** Premiere valeur connue : la fiche elle-meme, sinon ce que le journal en a garde. */
-    private const LABELS = ['code', 'file_name', 'email', 'name', 'symbol'];
+    private const LABELS = ['code', 'number', 'file_name', 'email', 'name', 'symbol'];
 
     public function __invoke(Request $request, Workspace $workspace): JsonResponse
     {

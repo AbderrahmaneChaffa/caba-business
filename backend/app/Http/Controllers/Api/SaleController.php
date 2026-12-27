@@ -76,7 +76,13 @@ class SaleController extends Controller
             if (array_key_exists('customer_id', $data) && !$data['customer_id'] && !BigDecimal::of($sale->balance_due)->isZero()) {
                 throw ValidationException::withMessages(['customer_id' => __('validation.credit_needs_customer')]);
             }
-            $sale->update($data);
+            $sale->fill($data);
+
+            // Imprimes sur la facture
+            if ($sale->isDirty(['customer_id', 'due_date'])) {
+                $sale->ensureNotInvoiced();
+            }
+            $sale->save();
 
             return $this->resource($sale);
         }

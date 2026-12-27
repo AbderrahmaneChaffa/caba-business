@@ -33,4 +33,14 @@ return [
         'action' => 'الرد على الطلب',
         'ignore' => 'إذا لم ترد، يبقى الوصول مغلقا.',
     ],
+    'invoice' => [
+        'subject' => 'الفاتورة :number من :company',
+        'greeting' => 'السلام عليكم،',
+        'intro' => 'تجدون رفقته الفاتورة :number من :company.',
+        'reply' => 'أُرسلت هذه الرسالة عبر Caba Business نيابةً عن :company.',
+    ],
+    'credit_note' => [
+        'subject' => 'إشعار دائن :number من :company',
+        'intro' => 'تجدون رفقته الإشعار الدائن :number من :company.',
+    ],
 ];

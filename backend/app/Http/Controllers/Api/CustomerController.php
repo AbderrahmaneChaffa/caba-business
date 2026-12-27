@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\Workspace;
 use App\Rules\InWorkspace;
 use App\Services\CodeGenerator;
+use App\Services\Receivables;
 use App\Support\References;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,6 +40,21 @@ class CustomerController extends Controller
         return CustomerResource::collection(
             $listed->tap(fn ($query) => $this->sort($query, $filters['sort'] ?? 'name'))->paginate($this->perPage($request))
         )->additional(['totals' => ['owing' => $owed->count, 'balance' => $owed->total]]);
+    }
+
+    /** Ce que doit chaque client, selon l'anciennete de ses ventes impayees. */
+    public function receivables(Request $request, Receivables $receivables): JsonResponse
+    {
+        $page = $receivables->perCustomer($this->today())->paginate($this->perPage($request));
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn ($row) => [
+                'customer' => ['id' => $row->customer_id, 'code' => $row->code, 'name' => $row->name, 'phone' => $row->phone],
+                ...Receivables::amounts($row), 'sales_count' => $row->sales_count, 'oldest_on' => $row->oldest_on,
+            ]),
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total()],
+            'totals' => Receivables::amounts($receivables->totals($this->today())),
+        ]);
     }
 
     /** Tous les clients, sans pagination : liste deroulante d'une vente, avec de quoi prevenir d'un credit depasse. */

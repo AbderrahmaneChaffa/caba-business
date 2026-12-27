@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Invoice;
 use App\Models\Sale;
 use App\Support\Margin;
 use Brick\Math\BigDecimal;
@@ -12,7 +13,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class SaleResource extends JsonResource
 {
     private const RELATIONS = [
-        'customer', 'warehouse', 'createdBy', 'cancelledBy',
+        'customer', 'warehouse', 'createdBy', 'cancelledBy', 'invoice', 'returns.creditNote',
         'items.product.baseUnit', 'items.product.packagings.unit', 'items.product.variants', 'items.variant', 'items.unit',
         'payments.method', 'payments.createdBy', 'payments.cancelledBy',
         'returns.warehouse', 'returns.createdBy', 'returns.cancelledBy', 'returns.items.item.product.baseUnit', 'returns.items.item.variant',
@@ -40,7 +41,7 @@ class SaleResource extends JsonResource
             'payment_status' => $isConfirmed ? $this->paymentStatus() : null,
             'is_overdue' => $this->isOverdue(now(app('current_workspace')->timezone)->toDateString()),
             'customer_id' => $this->customer_id,
-            'customer' => $this->whenLoaded('customer', fn () => $this->customer?->only(['id', 'code', 'name', 'phone'])),
+            'customer' => $this->whenLoaded('customer', fn () => $this->customer?->only(['id', 'code', 'name', 'phone', 'email'])),
             'warehouse_id' => $this->warehouse_id,
             'warehouse' => $this->whenLoaded('warehouse', fn () => $this->warehouse?->only(['id', 'code', 'name'])),
             'sale_date' => $this->sale_date->toDateString(),
@@ -54,6 +55,7 @@ class SaleResource extends JsonResource
             'paid_amount' => $this->paid_amount,
             // Negatif : a rendre au client
             'balance_due' => $this->balance_due,
+            'invoice' => $this->whenLoaded('invoice', fn () => $this->invoice ? $this->piece($this->invoice) : null),
             'items_count' => $this->whenCounted('items'),
             'items' => SaleItemResource::collection($this->whenLoaded('items')),
             'payments' => $this->whenLoaded('payments', fn () => $this->payments->map(fn ($payment) => [
@@ -77,6 +79,7 @@ class SaleResource extends JsonResource
                 'notes' => $return->notes,
                 'warehouse' => $return->warehouse->only(['id', 'code', 'name']),
                 'amount' => $return->amount,
+                'credit_note' => $return->creditNote ? $this->piece($return->creditNote) : null,
                 'items' => $return->items->map(fn ($line) => [
                     'sale_item_id' => $line->sale_item_id,
                     // Une ligne peut avoir disparu de la vente apres l'annulation de son retour
@@ -106,5 +109,11 @@ class SaleResource extends JsonResource
             'cancelled_by' => $this->whenLoaded('cancelledBy', fn () => $this->cancelledBy?->name),
             'cancel_reason' => $this->cancel_reason,
         ];
+    }
+
+    /** @return array<string, mixed> */
+    private function piece(Invoice $invoice): array
+    {
+        return ['id' => $invoice->id, 'number' => $invoice->number, 'invoice_date' => $invoice->invoice_date->toDateString(), 'sent_at' => $invoice->sent_at];
     }
 }

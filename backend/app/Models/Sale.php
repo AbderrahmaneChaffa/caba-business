@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -138,6 +139,19 @@ class Sale extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(SalePayment::class)->orderBy('payment_date')->orderBy('created_at');
+    }
+
+    /** Facture en vigueur. Une facture annulee reste, mais ne bloque plus rien. */
+    public function invoice(): HasOne
+    {
+        return $this->hasOne(Invoice::class)->where('kind', 'invoice')->where('status', 'issued');
+    }
+
+    public function ensureNotInvoiced(): void
+    {
+        if ($this->invoice()->exists()) {
+            throw new ApiException(409, 'HAS_INVOICE', 'Cancel the invoice of this sale first.');
+        }
     }
 
     public function returns(): HasMany
