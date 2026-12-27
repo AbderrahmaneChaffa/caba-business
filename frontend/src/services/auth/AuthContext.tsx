@@ -84,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // 401 : le jeton était déjà révoqué
       revoked = toApiFailure(error).status === 401;
     }
-    useAuthStore.getState().clearSession();
+    useAuthStore.getState().clearSession(true);
     useWorkspaceStore.getState().setCurrentWorkspaceId(null);
     queryClient.clear();
     return revoked;

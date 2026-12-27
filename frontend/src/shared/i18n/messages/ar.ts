@@ -2,7 +2,9 @@ import type { Messages } from './fr';
 import { costs } from './modules/costs';
 import { expenses } from './modules/expenses';
 import { purchases } from './modules/purchases';
+import { admin } from './modules/admin';
 import { team } from './modules/team';
+import { platform } from './modules/platform';
 import { trips } from './modules/trips';
 
 export const ar: Messages = {
@@ -24,7 +26,7 @@ export const ar: Messages = {
   'error.server': 'حدث خطأ من جهتنا. أعد المحاولة بعد قليل.',
   'error.rateLimited': 'محاولات كثيرة. أعد المحاولة بعد {seconds} ثانية.',
   'error.invalidCredentials': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
-  'error.accountDeactivated': 'هذا الحساب معطل. اتصل بمسؤول مساحة العمل.',
+  'error.accountDeactivated': 'هذا الحساب موقوف. اتصل بالدعم.',
   'error.emailNotVerified': 'أكد بريدك الإلكتروني أولا.',
   'error.accessDenied': 'دورك لا يسمح بالوصول إلى هذه الصفحة.',
   'error.trialExpired': 'انتهت الفترة التجريبية لهذه المساحة.',
@@ -153,7 +155,6 @@ export const ar: Messages = {
   'login.forgot': 'نسيت كلمة المرور؟',
   'login.submit': 'تسجيل الدخول',
   'login.noAccount': 'ليس لديك حساب؟',
-  'login.twoFactor': 'هذا الحساب محمي بالمصادقة الثنائية، وهي غير مدعومة في التطبيق بعد.',
 
   'register.title': 'إنشاء حساب',
   'register.subtitle': 'تجربة 14 يوما، بدون بطاقة بنكية.',
@@ -241,7 +242,6 @@ export const ar: Messages = {
   'module.reports': 'التقارير',
   'module.subscriptions': 'الاشتراك',
   'module.settings': 'الإعدادات',
-  'module.admin': 'الإدارة',
   'module.notice': 'هذه الوحدة لم تطور بعد. لا يمكن إدخال أي بيانات فيها حاليا.',
   'module.planned': 'الوظائف المبرمجة',
 
@@ -323,6 +323,7 @@ export const ar: Messages = {
   'error.fractionalQuantity': 'هذه الكمية لا تعطي عددا صحيحا من القطع.',
 
   'validation.number': 'أدخل رقما، مثلا 1250,50.',
+  'validation.minLength': 'اكتب {count} أحرف على الأقل.',
   'validation.positive': 'أدخل رقما أكبر من الصفر.',
   'validation.decimals': '{decimals} منازل عشرية على الأكثر.',
   'validation.website': 'يجب أن يبدأ العنوان بـ http:// أو https://.',
@@ -507,4 +508,6 @@ export const ar: Messages = {
   ...costs.ar,
   ...expenses.ar,
   ...team.ar,
+  ...platform.ar,
+  ...admin.ar,
 };

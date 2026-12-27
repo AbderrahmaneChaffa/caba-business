@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
+import type { LoginPayload } from '../../services/api';
 import { useAuth } from '../../services/auth/AuthContext';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
@@ -8,11 +10,14 @@ import { useApiForm } from '../../shared/hooks/useApiForm';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { isLocale, useI18n } from '../../shared/i18n/I18nProvider';
 import { AuthHeading, LINK_CLASS } from './AuthHeading';
+import { LoginCode } from './LoginCode';
 import { emailField } from './schemas';
 
 export function Login() {
   const { t, setLocale } = useI18n();
   const { login } = useAuth();
+  /** Identifiants acceptés, gardés en mémoire le temps de saisir le code. */
+  const [pending, setPending] = useState<LoginPayload | null>(null);
   usePageTitle('login.title');
 
   const schema = z.object({
@@ -20,18 +25,24 @@ export function Login() {
     password: z.string().min(1, t('validation.required')),
     remember: z.boolean(),
   });
-  const { register, submit, formError, setFormError, formState } = useApiForm(schema, {
+  const { register, submit, formError, formState } = useApiForm(schema, {
     email: '',
     password: '',
     remember: false,
   });
 
   // La redirection vers la page demandée est faite par GuestOnly dès que la session est ouverte
-  const onSubmit = submit(async (values) => {
-    const result = await login(values);
-    if (result === 'two-factor') setFormError(t('login.twoFactor'));
+  const signIn = async (payload: LoginPayload) => {
+    const result = await login(payload);
+    if (result === 'two-factor') setPending(payload);
     else if (isLocale(result.locale)) setLocale(result.locale);
-  });
+  };
+  const onSubmit = submit(signIn);
+
+  if (pending)
+    return (
+      <LoginCode onCode={(code) => signIn({ ...pending, code })} onBack={() => setPending(null)} />
+    );
 
   return (
     <>

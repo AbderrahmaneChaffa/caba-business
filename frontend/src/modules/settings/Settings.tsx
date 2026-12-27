@@ -17,6 +17,7 @@ import type { WorkspaceDetails } from '../../shared/types';
 import { optionalText, textOrNull } from '../../shared/utils/forms';
 import { LINK_CLASS } from '../auth/AuthHeading';
 import { nameField } from '../auth/schemas';
+import { SupportSection } from './SupportSection';
 
 const TIMEZONES = Intl.supportedValuesOf('timeZone');
 
@@ -47,6 +48,7 @@ export function Settings() {
       <QueryView query={query}>
         {(workspace) => <SettingsForm key={workspace.id} workspace={workspace} />}
       </QueryView>
+      <SupportSection />
     </div>
   );
 }

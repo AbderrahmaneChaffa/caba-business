@@ -11,6 +11,7 @@ import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { LOCALES, Message, isLocale, useI18n, type Locale } from '../../shared/i18n/I18nProvider';
 import type { User } from '../../shared/types';
 import { matchPasswords, nameField, newPasswordFields } from '../auth/schemas';
+import { TwoFactorSection } from './TwoFactorSection';
 
 export function Profile() {
   const { t } = useI18n();
@@ -26,6 +27,7 @@ export function Profile() {
       </h1>
       <ProfileForm user={user} />
       <PasswordForm />
+      <TwoFactorSection />
       <Button variant="outline" onClick={() => void leave()} loading={leaving}>
         {t('user.logout')}
       </Button>

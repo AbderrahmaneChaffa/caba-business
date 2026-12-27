@@ -2,7 +2,9 @@ import type { Messages } from './fr';
 import { costs } from './modules/costs';
 import { expenses } from './modules/expenses';
 import { purchases } from './modules/purchases';
+import { admin } from './modules/admin';
 import { team } from './modules/team';
+import { platform } from './modules/platform';
 import { trips } from './modules/trips';
 
 export const en: Messages = {
@@ -25,7 +27,7 @@ export const en: Messages = {
   'error.rateLimited':
     'Too many attempts. Try again in {seconds, plural, one {# second} other {# seconds}}.',
   'error.invalidCredentials': 'Incorrect email address or password.',
-  'error.accountDeactivated': 'This account is deactivated. Contact your workspace administrator.',
+  'error.accountDeactivated': 'This account is suspended. Contact support.',
   'error.emailNotVerified': 'Confirm your email address first.',
   'error.accessDenied': 'Your role does not give access to this page.',
   'error.trialExpired': 'The trial period of this workspace has ended.',
@@ -159,8 +161,6 @@ export const en: Messages = {
   'login.forgot': 'Forgot your password?',
   'login.submit': 'Log in',
   'login.noAccount': 'No account yet?',
-  'login.twoFactor':
-    'This account is protected by two-factor authentication, which the application does not support yet.',
 
   'register.title': 'Create an account',
   'register.subtitle': '14-day trial, no bank card.',
@@ -249,7 +249,6 @@ export const en: Messages = {
   'module.reports': 'Reports',
   'module.subscriptions': 'Subscription',
   'module.settings': 'Settings',
-  'module.admin': 'Administration',
   'module.notice': 'This module is not developed yet. No data can be entered for now.',
   'module.planned': 'Planned features',
 
@@ -332,6 +331,7 @@ export const en: Messages = {
   'error.fractionalQuantity': 'This quantity does not give a whole number of pieces.',
 
   'validation.number': 'Enter a number, for example 1250.50.',
+  'validation.minLength': 'Write at least {count} characters.',
   'validation.positive': 'Enter a number greater than zero.',
   'validation.decimals': 'At most {decimals} decimal places.',
   'validation.website': 'The address must start with http:// or https://.',
@@ -517,4 +517,6 @@ export const en: Messages = {
   ...costs.en,
   ...expenses.en,
   ...team.en,
+  ...platform.en,
+  ...admin.en,
 };

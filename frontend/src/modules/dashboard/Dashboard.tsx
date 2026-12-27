@@ -7,6 +7,8 @@ import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
 import { useErrorMessage } from '../../shared/hooks/useErrorMessage';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
+import { usePermissions } from '../../shared/hooks/usePermissions';
+import { useSupportAccesses } from '../../shared/hooks/useSupportAccesses';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { MessageId } from '../../shared/i18n/messages/fr';
 import { UPCOMING_MODULES } from '../../shared/navigation';
@@ -47,6 +49,8 @@ export function Dashboard() {
           {t('dashboard.subtitle', { workspace: currentWorkspace?.name ?? '' })}
         </p>
       </div>
+
+      <PendingSupport workspaceId={workspaceId} />
 
       {error && !data ? (
         <Alert
@@ -107,6 +111,26 @@ export function Dashboard() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** Une demande du support attend une réponse : l'e-mail a pu passer inaperçu. */
+function PendingSupport({ workspaceId }: { workspaceId: string }) {
+  const { t } = useI18n();
+  const canDecide = usePermissions()('manage_workspace');
+  const { data } = useSupportAccesses(workspaceId, canDecide);
+  if (!canDecide || !data?.some(({ status }) => status === 'pending')) return null;
+  return (
+    <Alert
+      tone="warning"
+      action={
+        <Button asChild size="sm" variant="outline">
+          <Link to="/settings">{t('support.answer')}</Link>
+        </Button>
+      }
+    >
+      {t('support.pendingAlert')}
+    </Alert>
   );
 }
 

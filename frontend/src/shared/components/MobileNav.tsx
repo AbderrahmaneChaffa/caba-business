@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useState, type ComponentType } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Menu, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider';
-import { Sidebar } from './Sidebar';
+
+export type SidebarComponent = ComponentType<{ onNavigate?: () => void }>;
 
 /** Bouton et tiroir de navigation, sous le point de rupture « lg ». */
-export function MobileNav() {
+export function MobileNav({ sidebar: Sidebar }: { sidebar: SidebarComponent }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
 

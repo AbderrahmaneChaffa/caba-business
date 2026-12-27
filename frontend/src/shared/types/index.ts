@@ -1,3 +1,4 @@
+export * from './admin';
 export * from './catalog';
 export * from './team';
 
@@ -14,6 +15,8 @@ export interface User {
   is_active: boolean;
   last_login_at: string | null;
   two_factor_enabled: boolean;
+  /** Administre la plateforme. Ce droit ne vient d'aucun espace. */
+  is_super_admin: boolean;
   current_workspace: { id: string; name: string; slug: string } | null;
 }
 

@@ -52,7 +52,9 @@ export function watchErrors(page: Page) {
       'x-ratelimit-remaining': remaining,
       'x-ratelimit-reset': reset,
     } = response.headers();
-    if (limit === '60') budgets.set(page, { remaining: Number(remaining), reset: Number(reset) });
+    // Annonces et réglages publics ont leur propre compteur
+    if (limit === '60' && !/\/(platform|announcements)$/.test(response.url()))
+      budgets.set(page, { remaining: Number(remaining), reset: Number(reset) });
     if (response.status() >= 500) errors.push(`${response.status()} ${response.url()}`);
   });
   return errors;

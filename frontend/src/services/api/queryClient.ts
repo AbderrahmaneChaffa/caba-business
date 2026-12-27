@@ -32,6 +32,10 @@ export const queryClient = new QueryClient({
 export const queryKeys = {
   plans: () => ['plans'] as const,
 
+  /** Réglages publics de la plateforme et annonces. */
+  platform: (...parts: unknown[]) => ['platform', ...parts] as const,
+  admin: (...parts: unknown[]) => ['admin', ...parts] as const,
+
   // Auth
   auth: {
     user: () => ['auth', 'user'] as const,

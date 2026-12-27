@@ -1,34 +1,35 @@
+import type { ReactNode } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Link } from 'react-router-dom';
 import { ChevronDown, LogOut, UserRound } from 'lucide-react';
 import { useAuth } from '../../services/auth/AuthContext';
-import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { useLogout } from '../hooks/useLogout';
 import { useI18n } from '../i18n/I18nProvider';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { MENU_CONTENT, MENU_ITEM } from './menuStyles';
-import { MobileNav } from './MobileNav';
+import { MobileNav, type SidebarComponent } from './MobileNav';
 import { ThemeToggle } from './ThemeToggle';
 
-export function Header() {
-  const { t } = useI18n();
-  const { currentWorkspace } = useWorkspace();
+interface HeaderProps {
+  /** Ce qui est ouvert : l'espace de travail ou l'administration. */
+  title: ReactNode;
+  sidebar: SidebarComponent;
+  profileHref: string;
+}
 
+export function Header({ title, sidebar, profileHref }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-neutral-200 bg-white px-4 dark:border-neutral-800 dark:bg-neutral-900 sm:px-6 lg:px-8">
-      <MobileNav />
-      <p className="min-w-0 flex-1 truncate font-medium">
-        <span className="sr-only">{t('workspace.current')} : </span>
-        {currentWorkspace?.name}
-      </p>
+      <MobileNav sidebar={sidebar} />
+      <p className="min-w-0 flex-1 truncate font-medium">{title}</p>
       <LanguageSwitcher />
       <ThemeToggle />
-      <UserMenu />
+      <UserMenu profileHref={profileHref} />
     </header>
   );
 }
 
-function UserMenu() {
+function UserMenu({ profileHref }: { profileHref: string }) {
   const { t, isRTL } = useI18n();
   const { user } = useAuth();
   const { leaving, leave } = useLogout();
@@ -63,7 +64,7 @@ function UserMenu() {
           </DropdownMenu.Label>
           <DropdownMenu.Separator className="my-1 h-px bg-neutral-200 dark:bg-neutral-700" />
           <DropdownMenu.Item asChild className={MENU_ITEM}>
-            <Link to="/profile">
+            <Link to={profileHref}>
               <UserRound className="h-4 w-4" aria-hidden="true" />
               {t('user.profile')}
             </Link>

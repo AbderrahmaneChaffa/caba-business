@@ -17,10 +17,20 @@ export interface LoginPayload {
   email: string;
   password: string;
   remember: boolean;
+  /** Code de l'application, ou code de secours, demandé après le mot de passe. */
+  code?: string;
 }
 
 export type LoginResponse =
   { requires_two_factor: true } | { requires_two_factor?: never; user: User; token: string };
+
+/** À montrer une seule fois : ni la clé ni les codes de secours ne peuvent être relus ensuite. */
+export interface TwoFactorSecret {
+  secret: string;
+  /** Adresse « otpauth: » à encoder en QR code. */
+  qr_code: string;
+  recovery_codes: string[];
+}
 
 export const authApi = {
   register: async (payload: RegisterPayload) =>
@@ -41,6 +51,12 @@ export const authApi = {
     password: string;
     password_confirmation: string;
   }) => apiClient.put('/user/password', payload),
+  prepareTwoFactor: async (password: string) =>
+    (await apiClient.post<TwoFactorSecret>('/user/two-factor', { password })).data,
+  confirmTwoFactor: async (code: string) =>
+    (await apiClient.post<{ user: User }>('/user/two-factor/confirm', { code })).data.user,
+  disableTwoFactor: async (code: string) =>
+    (await apiClient.delete<{ user: User }>('/user/two-factor', { data: { code } })).data.user,
   resendVerification: () => apiClient.post('/auth/resend-verification'),
   /** `query` : paramètres signés du lien reçu par e-mail, transmis tels quels. */
   verifyEmail: (id: string, query: string) =>

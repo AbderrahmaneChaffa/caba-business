@@ -11,6 +11,7 @@ import {
   GuestOnly,
   RequireAuth,
   RequireModule,
+  RequireSuperAdmin,
   RequireVerified,
   RequireWorkspace,
 } from './routes/guards';
@@ -108,9 +109,9 @@ const Settings = lazy(() =>
   import('./modules/settings/Settings').then((m) => ({ default: m.Settings }))
 );
 const Team = lazy(() => import('./modules/team/Team').then((m) => ({ default: m.Team })));
-const Administration = lazy(() =>
-  import('./modules/administration/Administration').then((m) => ({ default: m.Administration }))
-);
+
+// Administration de la plateforme : un seul fichier, que les commerçants ne téléchargent jamais
+const Admin = lazy(() => import('./modules/administration/AdminRoutes'));
 
 // Compte
 const Login = lazy(() => import('./modules/auth/Login').then((m) => ({ default: m.Login })));
@@ -179,6 +180,10 @@ export function AppRoutes() {
               <Route path="workspace/select" element={<WorkspaceSelect />} />
             </Route>
 
+            <Route element={<RequireSuperAdmin />}>
+              <Route path="admin/*" element={<Admin />} />
+            </Route>
+
             <Route element={<RequireWorkspace />}>
               <Route element={<Layout />}>
                 <Route path="dashboard" element={<Dashboard />} />
@@ -236,7 +241,6 @@ export function AppRoutes() {
                 <Route path="voice-assistant" element={<VoiceAssistant />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="subscriptions" element={<Subscriptions />} />
-                <Route path="admin/*" element={<Administration />} />
               </Route>
             </Route>
           </Route>

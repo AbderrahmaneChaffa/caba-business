@@ -1,6 +1,6 @@
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
 import { apiClient } from '../services/api';
-import type { Dashboard, Plan, User, WorkspaceSummary } from '../shared/types';
+import type { Dashboard, Plan, PlatformSettings, User, WorkspaceSummary } from '../shared/types';
 
 export interface FakeRequest {
   method: string;
@@ -59,6 +59,8 @@ export function fakeApi(routes: Record<string, Handler>) {
 
   return {
     requests,
+    /** Sans les réglages publics de la plateforme, que lisent tous les écrans de compte. */
+    accountRequests: () => requests.filter(({ url }) => url !== '/platform'),
     to: (route: string) =>
       requests.filter(({ method, url }) => `${method} ${url.split('?')[0]}` === route),
   };
@@ -85,6 +87,7 @@ export const makeUser = (overrides: Partial<User> = {}): User => ({
   is_active: true,
   last_login_at: null,
   two_factor_enabled: false,
+  is_super_admin: false,
   current_workspace: null,
   ...overrides,
 });
@@ -137,9 +140,18 @@ export const PLANS: Plan[] = [
   },
 ];
 
+export const makePlatform = (overrides: Partial<PlatformSettings> = {}): PlatformSettings => ({
+  registrations_open: true,
+  support_email: null,
+  support_phone: null,
+  ...overrides,
+});
+
 /** Routes d'un compte vérifié, membre d'un seul espace. */
 export const connectedRoutes = (user = makeUser()): Record<string, Handler> => ({
   'GET /plans': { body: { plans: PLANS } },
+  'GET /announcements': { body: { data: [] } },
+  'GET /platform': { body: { data: makePlatform() } },
   'GET /user': { body: { user } },
   'GET /workspaces': { body: { workspaces: [makeWorkspace()] } },
   'GET /workspaces/ws-1/dashboard': { body: makeDashboard() },

@@ -1,7 +1,9 @@
 import { costs } from './modules/costs';
 import { expenses } from './modules/expenses';
 import { purchases } from './modules/purchases';
+import { admin } from './modules/admin';
 import { team } from './modules/team';
+import { platform } from './modules/platform';
 import { trips } from './modules/trips';
 
 /** Textes de référence. ar.ts et en.ts doivent couvrir les mêmes clés (vérifié à la compilation). */
@@ -25,8 +27,7 @@ export const fr = {
   'error.rateLimited':
     'Trop de tentatives. Réessayez dans {seconds, plural, one {# seconde} other {# secondes}}.',
   'error.invalidCredentials': 'Adresse e-mail ou mot de passe incorrect.',
-  'error.accountDeactivated':
-    'Ce compte est désactivé. Contactez l’administrateur de votre espace de travail.',
+  'error.accountDeactivated': 'Ce compte est suspendu. Contactez le support.',
   'error.emailNotVerified': 'Confirmez d’abord votre adresse e-mail.',
   'error.accessDenied': 'Votre rôle ne donne pas accès à cette page.',
   'error.trialExpired': 'La période d’essai de cet espace est terminée.',
@@ -161,8 +162,6 @@ export const fr = {
   'login.forgot': 'Mot de passe oublié ?',
   'login.submit': 'Se connecter',
   'login.noAccount': 'Pas encore de compte ?',
-  'login.twoFactor':
-    'Ce compte est protégé par une double authentification, qui n’est pas encore prise en charge par l’application.',
 
   'register.title': 'Créer un compte',
   'register.subtitle': '14 jours d’essai, sans carte bancaire.',
@@ -252,7 +251,6 @@ export const fr = {
   'module.reports': 'Rapports',
   'module.subscriptions': 'Abonnement',
   'module.settings': 'Paramètres',
-  'module.admin': 'Administration',
   'module.notice':
     'Ce module n’est pas encore développé. Aucune donnée ne peut y être saisie pour l’instant.',
   'module.planned': 'Fonctions prévues',
@@ -339,6 +337,7 @@ export const fr = {
   'error.fractionalQuantity': 'Cette quantité ne donne pas un nombre entier de pièces.',
 
   'validation.number': 'Saisissez un nombre, par exemple 1250,50.',
+  'validation.minLength': 'Écrivez au moins {count} caractères.',
   'validation.positive': 'Saisissez un nombre supérieur à zéro.',
   'validation.decimals': '{decimals} décimales au plus.',
   'validation.website': 'L’adresse doit commencer par http:// ou https://.',
@@ -529,6 +528,8 @@ export const fr = {
   ...costs.fr,
   ...expenses.fr,
   ...team.fr,
+  ...platform.fr,
+  ...admin.fr,
 } as const;
 
 export type MessageId = keyof typeof fr;

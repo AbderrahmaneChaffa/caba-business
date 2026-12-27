@@ -12,8 +12,10 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 interface AuthState {
   token: string | null;
   remember: boolean;
+  /** Déconnexion demandée : la personne suivante ne doit pas arriver sur la page de la précédente. */
+  leftByChoice: boolean;
   setSession: (token: string, remember: boolean) => void;
-  clearSession: () => void;
+  clearSession: (byChoice?: boolean) => void;
 }
 
 export const AUTH_STORAGE_KEY = 'caba-auth';
@@ -40,8 +42,10 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       token: null,
       remember: false,
-      setSession: (token, remember) => set({ token, remember }),
-      clearSession: () => set({ token: null, remember: false }),
+      leftByChoice: false,
+      setSession: (token, remember) => set({ token, remember, leftByChoice: false }),
+      clearSession: (byChoice = false) =>
+        set({ token: null, remember: false, leftByChoice: byChoice }),
     }),
     {
       name: AUTH_STORAGE_KEY,

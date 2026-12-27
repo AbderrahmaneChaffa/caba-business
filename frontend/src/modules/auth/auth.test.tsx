@@ -47,7 +47,7 @@ describe('inscription', () => {
       'Ce champ est obligatoire.'
     );
     expect(screen.getByLabelText('Mot de passe')).toBeInvalid();
-    expect(api.requests).toHaveLength(0);
+    expect(api.accountRequests()).toHaveLength(0);
   });
 
   it('refuse deux mots de passe différents', async () => {
@@ -56,7 +56,7 @@ describe('inscription', () => {
 
     await fillRegistration(user, { confirmation: 'Autre-2026' });
     expect(await screen.findByText('Les deux mots de passe sont différents.')).toBeInTheDocument();
-    expect(api.requests).toHaveLength(0);
+    expect(api.accountRequests()).toHaveLength(0);
   });
 
   it('crée le compte une seule fois puis demande la confirmation de l’adresse', async () => {
@@ -163,6 +163,21 @@ describe('connexion', () => {
     expect(storedSession().session).toBeNull();
   });
 
+  it('après une déconnexion, n’envoie pas la personne suivante sur la page de la précédente', async () => {
+    fakeApi({
+      ...connectedRoutes(),
+      'POST /auth/logout': {},
+      'POST /auth/login': { body: { user: makeUser(), token: 't' } },
+    });
+    openSession();
+    const { user } = renderApp('/profile');
+    await user.click(await screen.findByRole('button', { name: /Menu du compte/ }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Se déconnecter' }));
+    await screen.findByRole('heading', { name: 'Connexion' });
+    await fillLogin(user);
+    expect(await screen.findByRole('heading', { name: /Bonjour/ })).toBeInTheDocument();
+  });
+
   it('revient à la page demandée', async () => {
     fakeApi({
       ...connectedRoutes(),
@@ -182,7 +197,7 @@ describe('connexion', () => {
       apiError(401, 'INVALID_CREDENTIALS'),
       'Adresse e-mail ou mot de passe incorrect.',
     ],
-    ['compte désactivé', apiError(403, 'ACCOUNT_DEACTIVATED'), 'Ce compte est désactivé.'],
+    ['compte suspendu', apiError(403, 'ACCOUNT_DEACTIVATED'), 'Ce compte est suspendu.'],
     [
       'trop de tentatives',
       apiError(429, 'RATE_LIMITED', { retry_after: 42 }),
@@ -190,11 +205,6 @@ describe('connexion', () => {
     ],
     ['panne du serveur', apiError(500, 'INTERNAL_ERROR'), 'Une erreur est survenue de notre côté.'],
     ['serveur injoignable', 'network-error', 'Le serveur ne répond pas.'],
-    [
-      'double authentification',
-      { body: { requires_two_factor: true } },
-      'pas encore prise en charge',
-    ],
   ])('explique un refus : %s', async (_, reply, message) => {
     fakeApi({ 'POST /auth/login': reply });
     const { user } = renderApp('/login');
@@ -212,7 +222,7 @@ describe('connexion', () => {
       'Trop de requêtes en une minute',
       'Réessayez dans 42 secondes.',
     ],
-    ['refus', apiError(403, 'ACCOUNT_DEACTIVATED'), 'Connexion au serveur impossible', 'désactivé'],
+    ['refus', apiError(403, 'ACCOUNT_DEACTIVATED'), 'Connexion au serveur impossible', 'suspendu'],
   ])('garde la session si le compte ne peut pas être relu : %s', async (_, reply, title, text) => {
     fakeApi({ 'GET /user': reply });
     openSession();
@@ -254,7 +264,7 @@ describe('lien de confirmation', () => {
     renderApp(link);
 
     expect(await screen.findByRole('heading', { name: 'Adresse confirmée' })).toBeInTheDocument();
-    expect(api.requests.map(({ url }) => url)).toEqual([
+    expect(api.accountRequests().map(({ url }) => url)).toEqual([
       '/auth/verify-email/user-1?expires=1&hash=abc&signature=def',
     ]);
   });
@@ -305,7 +315,7 @@ describe('protection des routes', () => {
       renderApp(path);
       expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument();
       expect(currentPath()).toBe('/login');
-      expect(api.requests).toHaveLength(0);
+      expect(api.accountRequests()).toHaveLength(0);
     }
   );
 

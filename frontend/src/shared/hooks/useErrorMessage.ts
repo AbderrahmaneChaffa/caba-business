@@ -37,6 +37,13 @@ const BY_CODE: Record<string, MessageId> = {
   CANNOT_REMOVE_OWNER: 'error.cannotModifyOwner',
   ROLE_IN_USE: 'error.roleInUse',
   INVALID_ROLE: 'error.invalidRole',
+  TWO_FACTOR_REQUIRED: 'error.twoFactorRequired',
+  INVALID_CODE: 'error.invalidCode',
+  REGISTRATION_CLOSED: 'register.closed',
+  CANNOT_MODIFY_ADMIN: 'error.cannotModifyAdmin',
+  ALREADY_VERIFIED: 'error.alreadyVerified',
+  SUPPORT_ALREADY_REQUESTED: 'error.supportRequested',
+  SUPPORT_NOT_APPROVED: 'error.supportNotApproved',
   NETWORK: 'error.network',
 };
 
