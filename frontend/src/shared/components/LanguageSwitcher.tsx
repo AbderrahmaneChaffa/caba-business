@@ -1,7 +1,8 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { clsx } from 'clsx';
 import { Check, Globe } from 'lucide-react';
-import { isLocale, LOCALES, useI18n } from '../i18n/I18nProvider';
+import { isLocale, LOCALES } from '../i18n/catalog';
+import { useI18n } from '../i18n/I18nProvider';
 import { MENU_CONTENT, MENU_ITEM } from './menuStyles';
 
 export function LanguageSwitcher({

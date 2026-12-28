@@ -188,7 +188,11 @@ export function MarketLayout() {
         <CategoryBar />
       </header>
 
-      <main id="contenu" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      {/* Pendant un chargement, le pied de page reste sous l'écran : il ne saute pas quand le contenu arrive */}
+      <main
+        id="contenu"
+        className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 has-[.skeleton]:min-h-screen sm:px-6 lg:px-8"
+      >
         <Outlet />
       </main>
 

@@ -18,20 +18,6 @@ use Illuminate\Testing\TestResponse;
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/../Platform/helpers.php';
 
-/** Acheteur connecte, adresse e-mail confirmee. @return array{User, string} */
-function shopper(string $email = 'amina@example.test', bool $isVerified = true): array
-{
-    $user = User::factory()->create(['email' => $email, 'account' => 'customer', 'email_verified_at' => $isVerified ? now() : null]);
-
-    return [$user, $user->createToken('test')->plainTextToken];
-}
-
-/** Requete d'un acheteur connecte. */
-function buyer(string $token, string $path, string $method = 'GET', array $data = [], array $headers = []): TestResponse
-{
-    return visitor($path, $method, $data, ['Authorization' => "Bearer {$token}", ...$headers]);
-}
-
 function home(array $data = []): array
 {
     return ['contact_name' => 'Amina Haddad', 'contact_phone' => '0661 22 33 44', 'wilaya' => 16, 'commune' => 'Hydra', 'address' => '5 rue des Pins', ...$data];

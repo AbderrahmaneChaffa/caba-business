@@ -1,6 +1,14 @@
 /** Écart minimal entre deux recherches de nouvelle version : une requête légère, souvent sans contenu. */
 const MIN_INTERVAL = 30_000;
 
+/**
+ * Le service worker télécharge toute l'application du commerçant, pour qu'elle s'ouvre hors connexion. Un
+ * visiteur de Caba Market n'en a pas l'usage et paierait ces données : il ne l'installe pas.
+ */
+export function isJustShopping(container: ServiceWorkerContainer, path: string) {
+  return container.controller === null && /^\/market(\/|$)/.test(path);
+}
+
 interface UpdateOptions {
   container: ServiceWorkerContainer;
   /** Une version plus récente est prête. */

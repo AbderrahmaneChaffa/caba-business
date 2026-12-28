@@ -5,7 +5,7 @@ import { Button } from '../../shared/components/Button';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { QueryView } from '../../shared/components/QueryView';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
-import { usePermissions } from '../../shared/hooks/usePermissions';
+import { usePermissions, type Permission } from '../../shared/hooks/usePermissions';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { MessageId } from '../../shared/i18n/messages/fr';
 import type { AssistantAnswer, AssistantStatus, PreparedDraft } from '../../shared/types';
@@ -17,7 +17,7 @@ import { TextEntry } from './TextEntry';
 import { useAssistantStatus, useReading } from './useAssistant';
 import { FORMS, useOpenDraft, type DraftSource } from './useDraft';
 
-const MANUAL: { permission: string; to: string; label: MessageId }[] = [
+const MANUAL: { permission: Permission; to: string; label: MessageId }[] = [
   { permission: 'create_purchases', to: FORMS.purchase, label: 'purchase.new' },
   { permission: 'create_expenses', to: FORMS.expense, label: 'expense.new' },
   { permission: 'create_sales', to: FORMS.sale, label: 'sale.new' },

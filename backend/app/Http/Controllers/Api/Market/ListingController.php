@@ -20,6 +20,12 @@ class ListingController extends Controller
 {
     private const SORTS = ['relevance', 'newest', 'price', '-price', 'popular'];
 
+    /** Ressemblance a partir de laquelle un mot mal ecrit est reconnu. Plus bas, un produit introuvable en trouve d'autres. */
+    private const LIKENESS = 0.45;
+
+    /** Au-dela, un resultat approche n'apprend plus rien. */
+    private const APPROXIMATE = 200;
+
     public function home(): JsonResponse
     {
         $take = fn (Builder $query, int $count = 8) => $this->cards($query->where(fn ($query) => $query->whereNull('available')->orWhere('available', '>', 0))->limit($count)->get());
@@ -63,7 +69,7 @@ class ListingController extends Controller
             $exact = (clone $query)->where(fn ($query) => array_map(fn (string $word) => $query->where('search_text', 'like', '%' . addcslashes($word, '%_\\') . '%'), $words));
             // Rien d'exact : une lettre oubliee ou en trop ne doit pas donner une page vide
             $isApproximate = !(clone $exact)->exists();
-            $query = $isApproximate ? $query->whereRaw('word_similarity(?, search_text) > 0.45', [implode(' ', $words)]) : $exact;
+            $query = $isApproximate ? $query->whereKey($this->closest($query, implode(' ', $words))) : $exact;
         }
         $sort = $data['sort'] ?? ($words ? 'relevance' : 'newest');
         $page = $this->sorted($query, $sort === 'relevance' && !$words ? 'newest' : $sort, implode(' ', $words))->paginate($data['per_page'] ?? 24);
@@ -97,6 +103,19 @@ class ListingController extends Controller
         return $query->where(fn ($query) => $query->whereNotNull('promo_price')->orWhereHas('variants', fn ($variants) => $variants->where('is_active', true)->whereNotNull('promo_price')))
             ->where(fn ($query) => $query->whereNull('promo_from')->orWhere('promo_from', '<=', $today))
             ->where(fn ($query) => $query->whereNull('promo_until')->orWhere('promo_until', '>=', $today));
+    }
+
+    /**
+     * Annonces dont le texte ressemble le plus a la recherche. La base compare chaque annonce : une seule lecture
+     * sert donc a les compter, a les trier et a les montrer.
+     *
+     * @return Collection<int, string>
+     */
+    private function closest(Builder $query, string $search): Collection
+    {
+        return (clone $query)->toBase()->selectRaw('listings.id, word_similarity(?, search_text) as likeness', [$search])
+            ->whereRaw('word_similarity(?, search_text) > ?', [$search, self::LIKENESS])
+            ->orderByDesc('likeness')->limit(self::APPROXIMATE)->pluck('id');
     }
 
     /** L'identifiant departage les egalites : une annonce ne parait jamais sur deux pages. */

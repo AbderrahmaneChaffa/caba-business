@@ -6,8 +6,8 @@ import { useI18n } from '../i18n/I18nProvider';
 import type { MarketCategory } from '../types';
 
 /** Wilayas, catégories publiques et ouverture de Caba Market. */
-export const useMarketInfo = () =>
-  useQuery({ queryKey: queryKeys.market('info'), queryFn: marketApi.info });
+export const marketInfoQuery = { queryKey: queryKeys.market('info'), queryFn: marketApi.info };
+export const useMarketInfo = () => useQuery(marketInfoQuery);
 
 export function useMarketNames() {
   const { locale } = useI18n();

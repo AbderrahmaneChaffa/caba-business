@@ -72,6 +72,11 @@ test('une commande va du panier d’un visiteur à la livraison payée', async (
   await shot(seller, 'commande-a-traiter', true);
   await seller.getByRole('button', { name: 'Accepter' }).click();
   await expect(seller.getByRole('button', { name: 'Préparer' })).toBeVisible();
+  // L'acheteur a maintenant sa fiche client
+  await expect(seller.getByRole('link', { name: 'Yacine Haddad' })).toHaveAttribute(
+    'href',
+    /^\/customers\/.{36}$/
+  );
 
   await seller.getByRole('button', { name: 'Autre étape' }).click();
   await seller.getByRole('menuitem', { name: 'Marquer expédiée' }).click();

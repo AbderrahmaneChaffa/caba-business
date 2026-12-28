@@ -95,10 +95,15 @@ class Controller extends BaseController
         });
     }
 
-    /** « name » croissant, « -name » decroissant ; l'identifiant departage les egalites entre deux pages. */
+    /**
+     * « name » croissant, « -name » decroissant. A egalite, l'ordre de saisie : les ventes d'une meme journee
+     * se suivent. L'identifiant, tire au hasard, ne departage que deux lignes creees au meme instant.
+     */
     protected function sort(Builder $query, string $sort): void
     {
-        $query->orderBy(ltrim($sort, '-'), str_starts_with($sort, '-') ? 'desc' : 'asc')->orderBy('id');
+        $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
+
+        $query->orderBy(ltrim($sort, '-'), $direction)->orderBy('created_at', $direction)->orderBy('id');
     }
 
     /**

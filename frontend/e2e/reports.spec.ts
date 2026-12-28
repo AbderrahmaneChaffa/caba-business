@@ -65,10 +65,12 @@ test('rapports : chaque total s’ouvre sur ses opérations, puis se télécharg
   const row = page.getByRole('row', { name: /décembre 2026/ });
   await row.getByRole('link').first().click();
   await expect(title).toHaveText('Ventes');
-  await expect(page.getByRole('row', { name: /DEMO-V4/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /^Total/ })).toBeVisible();
   expect(await cell(page, /^Total/, 'Ventes')).toBe(december);
   await expect(page.getByLabel('Du', { exact: true })).toHaveValue('01/12/2026');
   await shot(page, '143-rapport-ventes-du-mois', true);
+  // Par code, de A à Z : les ventes de démonstration passent avant celles des autres parcours
+  await page.getByRole('button', { name: 'Code', exact: true }).click();
   await page.getByRole('link', { name: 'DEMO-V4' }).click();
   await expect(title).toContainText('DEMO-V4');
 
@@ -86,6 +88,7 @@ test('rapports : chaque total s’ouvre sur ses opérations, puis se télécharg
   await expect(page.getByRole('row', { name: /RET-0001/ })).toBeVisible();
   expect(await cell(page, /^Total/, 'Ventes')).toBe(bought);
   await page.getByRole('button', { name: /Retirer le filtre Client/ }).click();
+  await page.getByRole('button', { name: 'Code', exact: true }).click();
   await expect(page.getByRole('row', { name: /Samir/ })).toBeVisible();
   await present('Par produit');
   await expect(page.getByRole('region', { name: 'Par produit' })).toBeVisible();
@@ -116,9 +119,16 @@ test('rapports : chaque total s’ouvre sur ses opérations, puis se télécharg
     .getByRole('link', { name: /Boutique El Baraka/ })
     .first()
     .click();
+  const owed = page
+    .getByRole('term')
+    .filter({ hasText: /^Doit$/ })
+    .locator('..')
+    .locator('dd');
+  const balance = (await owed.first().innerText()).trim();
+  expect(balance).toMatch(/^[1-9][\d\s]* DA$/);
   await page.getByRole('link', { name: 'Relevé de compte' }).click();
   await expect(page.getByRole('row', { name: /^Total/ })).toBeVisible();
-  expect(await cell(page, /^Total/, 'Solde')).toMatch(/^107\s500 DA$/);
+  expect(await cell(page, /^Total/, 'Solde')).toBe(balance);
   await shot(page, '146-releve', true);
 
   // Fichiers : un vrai classeur, un vrai PDF

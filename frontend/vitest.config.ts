@@ -1,10 +1,11 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { messagesPlugin } from './messagesPlugin';
 
 export default defineConfig({
   define: { __APP_VERSION__: '"0.0.0"', __BUILT_AT__: '"2026-12-27T13:05:00Z"' },
-  plugins: [react()],
+  plugins: [react(), messagesPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

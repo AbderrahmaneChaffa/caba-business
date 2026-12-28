@@ -313,6 +313,7 @@ docker compose exec php-fpm php artisan demo:setup --reset-passwords
 - At first login it must turn on two-factor authentication. Without a phone, `docker compose exec php-fpm php artisan demo:code` prints the current code. `--reset-passwords` also resets it.
 - Passwords are random and written only to `backend/storage/app/demo/comptes-demo.txt`, which Git ignores.
 - The data is fictional and lives in its own workspace, "Caba Démo (données fictives)".
+- It includes an open shop with four listings, at `/market/shops/caba-demo`. Visitors see it once Caba Market is open: Administration > Caba Market > Réglages.
 - The command refuses to run unless `APP_ENV` is `local` or `testing`.
 - `.test` addresses receive no e-mail: use `--reset-passwords`, not "Forgot password".
 
@@ -446,7 +447,8 @@ npm run test:coverage                     # With coverage
 npm run test:watch                        # Watch mode
 
 # E2E (Playwright)
-npx playwright test                       # All E2E
+npm run test:e2e                          # All E2E: the SuperAdmin journeys run last, alone
+npx playwright test orders.spec.ts        # One file
 npx playwright test --ui                  # With UI
 npx playwright test --headed              # Headed mode
 ```

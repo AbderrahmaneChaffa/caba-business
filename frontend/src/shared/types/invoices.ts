@@ -1,4 +1,4 @@
-import type { Locale } from '../i18n/I18nProvider';
+import type { Locale } from '../i18n/catalog';
 import type { SalePaymentStatus } from './sales';
 
 export type InvoiceKind = 'invoice' | 'credit_note';

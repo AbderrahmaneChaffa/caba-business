@@ -50,7 +50,8 @@ export function QueryView<T>({ query, children }: QueryViewProps<T>) {
   if (query.fetchStatus === 'paused') return <Alert tone="info">{t('offline.needsNetwork')}</Alert>;
   const limited = query.failureReason ? toApiFailure(query.failureReason).status === 429 : false;
   return (
-    <div role="status" className="space-y-3">
+    // Sans clé, React transforme ce bloc en contenu, et le navigateur le voit sauter
+    <div key="loading" role="status" className="space-y-3">
       {limited ? (
         <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('error.resumesSoon')}</p>
       ) : (

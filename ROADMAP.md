@@ -26,7 +26,7 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | 13 | PWA, synchronisation, notifications | **Terminée** (28 décembre 2026) | 3, 4 |
 | 14 | Sécurité, performances, production | **Terminée** (28 décembre 2026) ; installation sur votre serveur à faire | toutes |
 | 1.1 | Listes et calendriers modernisés, IA annoncée « Bientôt disponible » | **Terminée** (28 décembre 2026) | 14 |
-| 1.2 | Caba Market, boutiques en ligne des commerçants | **En cours** : [conception et étapes](docs/CABA_MARKET.md) | 6, 7 |
+| 1.2 | Caba Market, boutiques en ligne des commerçants | **Terminée** (28 décembre 2026), fermée au public tant que vous ne l'ouvrez pas : [conception](docs/CABA_MARKET.md) | 6, 7 |
 
 ### Écarts avec l'ordre demandé
 
@@ -342,7 +342,7 @@ La place de marché publique, posée sur les produits, le stock et les ventes ex
 | 8 | Espace client | Terminée |
 | 9 | Administration | Terminée |
 | 10 | Livraison et paiements | Terminée : tarifs par wilaya, retrait, espèces, remboursement ; aucun prestataire branché |
-| 11 | Sécurité, performances, ergonomie | À faire |
+| 11 | Sécurité, performances, ergonomie | Terminée : [mesures et essais](docs/CABA_MARKET.md#mesures-et-essais-dintrusion) |
 
 Une étape est terminée quand ses tests passent et que son parcours a été fait dans un navigateur.
 
@@ -351,6 +351,8 @@ Une étape est terminée quand ses tests passent et que son parcours a été fai
 Rien de ceci n'est commencé. L'ordre dépendra de vos premiers clients.
 
 - Paiement en ligne des abonnements (CIB, Edahabia), avec un contrat chez un prestataire.
+- Caba Market : paiement électronique, transporteurs, commissions. Chacun attend [une décision ou un contrat](docs/CABA_MARKET.md#ce-quil-faudra-ajouter).
+- Caba Market : image et titre dans un lien partagé, suppression de son compte par l'acheteur.
 - Retour de marchandise au fournisseur.
 - Notifications sur l'écran du téléphone, application fermée.
 - Taux de change récupérés automatiquement, à condition de trouver une source fiable.

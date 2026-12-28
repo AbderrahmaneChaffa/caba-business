@@ -83,12 +83,18 @@ function Toggle({
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  // La case répond au doigt, sans attendre que les résultats soient prêts
+  const [shown, setShown] = useState(checked);
+  useEffect(() => setShown(checked), [checked]);
   return (
     <label className="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
       <input
         type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
+        checked={shown}
+        onChange={(event) => {
+          setShown(event.target.checked);
+          onChange(event.target.checked);
+        }}
         className="h-5 w-5 rounded border-neutral-400 accent-market-700 dark:accent-market-400"
       />
       {label}

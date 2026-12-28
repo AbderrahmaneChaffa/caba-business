@@ -16,6 +16,7 @@ const ALL = [
   'Achats',
   'Dépenses',
   'Ventes',
+  'Boutique en ligne',
   'Factures',
   'Clients',
   'Rentabilité',
@@ -64,6 +65,9 @@ const ROLES: Record<string, Access> = {
       '/sales/DEMO-V3 > Encaisser': true,
       '/sales/DEMO-V5 > Reprendre la vente': true,
       '/sales/DEMO-V5 > Supprimer': true,
+      '/store > Annonces': true,
+      '/store > Réglages': true,
+      '/store > Tarifs de livraison': true,
       '/customers > Nouveau client': true,
       '/customers/C-BARAKA > Modifier': true,
       '/trips/DEMO-IST > Rentabilité': true,
@@ -116,6 +120,9 @@ const ROLES: Record<string, Access> = {
       '/sales/DEMO-V3 > Encaisser': true,
       '/sales/DEMO-V5 > Reprendre la vente': true,
       '/sales/DEMO-V5 > Supprimer': true,
+      '/store > Annonces': true,
+      '/store > Réglages': true,
+      '/store > Tarifs de livraison': true,
       '/customers > Nouveau client': true,
       '/customers/C-BARAKA > Modifier': true,
       '/trips/DEMO-IST > Rentabilité': true,
@@ -168,6 +175,9 @@ const ROLES: Record<string, Access> = {
       '/sales/DEMO-V3 > Encaisser': true,
       '/sales/DEMO-V5 > Reprendre la vente': true,
       '/sales/DEMO-V5 > Supprimer': false,
+      '/store > Annonces': true,
+      '/store > Réglages': false,
+      '/store > Tarifs de livraison': false,
       '/customers > Nouveau client': true,
       '/customers/C-BARAKA > Modifier': true,
       '/trips/DEMO-IST > Rentabilité': true,
@@ -220,6 +230,9 @@ const ROLES: Record<string, Access> = {
       '/sales/DEMO-V3 > Encaisser': false,
       '/sales/DEMO-V5 > Reprendre la vente': true,
       '/sales/DEMO-V5 > Supprimer': false,
+      '/store > Annonces': false,
+      '/store > Réglages': false,
+      '/store > Tarifs de livraison': false,
       '/customers > Nouveau client': true,
       '/customers/C-BARAKA > Modifier': true,
       '/trips/DEMO-IST > Rentabilité': false,
@@ -238,6 +251,7 @@ const ROLES: Record<string, Access> = {
       'Achats',
       'Dépenses',
       'Ventes',
+      'Boutique en ligne',
       'Factures',
       'Clients',
       'Rentabilité',
@@ -279,6 +293,9 @@ const ROLES: Record<string, Access> = {
       '/sales/DEMO-V3 > Encaisser': true,
       '/sales/DEMO-V5 > Reprendre la vente': false,
       '/sales/DEMO-V5 > Supprimer': false,
+      '/store > Annonces': false,
+      '/store > Réglages': false,
+      '/store > Tarifs de livraison': false,
       '/customers > Nouveau client': false,
       '/customers/C-BARAKA > Modifier': false,
       '/trips/DEMO-IST > Rentabilité': true,
@@ -319,6 +336,8 @@ for (const [role, { menu, actions, refused }] of Object.entries(ROLES)) {
         await breathe(page, 20);
         await links.locator(`a[href="/${module}"]`).click();
         await ready(page);
+        // Les commandes en ligne des autres parcours repoussent ces ventes en page suivante
+        if (code?.startsWith('DEMO-V')) await page.goto(`/${module}?search=${code}`);
         const tab = code && TABS[module ?? ''];
         if (tab) await page.getByRole('tab', { name: tab }).click();
         if (code)

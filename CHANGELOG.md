@@ -5,7 +5,7 @@
 
 ---
 
-## [1.2.0] - en cours (Caba Market)
+## [1.2.0] - 2026-12-28 (Caba Market)
 
 La vitrine publique reste fermée tant que l'administration ne l'ouvre pas. [Conception](docs/CABA_MARKET.md).
 
@@ -28,8 +28,15 @@ La vitrine publique reste fermée tant que l'administration ne l'ouvre pas. [Con
 - **Administration de Caba Market** : boutiques et annonces à accepter, suspendre, retirer ou rétablir, commandes sans coordonnées d'acheteur, réclamations et signalements, catégories, ouverture au public et chiffres globaux. Les comptes d'acheteurs se filtrent à part.
 - `demo:setup` crée une boutique fictive avec quatre annonces.
 - Trois droits : gérer la boutique, gérer les annonces, traiter les commandes en ligne.
+- Documents : [guide d'utilisation](docs/GUIDE_UTILISATEUR.md), [architecture](docs/ARCHITECTURE.md), [schéma de la base](docs/SCHEMA.md), [API](docs/API.md).
+
+### Modifié
+- **Pages plus légères.** Seule la langue affichée se télécharge, au lieu des trois. Un visiteur de Caba Market ne reçoit plus l'application du commerçant.
+- Les pages publiques ne bougent plus pendant leur chargement.
 
 ### Corrigé
+- **Les ventes, achats et dépenses d'un même jour s'affichaient dans le désordre**, à l'écran et dans les rapports. Ils se suivent maintenant dans l'ordre de leur saisie.
+- Deux filtres choisis très vite dans une liste : le premier n'est plus perdu.
 - Le résumé du matin n'écrivait pas de phrase pour une décision de l'administration sur une boutique ou une annonce.
 - Changer de dépôt par défaut met à jour les quantités vendues en ligne.
 - Sur téléphone, le filtre choisi d'une liste ne reste plus caché au bord de l'écran.
@@ -41,6 +48,7 @@ La vitrine publique reste fermée tant que l'administration ne l'ouvre pas. [Con
 - La base cache à une boutique les signalements qui la visent.
 - Le serveur recalcule chaque prix au moment de la commande. Un prix modifié dans le navigateur n'a aucun effet.
 - Sans son lien, une commande demande le numéro et le téléphone, avec un nombre d'essais limité.
+- Trois bibliothèques PHP mises à leur version corrigée le jour de la parution des avis : `egulias/email-validator` 4.0.7, `league/commonmark` 2.12.0, `masterminds/html5` 2.14.0. En développement : `docker compose exec php-fpm composer install`.
 
 ## [1.1.0] - 2026-12-28 (sélections, fonctions d'IA annoncées)
 

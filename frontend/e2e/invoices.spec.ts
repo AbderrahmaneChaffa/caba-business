@@ -129,7 +129,7 @@ test('écrans des factures : ordinateur, tablette, téléphone, arabe et sombre'
   test.setTimeout(300_000);
   const errors = watchErrors(page);
   await loginAs(page, 'manager');
-  await page.goto('/sales');
+  await page.goto('/sales?search=DEMO-V');
   await ready(page);
   const invoiced = page.getByRole('row', { name: /DEMO-V1/ }).getByRole('link');
   const draft = page.getByRole('row', { name: /DEMO-V5/ }).getByRole('link');

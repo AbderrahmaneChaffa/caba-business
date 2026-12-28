@@ -44,7 +44,12 @@ export function Shops() {
                 {t(get('name') || get('wilaya') ? 'market.noShop' : 'market.nothingYetText')}
               </p>
             ) : (
-              <ShopGrid shops={data} />
+              <section aria-labelledby="shops-found">
+                <h2 id="shops-found" className="sr-only">
+                  {t('market.results')}
+                </h2>
+                <ShopGrid shops={data} />
+              </section>
             )}
             <Pagination meta={meta} onPage={(next) => set({ page: next })} />
           </div>

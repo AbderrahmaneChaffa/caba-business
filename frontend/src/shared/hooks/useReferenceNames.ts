@@ -1,10 +1,8 @@
 import { useMemo } from 'react';
+import { isMessage } from '../i18n/catalog';
 import { useI18n } from '../i18n/I18nProvider';
-import { fr, type MessageId } from '../i18n/messages/fr';
 import { COUNTRY_CODES } from '../constants/countries';
 import type { Currency, ExpenseCategory, PaymentMethod, Product, Unit } from '../types';
-
-const isMessage = (id: string): id is MessageId => id in fr;
 
 /**
  * Noms des références communes dans la langue de l'interface. Celles ajoutées par un espace

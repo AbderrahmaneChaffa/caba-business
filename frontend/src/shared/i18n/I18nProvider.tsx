@@ -8,22 +8,18 @@ import {
   type ReactNode,
 } from 'react';
 import { createIntl, createIntlCache } from '@formatjs/intl';
-import { ar } from './messages/ar';
-import { en } from './messages/en';
-import { fr, type MessageId } from './messages/fr';
+import {
+  isLoaded,
+  loadMessages,
+  messagesOf,
+  storedLocale,
+  storeLocale,
+  type Locale,
+} from './catalog';
+import type { MessageId } from './messages/fr';
 
-export type Locale = 'fr' | 'ar' | 'en';
-
-export const LOCALES: { code: Locale; name: string }[] = [
-  { code: 'fr', name: 'Français' },
-  { code: 'ar', name: 'العربية' },
-  { code: 'en', name: 'English' },
-];
-
-const MESSAGES = { fr, ar, en };
 // Variantes algériennes : chiffres latins et format de date local, y compris en arabe
 const FORMAT_LOCALES: Record<Locale, string> = { fr: 'fr-DZ', ar: 'ar-DZ-u-nu-latn', en: 'en-GB' };
-const STORAGE_KEY = 'locale';
 /** Au pair, comme l'API : l'écran et un PDF affichent le même centime. */
 const ROUNDING: Intl.NumberFormatOptions = { roundingMode: 'halfEven' };
 
@@ -52,25 +48,24 @@ const isolated = (values: Record<string, string | number>) =>
 const I18nContext = createContext<I18nContextType | null>(null);
 const cache = createIntlCache();
 
-export function isLocale(value: unknown): value is Locale {
-  return LOCALES.some(({ code }) => code === value);
-}
-
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocale] = useState<Locale>(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return isLocale(stored) ? stored : 'fr';
-  });
+  const [locale, showLocale] = useState(storedLocale);
   const isRTL = locale === 'ar';
 
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
-    localStorage.setItem(STORAGE_KEY, locale);
+    storeLocale(locale);
   }, [locale, isRTL]);
 
+  const setLocale = useCallback((next: Locale) => {
+    if (isLoaded(next)) showLocale(next);
+    // Hors connexion, la langue actuelle reste
+    else loadMessages(next).then(() => showLocale(next), console.error);
+  }, []);
+
   const intl = useMemo(
-    () => createIntl({ locale: FORMAT_LOCALES[locale], messages: MESSAGES[locale] }, cache),
+    () => createIntl({ locale: FORMAT_LOCALES[locale], messages: messagesOf(locale) }, cache),
     [locale]
   );
   const t = useCallback<I18nContextType['t']>(
@@ -94,7 +89,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
           new Date(date)
         ),
     };
-  }, [locale, isRTL, t]);
+  }, [locale, setLocale, isRTL, t]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

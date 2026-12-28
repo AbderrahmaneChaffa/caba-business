@@ -385,3 +385,17 @@ test('deux ventes simultanees ne vendent pas deux fois la meme piece', function 
     expect($lock)->not->toBeFalse()->and($read)->toBeGreaterThan($lock)->and(Product::withoutGlobalScopes()->count())->toBe(1);
     sale($this->company, ['items' => [['product_id' => $this->product, 'quantity' => '8']]])->assertStatus(422);
 });
+
+test('les ventes d\'une meme journee se suivent dans l\'ordre ou elles ont ete faites', function () {
+    stocked($this->company, $this->product, '100', '100');
+    $customer = customer($this->company);
+    foreach (range(1, 8) as $minute) {
+        $this->travelTo("2026-12-23 10:0{$minute}:00");
+        sale($this->company, ['customer_id' => $customer, 'items' => [['product_id' => $this->product]]])->assertCreated();
+    }
+    $codes = array_map(fn (int $number) => "VTE-000{$number}", range(1, 8));
+
+    expect($this->company->get('sales')->assertOk()->json('data.*.code'))->toBe(array_reverse($codes))
+        ->and($this->company->get('sales?sort=sale_date')->json('data.*.code'))->toBe($codes)
+        ->and($this->company->get('reports/sales?from=2026-12-01&to=2026-12-31&group=operation')->assertOk()->json('data.*.values.code'))->toBe(array_reverse($codes));
+});

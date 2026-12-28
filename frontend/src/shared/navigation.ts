@@ -21,6 +21,7 @@ import {
   WifiOff,
   type LucideIcon,
 } from 'lucide-react';
+import type { Permission } from './hooks/usePermissions';
 import type { MessageId } from './i18n/messages/fr';
 import type { FeatureId } from './types';
 
@@ -29,7 +30,7 @@ export interface OpenModule {
   href: string;
   icon: LucideIcon;
   /** Une de ces permissions suffit. Absent : ouvert à tout membre. */
-  permissions?: string[];
+  permissions?: Permission[];
   /** Fonction dont l'état s'affiche à côté du nom tant qu'elle n'est pas ouverte. */
   feature?: FeatureId;
 }

@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+import { LOCALES, loadMessages } from '../shared/i18n/catalog';
 
 // Les pages sont importées à la demande : le premier import d'un fichier de test peut dépasser la
 // seconde accordée par défaut, surtout dans Docker sur un dossier Windows monté.
@@ -29,5 +30,8 @@ Element.prototype.scrollIntoView = () => {};
 // Utilisées par les menus Radix
 Element.prototype.hasPointerCapture = () => false;
 Element.prototype.releasePointerCapture = () => {};
+
+// Un changement de langue est ainsi immédiat, comme quand le fichier est déjà là
+await Promise.all(LOCALES.map(({ code }) => loadMessages(code)));
 
 afterEach(cleanup);

@@ -72,11 +72,11 @@ test('alertes du matin du propriétaire, ses choix et la relance d’un client, 
   const late = page.getByRole('link', { name: /dont l’échéance est passée/ }).first();
   const next = page.getByRole('button', { name: 'Suivant', exact: true });
   const findLate = async () => {
-    while (!(await late.isVisible()) && (await next.count()) && (await next.isEnabled())) {
+    for (let number = 2; !(await late.isVisible()); number++) {
       await next.click();
+      await expect(page.getByText(`Page ${number} sur`)).toBeVisible();
       await ready(page);
     }
-    await expect(late).toBeVisible();
   };
   await findLate();
   await page.setViewportSize({ width: 375, height: 812 });

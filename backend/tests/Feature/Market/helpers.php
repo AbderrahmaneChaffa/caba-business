@@ -4,6 +4,7 @@ use App\Market\StoreService;
 use App\Models\MarketCategory;
 use App\Models\Store;
 use App\Models\SystemSetting;
+use App\Models\User;
 use App\Support\CurrentWorkspace;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
@@ -133,4 +134,18 @@ function tracked(TestResponse $placed, int $index = 0): TestResponse
     ['number' => $number, 'key' => $key] = $placed->json("data.{$index}");
 
     return visitor("orders/{$number}", headers: ['X-Order-Key' => $key]);
+}
+
+/** Acheteur connecte, adresse e-mail confirmee. @return array{User, string} */
+function shopper(string $email = 'amina@example.test', bool $isVerified = true): array
+{
+    $user = User::factory()->create(['email' => $email, 'account' => 'customer', 'email_verified_at' => $isVerified ? now() : null]);
+
+    return [$user, $user->createToken('test')->plainTextToken];
+}
+
+/** Requete d'un acheteur connecte. */
+function buyer(string $token, string $path, string $method = 'GET', array $data = [], array $headers = []): TestResponse
+{
+    return visitor($path, $method, $data, ['Authorization' => "Bearer {$token}", ...$headers]);
 }

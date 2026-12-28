@@ -13,7 +13,8 @@ import { ComboboxField, SelectField, TextareaField } from '../../shared/componen
 import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useWorkspaceId } from '../../shared/hooks/useCatalog';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
-import { LOCALES, isLocale, useI18n, type Locale } from '../../shared/i18n/I18nProvider';
+import { LOCALES, isLocale, type Locale } from '../../shared/i18n/catalog';
+import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { WorkspaceDetails } from '../../shared/types';
 import { optionalText, textOrNull } from '../../shared/utils/forms';
 import { LINK_CLASS } from '../auth/AuthHeading';

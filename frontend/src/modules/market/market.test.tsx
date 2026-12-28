@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { paginated } from '../../test/catalogData';
 import { choose } from '../../test/choose';
@@ -48,6 +48,29 @@ describe('vitrine de Caba Market', () => {
     ).toBeInTheDocument();
     expect(await screen.findByText(/Aucun produit ne porte exactement ces mots/)).toBeVisible();
     expect(api.to('GET /market/listings')[0]?.params).toMatchObject({ search: 'montr', page: 1 });
+  });
+
+  it('garde deux filtres cochés coup sur coup, et coche la case sans attendre les résultats', async () => {
+    const api = visitor();
+    renderApp('/market/search');
+    const filters = within(await screen.findByRole('complementary', { name: 'Filtres' }));
+    const [inStock, promo] = [
+      filters.getByLabelText('En stock'),
+      filters.getByLabelText('En promotion'),
+    ];
+    // Dans le même geste : la page n'a pas le temps de se redessiner entre les deux
+    act(() => {
+      inStock.click();
+      promo.click();
+    });
+    expect(inStock).toBeChecked();
+    expect(promo).toBeChecked();
+    await waitFor(() =>
+      expect(api.to('GET /market/listings').at(-1)?.params).toMatchObject({
+        in_stock: '1',
+        promo: '1',
+      })
+    );
   });
 
   it('remet dans l’ordre des prix saisis à l’envers, et retire un filtre d’un geste', async () => {

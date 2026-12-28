@@ -1,5 +1,6 @@
 import { OPEN_MODULES } from '../../shared/navigation';
 import type { Dates } from '../../shared/hooks/usePeriod';
+import type { Permission } from '../../shared/hooks/usePermissions';
 import type { ReportInfo, ReportRow } from '../../shared/types';
 
 /** Présentations qui ne regroupent rien. */
@@ -26,7 +27,7 @@ const RECORDS: Record<string, { module: string; path: (id: string) => string }> 
 /** Fiche d'une opération, si le membre peut l'ouvrir. */
 export function recordPath(
   record: ReportRow['record'],
-  can: (...permissions: string[]) => boolean
+  can: (...permissions: Permission[]) => boolean
 ): string | null {
   const target = record && RECORDS[record.type];
   if (!target) return null;

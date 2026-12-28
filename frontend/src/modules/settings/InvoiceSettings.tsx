@@ -14,7 +14,8 @@ import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useWorkspaceId } from '../../shared/hooks/useCatalog';
 import { useErrorMessage } from '../../shared/hooks/useErrorMessage';
 import { useInvoiceSettings } from '../../shared/hooks/useInvoices';
-import { LOCALES, isLocale, useI18n, type Locale } from '../../shared/i18n/I18nProvider';
+import { LOCALES, isLocale, type Locale } from '../../shared/i18n/catalog';
+import { useI18n } from '../../shared/i18n/I18nProvider';
 import {
   INVOICE_IDENTITY,
   type InvoiceIdentity,

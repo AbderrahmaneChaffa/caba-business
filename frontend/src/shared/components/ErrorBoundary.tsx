@@ -1,12 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { isLocale, type Locale } from '../i18n/I18nProvider';
-import { ar } from '../i18n/messages/ar';
-import { en } from '../i18n/messages/en';
-import { fr } from '../i18n/messages/fr';
+import { isLocale, messagesOf } from '../i18n/catalog';
 import { Button } from './Button';
 import { StatusPage } from './StatusPage';
-
-const MESSAGES = { fr, ar, en };
 
 /**
  * Dernier recours quand le rendu échoue. Placé au-dessus des fournisseurs, il ne peut utiliser
@@ -31,8 +26,7 @@ export default class ErrorBoundary extends Component<
     if (!error) return this.props.children;
 
     const { lang } = document.documentElement;
-    const locale: Locale = isLocale(lang) ? lang : 'fr';
-    const messages = MESSAGES[locale];
+    const messages = messagesOf(isLocale(lang) ? lang : 'fr');
     return (
       <StatusPage
         title={messages['crash.title']}

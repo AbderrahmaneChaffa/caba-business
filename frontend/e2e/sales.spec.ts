@@ -144,9 +144,9 @@ test('écrans des ventes : ordinateur, tablette, téléphone, arabe et sombre', 
   };
   const paths = {
     ventes: '/sales',
-    vente: await pathOf('/sales', /DEMO-V1/),
-    credit: await pathOf('/sales', /DEMO-V3/),
-    brouillon: `${await pathOf('/sales', /DEMO-V5/)}/edit`,
+    vente: await pathOf('/sales?search=DEMO-V', /DEMO-V1/),
+    credit: await pathOf('/sales?search=DEMO-V', /DEMO-V3/),
+    brouillon: `${await pathOf('/sales?search=DEMO-V', /DEMO-V5/)}/edit`,
     clients: '/customers',
     client: await pathOf('/customers', /C-BARAKA/),
     produit: await pathOf('/products', /MONTRE/),

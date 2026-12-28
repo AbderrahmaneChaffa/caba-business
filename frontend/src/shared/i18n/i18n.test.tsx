@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { I18nProvider, LOCALES, useI18n, type Locale } from './I18nProvider';
+import { LOCALES, type Locale } from './catalog';
+import { I18nProvider, useI18n } from './I18nProvider';
 import { ar } from './messages/ar';
 import { en } from './messages/en';
 import { fr, type MessageId } from './messages/fr';

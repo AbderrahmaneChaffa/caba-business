@@ -190,7 +190,7 @@ function Buyer({ order }: { order: MarketOrder }) {
           {
             label: t('checkout.name'),
             value:
-              order.customer && can('view_customers') ? (
+              order.customer && can('view_sales', 'manage_customers') ? (
                 <Link to={`/customers/${order.customer.id}`} className="underline">
                   {order.contact_name}
                 </Link>

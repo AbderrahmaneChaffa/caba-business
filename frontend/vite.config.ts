@@ -3,6 +3,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
+import { messagesPlugin } from './messagesPlugin';
 import { version } from './package.json';
 
 const src = (dir = '') => path.resolve(__dirname, 'src', dir);
@@ -56,6 +57,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    messagesPlugin(),
     pdfResources(),
     flags(),
     VitePWA({

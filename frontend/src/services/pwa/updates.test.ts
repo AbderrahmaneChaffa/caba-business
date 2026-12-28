@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { watchUpdates } from './updates';
+import { isJustShopping, watchUpdates } from './updates';
 
 class FakeWorker extends EventTarget {
   state = 'installing';
@@ -45,6 +45,16 @@ async function start({ controlled = true } = {}) {
 describe('nouvelles versions de l’application', () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
+
+  it('un visiteur de la vitrine ne télécharge pas l’application du commerçant', () => {
+    const container = (controller: object | null) => ({ controller }) as ServiceWorkerContainer;
+    expect(isJustShopping(container(null), '/market')).toBe(true);
+    expect(isJustShopping(container(null), '/market/products/montre')).toBe(true);
+    expect(isJustShopping(container(null), '/marketing')).toBe(false);
+    expect(isJustShopping(container(null), '/login')).toBe(false);
+    // Un commerçant qui a déjà l'application garde ses mises à jour, même sur la vitrine
+    expect(isJustShopping(container({}), '/market')).toBe(false);
+  });
 
   it('un onglet resté ouvert redemande la version, sans dépasser une fois toutes les 30 secondes', async () => {
     const { registration, updates } = await start();

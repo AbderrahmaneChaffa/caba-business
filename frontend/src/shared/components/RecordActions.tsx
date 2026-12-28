@@ -28,7 +28,7 @@ export function RecordActions({ resource, id, name, active, onEdit }: RecordActi
   const [saving, setSaving] = useState(false);
   // Un seul droit couvre toute la gestion des clients
   const right = (action: 'edit' | 'delete') =>
-    resource === 'customers' ? 'manage_customers' : `${action}_${resource}`;
+    resource === 'customers' ? 'manage_customers' : (`${action}_${resource}` as const);
   const edit = (
     <>
       <Pencil className="h-4 w-4" aria-hidden="true" />

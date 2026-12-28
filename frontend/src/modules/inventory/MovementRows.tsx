@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Dotted } from '../../shared/components/Dotted';
 import { useAmounts } from '../../shared/hooks/useAmounts';
-import { usePermissions } from '../../shared/hooks/usePermissions';
+import { usePermissions, type Permission } from '../../shared/hooks/usePermissions';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { MessageId } from '../../shared/i18n/messages/fr';
@@ -18,7 +18,7 @@ const REASON_LABELS: Record<string, MessageId | undefined> = Object.fromEntries<
     .map((reason) => [reason, `adjust.reason.${reason}`] as const),
 ]);
 /** Opérations qui ont leur page. Un retour s'ouvre dans la vente d'où il vient. */
-const PAGES: Record<string, { path: string; permission: string } | undefined> = {
+const PAGES: Record<string, { path: string; permission: Permission } | undefined> = {
   purchase: { path: '/purchases', permission: 'view_purchases' },
   sale: { path: '/sales', permission: 'view_sales' },
   return: { path: '/sales', permission: 'view_sales' },

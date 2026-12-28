@@ -79,3 +79,30 @@ test('aucune page ne déborde sur un téléphone, en arabe', async ({ page }) =>
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByRole('article')).toHaveCount(3);
 });
+
+test('un visiteur ne télécharge ni l’application du commerçant ni les autres langues', async ({
+  page,
+}) => {
+  const files: string[] = [];
+  page.on('response', (response) => files.push(new URL(response.url()).pathname));
+  const workers = () =>
+    page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
+  const languages = () =>
+    files.flatMap((path) => /^\/assets\/(fr|ar|en)-/.exec(path)?.[1] ?? []).sort();
+
+  await page.goto('/market', { waitUntil: 'networkidle' });
+  await expect(heading(page, 'Commandez directement aux commerçants')).toBeVisible();
+  expect(await workers()).toBe(0);
+  expect(languages()).toEqual(['fr']);
+
+  await page.getByRole('button', { name: 'Langue' }).click();
+  await page.getByRole('menuitemradio', { name: 'English' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('link', { name: 'Shops' }).first()).toBeVisible();
+  expect(languages()).toEqual(['en', 'fr']);
+
+  // Le commerçant, lui, garde l'application pour travailler hors connexion
+  await page.getByRole('link', { name: 'Caba Business', exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect.poll(workers).toBe(1);
+});

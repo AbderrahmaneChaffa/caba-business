@@ -1,4 +1,5 @@
-import { fr, type MessageId } from '../../shared/i18n/messages/fr';
+import { isMessage } from '../../shared/i18n/catalog';
+import type { MessageId } from '../../shared/i18n/messages/fr';
 import type { SubscriptionStatus, WorkspaceStatus } from '../../shared/types';
 
 export const WORKSPACE_BADGES: Record<WorkspaceStatus, string> = {
@@ -29,5 +30,5 @@ export const labelFor = (
   name: string
 ) => {
   const id = `${prefix}.${name}`;
-  return id in fr ? t(id as MessageId) : name;
+  return isMessage(id) ? t(id) : name;
 };

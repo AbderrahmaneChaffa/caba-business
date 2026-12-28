@@ -208,7 +208,60 @@ Une commande livrée et pas entièrement payée se retrouve chez le commerçant 
 | Une commission par commande | `PlatformFee`, et le montant figé sur la commande | le barème ; ce qui se passe après un remboursement ; la facture au commerçant |
 | Un abonnement à part | chaque offre dit déjà si elle donne droit à une boutique | le prix des offres |
 
+## Mesures et essais d'intrusion
+
+Faits le 28 décembre 2026 sur une copie jetable, avec la version compilée.
+
+### Vitesse
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Première visite de `/market` | 631 Ko | 457 Ko |
+| Application du commerçant téléchargée par un visiteur | 4,6 Mo (non compressés) | rien |
+| Contenu principal de l'accueil affiché, téléphone lent en 3G (1,6 Mbit/s) | 6,6 s | 4,1 s |
+| Décalage de la page d'une boutique pendant son chargement | 0,80 | 0 |
+
+Les 6,6 secondes comprennent un script ajouté par l'antivirus du poste de mesure : le gain réel est un peu plus petit.
+
+Avec 20 000 annonces dans 47 boutiques, temps du serveur seul :
+
+| Page | Temps |
+|---|---|
+| Fiche, boutique, catégorie, recherche exacte | 5 à 50 ms |
+| Accueil, page éloignée d'une liste | environ 105 ms |
+| Recherche avec une faute de frappe, filtre de prix | environ 250 ms |
+
+La recherche lit toutes les annonces visibles : les règles de sécurité de PostgreSQL empêchent l'usage de l'index des mots proches. À revoir si le nombre d'annonces dépasse largement 20 000.
+
+### Essais d'intrusion
+
+Tous refusés, ou sans effet :
+
+| Essai | Réponse |
+|---|---|
+| Lire un fichier du serveur par l'adresse d'une photo, `.env`, `.git` | introuvable |
+| Ouvrir l'espace, la boutique ou la commande d'un autre | introuvable ou refusé |
+| Appeler les adresses du commerçant et de l'administration avec un compte d'acheteur | refusé, sur plus de 200 adresses |
+| Prix modifié, quantité nulle ou négative | refusé ; le serveur recalcule |
+| Filtres envoyés sous une forme inattendue, page de taille énorme, texte ressemblant à du SQL | refusé ou sans effet |
+| Appel depuis un autre site | refusé par le navigateur |
+
+Un test tient la liste fermée des adresses publiques : en ajouter une sans l'écrire dans cette liste le fait échouer. Ces essais ne remplacent pas un test d'intrusion par une personne extérieure.
+
+### Accessibilité
+
+Aucun défaut trouvé par l'outil axe sur huit pages publiques et les quatre onglets de la boutique, en clair, en sombre et en arabe sur un écran de 360 pixels. Un tel outil ne voit pas tout : un essai avec un lecteur d'écran reste à faire.
+
+### Limites
+
+- Deux lettres inversées au début d'un mot court (« mnotre ») ne sont pas retrouvées. Assouplir la recherche ferait apparaître des produits sans rapport.
+- Un lien partagé sur un réseau social montre l'adresse, sans la photo ni le titre du produit.
+- Une boutique accepte ou refuse une commande entière, pas une partie.
+- Un acheteur ne peut pas encore supprimer lui-même son compte.
+
 ## Découpage
+
+Les onze étapes sont terminées.
 
 | # | Étape | Terminée quand |
 |---|---|---|

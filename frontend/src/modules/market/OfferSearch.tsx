@@ -90,7 +90,10 @@ export function OfferSearch() {
                 {data.length === 0 ? (
                   <NoResult onClear={count > 0 ? clear : undefined} />
                 ) : (
-                  <OfferGrid offers={data} />
+                  <>
+                    <h2 className="sr-only">{t('market.results')}</h2>
+                    <OfferGrid offers={data} />
+                  </>
                 )}
                 <div className="mt-10">
                   <Pagination

@@ -184,17 +184,23 @@ abstract class Report
     protected function order(Criteria $criteria): string
     {
         $isDetailed = $criteria->isDetailed();
-        $tie = $isDetailed ? 'operation_id' . ($criteria->group === Criteria::LINES ? ', line_id' : '') : 'id';
         $known = array_map(fn (Column $column) => $column->key, $this->columns($criteria));
         $asked = ltrim((string) $criteria->sort, '-');
         $main = $this->chart($criteria)[0] ?? $known[0];
+        [$column, $direction] = match (true) {
+            in_array($asked, $known, true) => [$asked, str_starts_with($criteria->sort, '-') ? 'desc' : 'asc'],
+            $criteria->group === 'month' => ['id', 'asc'],
+            $isDetailed => in_array('date', $known, true) ? ['date', 'desc'] : [$known[0], 'asc'],
+            default => [$main, 'desc'],
+        };
+        $tie = match (true) {
+            !$isDetailed => 'id',
+            // Les operations d'une meme journee se suivent dans l'ordre de leurs numeros
+            in_array('code', $known, true) => "code {$direction}, operation_id",
+            default => 'operation_id',
+        };
 
-        return (match (true) {
-            in_array($asked, $known, true) => $asked . (str_starts_with($criteria->sort, '-') ? ' desc' : ' asc'),
-            $criteria->group === 'month' => 'id asc',
-            $isDetailed => in_array('date', $known, true) ? 'date desc' : "{$known[0]} asc",
-            default => "{$main} desc",
-        }) . " nulls last, {$tie}";
+        return "{$column} {$direction} nulls last, {$tie}" . ($criteria->group === Criteria::LINES ? ', line_id' : '');
     }
 
     protected function seesCosts(): bool

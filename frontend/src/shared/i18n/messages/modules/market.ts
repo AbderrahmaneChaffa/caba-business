@@ -43,6 +43,7 @@ export const market = translations(
     'market.nothingYetText':
       'Les premières boutiques n’ont pas encore publié leurs produits. Revenez bientôt.',
 
+    'market.results': 'Résultats',
     'market.resultsFor': 'Résultats pour « {name} »',
     'market.count': '{count, plural, =0 {Aucun produit} one {# produit} other {# produits}}',
     'market.approximate':
@@ -153,6 +154,7 @@ export const market = translations(
     'market.nothingYetText':
       'The first shops have not published their products yet. Come back soon.',
 
+    'market.results': 'Results',
     'market.resultsFor': 'Results for “{name}”',
     'market.count': '{count, plural, =0 {No products} one {# product} other {# products}}',
     'market.approximate': 'No product matches those exact words. Here is what comes close.',
@@ -257,6 +259,7 @@ export const market = translations(
     'market.nothingYet': 'لا توجد منتجات حاليًا',
     'market.nothingYetText': 'لم تنشر المتاجر الأولى منتجاتها بعد. عد قريبًا.',
 
+    'market.results': 'النتائج',
     'market.resultsFor': 'نتائج البحث عن «{name}»',
     'market.count':
       '{count, plural, =0 {لا توجد منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}',

@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { watchUpdates } from './updates';
+import { isJustShopping, watchUpdates } from './updates';
 
 /** Absent des types du DOM : proposé par Chromium uniquement. */
 interface BeforeInstallPromptEvent extends Event {
@@ -37,10 +37,10 @@ export function PWAProvider({ children }: { children: ReactNode }) {
   // Vrai dès qu'une valeur est saisie dans la page affichée : la recharger la ferait perdre
   const hasInput = useRef(false);
 
-  useEffect(() => {
-    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
-
-    updates.current ??= watchUpdates({
+  const start = useCallback(() => {
+    if (!import.meta.env.PROD || !('serviceWorker' in navigator) || updates.current) return;
+    if (isJustShopping(navigator.serviceWorker, window.location.pathname)) return;
+    updates.current = watchUpdates({
       container: navigator.serviceWorker,
       onAvailable: () => {
         updateReady.current = true;
@@ -49,6 +49,10 @@ export function PWAProvider({ children }: { children: ReactNode }) {
       },
       reload: () => window.location.reload(),
     });
+  }, []);
+
+  useEffect(() => {
+    start();
     const onInput = () => (hasInput.current = true);
     const check = () => {
       if (document.visibilityState === 'visible') updates.current?.check();
@@ -63,7 +67,7 @@ export function PWAProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', check);
       window.removeEventListener('online', check);
     };
-  }, []);
+  }, [start]);
 
   useEffect(() => {
     const onInstallable = (event: Event) => {
@@ -88,9 +92,10 @@ export function PWAProvider({ children }: { children: ReactNode }) {
   const updateApp = useCallback(() => updates.current?.apply(), []);
   const onNavigate = useCallback(() => {
     hasInput.current = false;
+    start(); // le visiteur est passé de la vitrine à l'espace du commerçant
     if (updateReady.current) updates.current?.apply();
     else updates.current?.check();
-  }, []);
+  }, [start]);
 
   const installApp = useCallback(async () => {
     if (!installEvent) return;

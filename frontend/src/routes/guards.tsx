@@ -1,5 +1,5 @@
+import { lazy } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { TwoFactorGate } from '../modules/auth/TwoFactorGate';
 import { useAuth } from '../services/auth/AuthContext';
 import { useAuthStore } from '../store/authStore';
 import { useWorkspace } from '../services/workspace/WorkspaceContext';
@@ -11,6 +11,10 @@ import { usePermissions } from '../shared/hooks/usePermissions';
 import { useI18n } from '../shared/i18n/I18nProvider';
 import { OPEN_MODULES } from '../shared/navigation';
 import { homeOf } from './home';
+
+const TwoFactorGate = lazy(() =>
+  import('../modules/auth/TwoFactorGate').then((m) => ({ default: m.TwoFactorGate }))
+);
 
 /**
  * Ces gardes n'organisent que la navigation. La protection des données est assurée par l'API.

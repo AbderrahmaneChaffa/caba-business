@@ -1,23 +1,23 @@
 # Caba Business : état du projet
 
-**Mis à jour le 28 décembre 2026**, version 1.1.0 : listes et calendriers remplacés, fonctions d'IA annoncées « Bientôt disponible ». Les 14 phases de la version 1.0.0 sont terminées. Le détail de chaque phase est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
+**Mis à jour le 28 décembre 2026**, version 1.2.0 : Caba Market, la place de marché, s'ajoute à l'application. Elle reste **fermée au public** tant que vous ne l'ouvrez pas. Les 14 phases de la version 1.0.0 et la version 1.1.0 (listes et calendriers remplacés, fonctions d'IA annoncées « Bientôt disponible ») sont terminées. Le détail de chaque phase est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
 
 ## En bref
 
-**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais, connaître le coût de revient exact de chaque pièce, suivre son stock dépôt par dépôt, vendre à crédit ou au comptant, voir le bénéfice réel de chaque vente, facturer en PDF, suivre ce que doit chaque client, fixer ses prix à partir du coût réel, comparer ses voyages, lire ses résultats en détail et les emporter en Excel ou en PDF. Un assistant, annoncé « Bientôt disponible », préparera la saisie à partir d'une phrase ou d'une photo quand une clé NVIDIA sera en place. On peut le faire à plusieurs, chacun avec ses droits. La plateforme a son propre espace d'administration, séparé de ceux des commerçants. Chaque commerçant choisit son offre et la paie par virement, que l'administration vérifie. Achats et dépenses se saisissent aussi sans réseau, et chacun est prévenu de ce qui l'attend.** Les 14 phases sont développées. L'application est prête à être installée sur un serveur ; ce qui reste avant de l'ouvrir au public dépend de vous ([liste](#avant-douvrir-au-public)).
+**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais, connaître le coût de revient exact de chaque pièce, suivre son stock dépôt par dépôt, vendre à crédit ou au comptant, voir le bénéfice réel de chaque vente, facturer en PDF, suivre ce que doit chaque client, fixer ses prix à partir du coût réel, comparer ses voyages, lire ses résultats en détail et les emporter en Excel ou en PDF. Un assistant, annoncé « Bientôt disponible », préparera la saisie à partir d'une phrase ou d'une photo quand une clé NVIDIA sera en place. On peut le faire à plusieurs, chacun avec ses droits. La plateforme a son propre espace d'administration, séparé de ceux des commerçants. Chaque commerçant choisit son offre et la paie par virement, que l'administration vérifie. Achats et dépenses se saisissent aussi sans réseau, et chacun est prévenu de ce qui l'attend. Un commerçant peut enfin ouvrir sa boutique en ligne : l'acheteur commande sans compte, paie à la livraison, et la commande devient une vente sans ressaisie.** L'application est prête à être installée sur un serveur ; ce qui reste avant de l'ouvrir au public dépend de vous ([liste](#avant-douvrir-au-public)).
 
 ## Chiffres vérifiés
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 705 réussis, 0 échec (avant la phase 1 : 144 réussis et 62 échoués, sur 206) |
-| Tests frontend | 371 réussis sur 371 |
-| Parcours dans un navigateur (Edge) | 41 réussis sur 41, sur la version compilée, dont un par rôle |
+| Tests backend | 818 réussis, 0 échec (avant la phase 1 : 144 réussis et 62 échoués, sur 206) |
+| Tests frontend | 439 réussis sur 439 |
+| Parcours dans un navigateur (Edge) | 53 réussis sur 53, sur la version compilée, dont un par rôle |
 | `npm run build` | Réussi (audit : échec) |
 | Erreurs TypeScript et ESLint | 0 |
-| Migrations | 87, toutes appliquées |
-| 100 personnes simultanées | 95 % des réponses en moins de 203 ms (objectif : 500 ms) |
-| Sauvegarde restaurée | 29 137 lignes et un fichier joint retrouvés à l'identique, en 40 secondes |
+| Migrations | 92, toutes appliquées |
+| 100 personnes simultanées, version 1.0.0 | 95 % des réponses en moins de 203 ms (objectif : 500 ms) |
+| Sauvegarde restaurée, version 1.0.0 | 29 137 lignes et un fichier joint retrouvés à l'identique, en 40 secondes |
 | Failles connues dans les bibliothèques | Backend : 0 (32 avant). Interface : 1, sans effet sur les autres utilisateurs ([limites](#limites-connues)) |
 
 Les 14 tests hérités qui échouaient encore sont alignés sur l'application, sans affaiblir ce qu'ils vérifient : ils appelaient des adresses qui n'existent pas ou attendaient l'inverse d'une règle que vous avez décidée. En les corrigeant, deux règles ont été précisées dans le code : l'assistant vérifie l'offre avant sa disponibilité, et la page des tarifs n'annonce plus deux fonctions qui n'existent pas (analyses avancées, accès à l'API).
@@ -50,6 +50,10 @@ Les anciens tests des invitations et de la double authentification passent déso
 | Créances par client et par ancienneté | Opérationnel |
 | Prix conseillés et prix décidés, par unité et par variante | Opérationnel |
 | Rentabilité par mois, par voyage et par produit | Opérationnel |
+| Caba Market : vitrine, recherche, fiches, panier, commande sans compte, suivi | Opérationnel, **fermé au public** ; s'ouvre dans Administration > Caba Market > Réglages |
+| Boutique en ligne : annonces, photos, tarifs par wilaya, commandes, réservation du stock | Opérationnel ; paiement en espèces seulement, aucun transporteur branché |
+| Compte d'acheteur : historique, adresses | Opérationnel ; facultatif |
+| Administration de Caba Market : validation, modération, réclamations, signalements | Opérationnel |
 | Assistant : phrases, dictée, photos et PDF, questions | **Bientôt disponible.** Développé et testé avec un service simulé ; aucun appel ne part sans clé NVIDIA valable |
 | Listes déroulantes et calendriers : recherche, drapeaux, clavier, téléphone, arabe, thème sombre | Opérationnel ; essayés sur ordinateur, tablette et téléphone |
 | Achats et dépenses sans connexion, envoi unique, conflits | Opérationnel ; les saisies partent quand l'application est ouverte |
@@ -77,6 +81,7 @@ Ces points dépendent de vous. Le [guide de mise en production](docs/MISE_EN_PRO
 6. Faire confirmer par un comptable les mentions et la taxe des factures.
 7. Faire rédiger les conditions d'utilisation et la politique de confidentialité.
 8. Faire faire un test d'intrusion par une personne extérieure au projet.
+9. Pour Caba Market : prendre les [décisions listées](docs/CABA_MARKET.md#décisions-qui-vous-reviennent), et faire vérifier les obligations du commerce électronique (loi n° 18-05) par un professionnel.
 
 Les anciens mots de passe exposés dans l'historique ne servent pas en production : l'installation en crée de nouveaux. Ne publiez pas cet historique pour autant.
 
@@ -85,11 +90,17 @@ Les anciens mots de passe exposés dans l'historique ne servent pas en productio
 - La table des comptes (nom, adresse) n'est protégée que par l'application, pas par PostgreSQL : une même personne peut appartenir à plusieurs entreprises.
 - La bibliothèque qui vérifie les formulaires (zod 3) a une faille signalée : une saisie piégée peut bloquer l'onglet de celui qui la tape. Le serveur et les autres personnes ne sont pas touchés. La corriger demande de passer à la version 4.
 - L'application tient sur un seul serveur. Au-delà d'environ 150 personnes en même temps, il faut refaire la mesure et sans doute un serveur plus puissant.
+- Caba Market n'a ni paiement électronique, ni transporteur, ni commission. [Autres limites](docs/CABA_MARKET.md#limites).
 - Une panne du serveur peut faire perdre jusqu'à 30 minutes de saisie, délai entre deux sauvegardes.
 
 ## Rapports détaillés
 
 - [Audit de reprise](docs/audit/AUDIT_REPRISE.md)
+- [Guide d'utilisation](docs/GUIDE_UTILISATEUR.md)
+- [Architecture technique](docs/ARCHITECTURE.md)
+- [Schéma de la base de données](docs/SCHEMA.md)
+- [API](docs/API.md)
+- [Caba Market : conception, mesures, décisions](docs/CABA_MARKET.md)
 - [Règles de calcul et de gestion](docs/REGLES_METIER.md)
 - [Composants de sélection](docs/COMPOSANTS.md)
 - [Mettre en ligne, sauvegarder, surveiller](docs/MISE_EN_PRODUCTION.md)

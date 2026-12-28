@@ -9,6 +9,8 @@ import { defineConfig } from '@playwright/test';
 const baseURL = process.env.E2E_BASE_URL;
 if (!baseURL) throw new Error('E2E_BASE_URL est obligatoire (adresse d’une pile jetable).');
 
+const ADMINISTRATION = /admin(-market)?\.spec\.ts$/;
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 45_000,
@@ -17,6 +19,12 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: 'list',
   outputDir: './node_modules/.tmp/playwright',
+  projects: [
+    // À lancer seule, après l'autre : ces parcours partagent l'unique compte SuperAdmin de démonstration
+    // et suspendent un instant la boutique dont les autres se servent. « npm run test:e2e » le fait.
+    { name: 'administration', testMatch: ADMINISTRATION, workers: 1 },
+    { name: 'parcours', testIgnore: ADMINISTRATION },
+  ],
   use: {
     baseURL,
     // « msedge » ou « chrome » : navigateur déjà installé. Vide : Chromium de Playwright.

@@ -260,6 +260,7 @@ test('recherche sans accent, sans ordre, en arabe et avec une faute', function (
         ->and(found('search=montres%20introuvable'))->toBe([])
         ->and(found('search=' . urlencode('%')))->toHaveCount(3)
         ->and(visitor('listings?search=autmatique')->json('meta'))->toMatchArray(['total' => 1, 'is_approximate' => true])
+        ->and(found('search=automatiqe&sort=price'))->toBe(['Montre automatique acier'])
         // Le nom de la categorie aussi : « bijoux »
         ->and(found('search=bijoux'))->toHaveCount(3);
 });
