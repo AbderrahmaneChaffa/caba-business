@@ -30,13 +30,14 @@ class Sale extends Model
 
     public const COMMITTED = ['confirmed'];
 
-    protected $attributes = ['status' => 'draft'];
+    protected $attributes = ['status' => 'draft', 'source' => 'internal'];
 
     protected $fillable = [
         'workspace_id', 'customer_id', 'warehouse_id', 'code', 'status', 'sale_date', 'due_date', 'currency_id', 'exchange_rate',
         'subtotal', 'discount_amount', 'tax_amount', 'shipping_cost', 'total_amount', 'total_amount_dzd', 'revenue',
         'paid_amount', 'paid_amount_dzd', 'balance_due', 'balance_due_dzd', 'returned_amount', 'returned_revenue', 'returned_cost',
         'total_cogs', 'gross_profit', 'notes', 'created_by', 'approved_by', 'approved_at', 'cancelled_at', 'cancelled_by', 'cancel_reason',
+        'source',
     ];
 
     protected $casts = [
@@ -152,6 +153,12 @@ class Sale extends Model
         if ($this->invoice()->exists()) {
             throw new ApiException(409, 'HAS_INVOICE', 'Cancel the invoice of this sale first.');
         }
+    }
+
+    /** Commande Caba Market dont vient la vente. */
+    public function marketOrder(): HasOne
+    {
+        return $this->hasOne(MarketOrder::class);
     }
 
     public function returns(): HasMany

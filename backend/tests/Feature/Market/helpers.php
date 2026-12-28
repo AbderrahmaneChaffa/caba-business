@@ -91,3 +91,46 @@ function found(string $query = ''): array
 {
     return array_column(visitor("listings?{$query}")->assertOk()->json('data'), 'title');
 }
+
+/** Ligne de panier de cette annonce. */
+function wants(array $listing, int $quantity = 1, ?string $variant = null): array
+{
+    return ['listing_id' => $listing['id'], 'variant_id' => $variant, 'quantity' => $quantity];
+}
+
+/**
+ * Commande d'un visiteur, livree a Alger. Sans total precise, il envoie celui que le panier lui montre.
+ *
+ * @param  list<array<string, mixed>>  $lines
+ */
+function order(array $lines, array $data = [], ?string $key = null): TestResponse
+{
+    $data = [
+        'lines' => $lines, 'wilaya' => 16, 'contact_name' => 'Amina Haddad', 'contact_phone' => '0661 22 33 44', 'commune' => 'Hydra', 'address' => '5 rue des Pins', ...$data,
+    ];
+    $data['expected_total'] ??= visitor('cart', 'POST', array_intersect_key($data, array_flip(['lines', 'wilaya', 'fulfilments'])))->assertOk()->json('data.total');
+
+    return visitor('orders', 'POST', $data, ['Idempotency-Key' => $key ?? (string) Str::uuid()]);
+}
+
+/** Commande recue par la boutique, telle que le commercant la voit. */
+function receivedOrder(Company $company, TestResponse $placed, int $index = 0): array
+{
+    $number = $placed->assertCreated()->json("data.{$index}.number");
+    $id = $company->get("store/orders?search={$number}")->assertOk()->json('data.0.id');
+
+    return $company->get("store/orders/{$id}")->assertOk()->json('data');
+}
+
+function setOrder(Company $company, string $order, string $status, array $data = [], string $as = 'owner'): TestResponse
+{
+    return $company->put("store/orders/{$order}/status", ['status' => $status, ...$data], $as);
+}
+
+/** Commande relue par l'acheteur, avec la cle de son lien. */
+function tracked(TestResponse $placed, int $index = 0): TestResponse
+{
+    ['number' => $number, 'key' => $key] = $placed->json("data.{$index}");
+
+    return visitor("orders/{$number}", headers: ['X-Order-Key' => $key]);
+}

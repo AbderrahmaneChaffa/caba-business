@@ -1,6 +1,7 @@
 import type { PaymentMethod, PriceBasis, Product, ProductVariant, Unit } from './catalog';
 import type { ProductNames, StockBatch } from './inventory';
 import type { InvoiceRef } from './invoices';
+import type { OrderStatus } from './market';
 import type { DecidedPrice } from './profitability';
 
 /** Clients et ventes, en dinars. Coûts et marges sont absents pour un rôle qui ne les voit pas. */
@@ -133,9 +134,15 @@ export interface SaleReturn extends Cancellable {
   }[];
 }
 
+export const SALE_SOURCES = ['internal', 'market'] as const;
+export type SaleSource = (typeof SALE_SOURCES)[number];
+
 export interface Sale extends Partial<Margin> {
   id: string;
   code: string;
+  /** « market » : née d'une commande de Caba Market, dont elle suit les changements d'état. */
+  source: SaleSource;
+  market_order?: { id: string; number: string; status: OrderStatus } | null;
   status: SaleStatus;
   next_statuses: SaleStatus[];
   is_editable: boolean;
@@ -177,6 +184,8 @@ export interface Sale extends Partial<Margin> {
 export interface SaleHint {
   track_inventory: boolean;
   on_hand: string;
+  /** Promises à des commandes en ligne qui attendent une réponse : comprises dans « on_hand ». */
+  reserved: string;
   /** Prix décidés par l'entreprise, par unité. */
   prices: DecidedPrice[];
   last_sale: SoldLine | null;

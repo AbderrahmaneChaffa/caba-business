@@ -18,6 +18,9 @@ class ApiRateLimiter
     /** Vitrine de Caba Market, par adresse IP : beaucoup de visiteurs d'un operateur mobile partagent la meme. */
     private const MARKET_PER_MINUTE = 600;
 
+    /** Commandes depuis une meme adresse IP. */
+    private const ORDERS_PER_MINUTE = 20;
+
     /** Connexions depuis une meme adresse IP, tous comptes confondus. */
     private const LOGINS_PER_MINUTE = 20;
 
@@ -89,7 +92,18 @@ class ApiRateLimiter
             return ["strict:{$route}:{$request->ip()}" => self::STRICT_PER_MINUTE];
         }
 
-        if ($request->isMethodSafe() && str_starts_with($route, 'market.')) {
+        // Numero et telephone : cinq essais par commande, d'ou qu'ils viennent, et un plafond par adresse
+        if ($route === 'market.orders.find') {
+            $number = $request->input('number');
+            $order = sha1(is_string($number) ? Str::upper(preg_replace('/[^A-Za-z0-9]/', '', $number)) : '');
+
+            return ["strict:{$route}:{$order}" => self::STRICT_PER_MINUTE, "strict:{$route}:{$request->ip()}" => self::LOGINS_PER_MINUTE];
+        }
+        if ($route === 'market.orders.store') {
+            return ["strict:{$route}:{$request->ip()}" => self::ORDERS_PER_MINUTE];
+        }
+        // Relire le panier n'ecrit rien
+        if (($request->isMethodSafe() || $route === 'market.cart') && str_starts_with($route, 'market.')) {
             return ["market:{$request->ip()}" => self::MARKET_PER_MINUTE];
         }
 

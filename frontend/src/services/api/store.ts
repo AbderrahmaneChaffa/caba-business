@@ -2,6 +2,8 @@ import type {
   ListedProduct,
   Listing,
   ListingDetails,
+  MarketOrder,
+  OrderGroup,
   Paginated,
   ProductPhoto,
   StoreAction,
@@ -90,4 +92,24 @@ export const photosApi = {
     photos(apiClient.put(url(workspaceId, `products/${productId}/images`), { order })),
   remove: (workspaceId: string, productId: string, id: string) =>
     photos(apiClient.delete(url(workspaceId, `products/${productId}/images/${id}`))),
+};
+
+const order = async (request: Promise<{ data: { data: MarketOrder } }>) =>
+  (await request).data.data;
+
+/** Commandes de Caba Market reçues par la boutique. */
+export const ordersApi = {
+  page: async (workspaceId: string, params: ListParams) =>
+    (
+      await apiClient.get<Paginated<MarketOrder> & { counts: Record<OrderGroup, number> }>(
+        url(workspaceId, 'store/orders'),
+        { params }
+      )
+    ).data,
+  get: (workspaceId: string, id: string) =>
+    order(apiClient.get(url(workspaceId, `store/orders/${id}`))),
+  setStatus: (workspaceId: string, id: string, payload: Payload) =>
+    order(apiClient.put(url(workspaceId, `store/orders/${id}/status`), payload)),
+  saveParcel: (workspaceId: string, id: string, payload: Payload) =>
+    order(apiClient.put(url(workspaceId, `store/orders/${id}/parcel`), payload)),
 };

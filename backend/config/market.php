@@ -17,6 +17,7 @@ return [
     // Contre les commandes en serie : commandes en attente d'un meme telephone dans une meme boutique
     'pending_per_phone' => 5,
 
-    // Lignes d'un panier, toutes boutiques comprises
+    // Lignes d'un panier, toutes boutiques comprises, et quantite d'une ligne
     'max_lines' => 50,
+    'max_quantity' => 999,
 ];

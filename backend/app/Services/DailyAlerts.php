@@ -2,11 +2,9 @@
 
 namespace App\Services;
 
-use App\Demo\DemoAccounts;
 use App\Models\Notice;
 use App\Models\Purchase;
 use App\Models\Sale;
-use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
 use App\Models\WorkspaceSetting;
@@ -121,17 +119,11 @@ class DailyAlerts
             $member = WorkspaceMember::with(['user', 'role'])->where('workspace_id', $workspace->id)->where('user_id', $userId)->where('status', 'active')->first();
             $readable = $member ? $notices->whereIn('type', Notice::eventsFor($member->role)) : collect();
 
-            if ($readable->isNotEmpty() && $this->hasMailbox($member->user)) {
+            if ($readable->isNotEmpty() && $member->user->hasMailbox()) {
                 $member->user->notify(new DailySummary($workspace, $readable->map->only(['type', 'data'])->values()->all()));
             }
             Notice::withoutGlobalScope('workspace')->whereKey($notices->modelKeys())->update(['emailed_at' => now()]);
         }
-    }
-
-    /** Aucune boite aux lettres n'existe pour les comptes de demonstration. */
-    private function hasMailbox(User $user): bool
-    {
-        return $user->is_active && $user->hasVerifiedEmail() && !str_ends_with($user->email, '@' . DemoAccounts::DOMAIN);
     }
 
     private function inside(Workspace $workspace, Closure $work): mixed

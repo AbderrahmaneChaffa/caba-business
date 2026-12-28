@@ -44,7 +44,9 @@ class DailySummary extends Notification implements ShouldQueue
     /** @param  array<string, mixed>  $data */
     private function sentence(string $type, array $data): string
     {
-        $type = $type === 'expense_decided' ? "{$type}.{$data['decision']}" : $type;
+        // Decision d'une personne, ou etape : une phrase pour chacune
+        $case = $data['decision'] ?? $data['action'] ?? null;
+        $type = $case ? "{$type}.{$case}" : $type;
 
         return __("mail.summary.{$type}", [
             ...array_filter($data, is_scalar(...)),

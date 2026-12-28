@@ -48,9 +48,9 @@ test('dépense à approuver : le comptable est prévenu, puis l’employé appre
   await expect(
     staff.page.getByRole('link', { name: /a refusé votre dépense .*Reçu manquant/ }).first()
   ).toBeVisible();
-  // Un employé n'est pas prévenu de ce que les autres doivent aux ventes
+  // Un employé prépare les commandes en ligne, mais n'est pas prévenu de ce que les clients doivent
   await staff.page.getByRole('tab', { name: 'Mes choix' }).click();
-  await expect(staff.page.getByRole('row')).toHaveCount(4);
+  await expect(staff.page.getByRole('row')).toHaveCount(6);
   await expect(staff.page.getByRole('row', { name: /retard de paiement/ })).toHaveCount(0);
   await staff.page.getByRole('tab', { name: 'Reçues' }).click();
   await staff.page.getByRole('button', { name: 'Tout marquer comme lu' }).click();
@@ -75,7 +75,8 @@ test('alertes du matin du propriétaire, ses choix et la relance d’un client, 
   await shot(page, '95-notifications-telephone', true);
   await page.getByRole('tab', { name: 'Mes choix' }).click();
   await ready(page);
-  await expect(page.getByRole('row')).toHaveCount(9);
+  // Le propriétaire reçoit tout : une ligne par évènement, et l'en-tête
+  await expect(page.getByRole('row')).toHaveCount(13);
   await expectNoOverflow(page);
   await shot(page, '96-choix-telephone', true);
   await breathe(page);

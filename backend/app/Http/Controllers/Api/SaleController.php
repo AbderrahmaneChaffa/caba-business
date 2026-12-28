@@ -11,10 +11,12 @@ use App\Models\InventoryBatch;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use App\Models\Warehouse;
 use App\Models\Workspace;
 use App\Rules\InWorkspace;
 use App\Services\PriceAdvisor;
 use App\Services\SaleService;
+use App\Services\StockLedger;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -156,7 +158,7 @@ class SaleController extends Controller
      * De quoi fixer un prix pendant la saisie : ce qu'il reste, les derniers prix pratiques et, pour les roles
      * qui voient les couts, ce que coutent les pieces qui sortiraient.
      */
-    public function hint(Request $request, PriceAdvisor $prices): JsonResponse
+    public function hint(Request $request, PriceAdvisor $prices, StockLedger $ledger): JsonResponse
     {
         $data = $request->validate([
             'product_id' => ['required', ...InWorkspace::owned('products', true)],
@@ -166,8 +168,8 @@ class SaleController extends Controller
         ]);
         $product = Product::findOrFail($data['product_id']);
         $variant = $data['variant_id'] ?? null;
-        $batches = InventoryBatch::of($product->id, $variant)->where('status', 'active')->where('quantity_remaining', '>', 0)
-            ->whereHas('warehouse', fn ($query) => isset($data['warehouse_id']) ? $query->whereKey($data['warehouse_id']) : $query->where('is_default', true));
+        $warehouse = $data['warehouse_id'] ?? Warehouse::where('is_default', true)->value('id');
+        $batches = InventoryBatch::of($product->id, $variant)->where('status', 'active')->where('quantity_remaining', '>', 0)->where('warehouse_id', $warehouse);
         $lines = fn () => $this->soldLines($product->id)->where('sale_items.variant_id', $variant)->with(['unit', 'product.baseUnit']);
         $last = $lines()->first();
         $toCustomer = isset($data['customer_id']) ? $lines()->where('sales.customer_id', $data['customer_id'])->first() : null;
@@ -175,6 +177,8 @@ class SaleController extends Controller
         return response()->json(['data' => [
             'track_inventory' => $product->track_inventory,
             'on_hand' => (string) BigDecimal::of((clone $batches)->sum('quantity_remaining')),
+            // Promis a des commandes de Caba Market : une vente ne peut pas le prendre
+            'reserved' => $warehouse ? (string) $ledger->reserved($product->id, $variant, $warehouse) : '0',
             // Prix decides par l'entreprise, par unite
             'prices' => $prices->current($product->id, $variant),
             'last_sale' => $last ? new SaleItemResource($last) : null,
@@ -205,6 +209,7 @@ class SaleController extends Controller
             'status' => ['nullable', Rule::in(array_keys(Sale::TRANSITIONS))],
             'payment_status' => ['nullable', 'in:unpaid,partial,paid,owing,overdue,refund_due'],
             'customer_id' => ['nullable', ...InWorkspace::owned('customers')],
+            'source' => ['nullable', 'in:internal,market'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
             'sort' => ['nullable', 'in:code,-code,sale_date,-sale_date,total_amount,-total_amount,balance_due,-balance_due'],
@@ -226,6 +231,7 @@ class SaleController extends Controller
                 'refund_due' => $query->committed()->where('balance_due', '<', 0),
             })
             ->when($filters['customer_id'] ?? null, fn ($query, $id) => $query->where('customer_id', $id))
+            ->when($filters['source'] ?? null, fn ($query, $source) => $query->where('source', $source))
             ->when($filters['from'] ?? null, fn ($query, $date) => $query->where('sale_date', '>=', $date))
             ->when($filters['to'] ?? null, fn ($query, $date) => $query->where('sale_date', '<=', $date));
     }

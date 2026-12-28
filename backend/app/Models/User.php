@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Demo\DemoAccounts;
 use App\Notifications\ResetPassword;
 use App\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -169,6 +170,18 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
     public function preferredLocale(): string
     {
         return $this->locale ?? config('app.locale');
+    }
+
+    /** Peut recevoir un e-mail de la plateforme. */
+    public function hasMailbox(): bool
+    {
+        return $this->is_active && $this->hasVerifiedEmail() && self::isRealMailbox($this->email);
+    }
+
+    /** Aucune boite aux lettres n'existe pour les adresses de demonstration. */
+    public static function isRealMailbox(string $email): bool
+    {
+        return !str_ends_with($email, '@' . DemoAccounts::DOMAIN);
     }
 
     /** Un secret prepare mais jamais confirme par un code n'est pas encore exige. */

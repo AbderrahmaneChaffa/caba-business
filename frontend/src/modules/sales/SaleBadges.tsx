@@ -25,6 +25,7 @@ export function SaleBadges({ sale }: { sale: Sale }) {
       ) : (
         <span className={STATUS[sale.status]}>{t(`sale.status.${sale.status}`)}</span>
       )}
+      {sale.source === 'market' && <span className="badge-outline">{t('sale.source.market')}</span>}
       {sale.is_overdue && <span className="badge-destructive">{t('sale.payment.overdue')}</span>}
     </span>
   );

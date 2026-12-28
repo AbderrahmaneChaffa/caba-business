@@ -16,6 +16,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Store as StoreData, StoreAction, StoreState } from '../../shared/types';
 import { DeliveryRates } from './DeliveryRates';
 import { Listings } from './Listings';
+import { Orders } from './Orders';
 import { StoreBadge } from './StoreBadges';
 import { StoreForm } from './StoreForm';
 import { StoreImages } from './StoreImages';
@@ -143,6 +144,12 @@ function OpenedStore({ state, store }: { state: StoreState; store: StoreData }) 
       <SectionTabs
         label={t('module.store')}
         sections={[
+          {
+            id: 'orders',
+            label: t('store.tab.orders'),
+            visible: can('view_market_orders'),
+            content: <Orders />,
+          },
           {
             id: 'listings',
             label: t('store.tab.listings'),

@@ -29,6 +29,8 @@ export interface StockLevel {
     'id' | 'code' | 'name' | 'name_fr' | 'name_ar' | 'is_active' | 'base_unit' | 'packagings'
   > & { category: string | null };
   on_hand: string;
+  /** Part de « on_hand » promise à des commandes en ligne sans réponse. */
+  reserved: string;
   /** Partis d'un dépôt, pas encore arrivés dans l'autre. */
   in_transit: string;
   min_stock_level: string;

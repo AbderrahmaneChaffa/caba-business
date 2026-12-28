@@ -153,6 +153,13 @@ export function StockLevels() {
                               <bdi>{packs(level.on_hand, level.product)}</bdi>
                             </span>
                           )}
+                          {!isZero(level.reserved) && (
+                            <span className={`block ${muted}`}>
+                              {t('stock.reservedQuantity', {
+                                amount: of(level.reserved, level.product.base_unit),
+                              })}
+                            </span>
+                          )}
                           {!isZero(level.in_transit) && (
                             <span className={`block ${muted}`}>
                               {t('stock.inTransitQuantity', {

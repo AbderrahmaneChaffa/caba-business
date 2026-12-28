@@ -29,7 +29,7 @@ class RouteServiceProvider extends ServiceProvider
             'announcement', 'member', 'invitation', 'role', 'user', 'plan', 'subscription', 'access', 'notification', 'document', 'record',
             'currency', 'currencyExchange', 'exchangeRate', 'unit', 'category', 'expenseCategory', 'paymentMethod',
             'supplier', 'product', 'customer', 'trip', 'expense', 'purchase', 'item', 'reception', 'payment',
-            'warehouse', 'transfer', 'adjustment', 'sale', 'return', 'invoice', 'listing', 'image',
+            'warehouse', 'transfer', 'adjustment', 'sale', 'return', 'invoice', 'listing', 'image', 'order',
         ] as $parameter) {
             Route::pattern($parameter, '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}');
         }

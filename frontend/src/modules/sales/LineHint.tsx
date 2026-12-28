@@ -7,6 +7,7 @@ import {
   add,
   divide,
   isNegative,
+  isZero,
   parseDecimal,
   subtract,
   trimDecimal,
@@ -49,8 +50,10 @@ export function LineHint({
   const { t } = useI18n();
   const { unitAmount, day } = useAmounts();
   const { of } = useQuantities();
-  const { on_hand, track_inventory } = hint;
-  const isShort = base !== null && isNegative(subtract(on_hand, add(taken, base)));
+  const { on_hand, reserved, track_inventory } = hint;
+  // Ce qu'attendent des acheteurs en ligne ne peut pas être vendu ici
+  const free = isNegative(subtract(on_hand, reserved)) ? '0' : subtract(on_hand, reserved);
+  const isShort = base !== null && isNegative(subtract(free, add(taken, base)));
   const last = hint.last_sale_to_customer ?? hint.last_sale;
   const price = last && lastPrice(last, line.unit_id, product);
 
@@ -76,8 +79,13 @@ export function LineHint({
       {track_inventory && (
         <p className={isShort ? 'font-medium text-loss-700 dark:text-loss-400' : undefined}>
           {t(isShort ? 'sale.stockShort' : 'sale.inStock', {
-            amount: of(on_hand, product.base_unit),
+            amount: of(free, product.base_unit),
           })}
+          {!isZero(reserved) && (
+            <span className="block font-normal">
+              {t('stock.reservedQuantity', { amount: of(reserved, product.base_unit) })}
+            </span>
+          )}
         </p>
       )}
       {decided && (

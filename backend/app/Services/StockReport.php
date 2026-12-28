@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\InventoryBatch;
+use App\Models\MarketOrderItem;
 use App\Models\Product;
 use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,8 +15,8 @@ use Illuminate\Support\Facades\DB;
 class StockReport
 {
     /**
-     * Produits suivis, avec : on_hand (dans ce depot, ou partout), in_transit, stock_value, total_on_hand
-     * (partout, seul compare au seuil d'alerte).
+     * Produits suivis, avec : on_hand (dans ce depot, ou partout), reserved (la part promise a des commandes de
+     * Caba Market), in_transit, stock_value, total_on_hand (partout, seul compare au seuil d'alerte).
      *
      * @return Builder<Product>
      */
@@ -30,12 +31,16 @@ class StockReport
             ->selectRaw("coalesce(sum(quantity_remaining * unit_cost) filter (where {$here}), 0) as stock_value", $bindings)
             ->selectRaw("coalesce(sum(quantity_remaining) filter (where status = 'active'), 0) as total_on_hand");
 
-        return Product::query()->leftJoinSub($levels, 'levels', 'levels.product_id', '=', 'products.id')
+        $reserved = MarketOrderItem::query()->join('market_orders', 'market_orders.id', '=', 'market_order_items.order_id')->where('market_orders.status', 'pending')
+            ->when($warehouse, fn (Builder $query) => $query->where('market_orders.warehouse_id', $warehouse))
+            ->groupBy('market_order_items.product_id')->select('market_order_items.product_id')->selectRaw('sum(market_order_items.quantity_base) as reserved');
+
+        return Product::query()->leftJoinSub($levels, 'levels', 'levels.product_id', '=', 'products.id')->leftJoinSub($reserved, 'orders', 'orders.product_id', '=', 'products.id')
             ->where('products.track_inventory', true)
             // Un produit archive reste visible tant qu'il en reste
             ->where(fn (Builder $query) => $query->where('products.is_active', true)->orWhereNotNull('levels.product_id'))
             ->select('products.*')
-            ->selectRaw('coalesce(levels.on_hand, 0) as on_hand, coalesce(levels.in_transit, 0) as in_transit')
+            ->selectRaw('coalesce(levels.on_hand, 0) as on_hand, coalesce(levels.in_transit, 0) as in_transit, coalesce(orders.reserved, 0) as reserved')
             ->selectRaw('coalesce(levels.stock_value, 0) as stock_value, coalesce(levels.total_on_hand, 0) as total_on_hand');
     }
 

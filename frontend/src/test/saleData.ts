@@ -122,6 +122,7 @@ export const saleReturn = (overrides: Partial<SaleReturn> = {}): SaleReturn => (
 export const sale = (overrides: Partial<Sale> = {}): Sale => ({
   id: 'sale-1',
   code: 'VTE-0001',
+  source: 'internal',
   status: 'confirmed',
   next_statuses: ['draft', 'cancelled'],
   is_editable: false,
@@ -195,6 +196,7 @@ export const soldLine = (overrides: Partial<SoldLine> = {}): SoldLine => ({
 export const saleHint = (overrides: Partial<SaleHint> = {}): SaleHint => ({
   track_inventory: true,
   on_hand: '140.000000',
+  reserved: '0',
   prices: [],
   last_sale: null,
   last_sale_to_customer: null,

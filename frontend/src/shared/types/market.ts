@@ -265,3 +265,178 @@ export interface MarketHome {
   stores: ShopCard[];
   categories: (Omit<MarketCategory, 'id'> & { listings_count: number })[];
 }
+
+/* ---------- Panier et commandes ---------- */
+
+export type Fulfilment = 'delivery' | 'pickup';
+export type OrderPaymentMethod = 'cash_on_delivery' | 'pay_at_pickup';
+
+/** Ce que le navigateur envoie : jamais un prix. */
+export interface WantedLine {
+  listing_id: string;
+  variant_id: string | null;
+  quantity: number;
+}
+
+export interface CartLine extends WantedLine, SoldBy {
+  slug: string;
+  title: string;
+  variant: string | null;
+  image: SizedPicture | null;
+  price: string;
+  regular_price: string | null;
+  total: string;
+  /** « limited » : il n'en reste que « available ». */
+  issue: 'out' | 'limited' | null;
+  available: number | null;
+}
+
+/** Part du panier qui revient à une boutique : elle deviendra une commande. */
+export interface CartStore {
+  store: ShopDelivery &
+    Pick<
+      Shop,
+      'slug' | 'name' | 'wilaya' | 'commune' | 'address' | 'logo' | 'delivery_note' | 'pickup_note'
+    >;
+  lines: CartLine[];
+  fulfilment: Fulfilment;
+  payment_method: OrderPaymentMethod;
+  subtotal: string;
+  /** Null tant que la wilaya n'est pas choisie, ou si la boutique n'y livre pas. */
+  delivery_fee: string | null;
+  is_undeliverable: boolean;
+  days_min: number | null;
+  days_max: number | null;
+  total: string;
+  is_ready: boolean;
+}
+
+/** Panier relu par l'API, aux prix et au stock du moment. */
+export interface Cart {
+  stores: CartStore[];
+  /** Plus en vente. */
+  gone: Omit<WantedLine, 'quantity'>[];
+  subtotal: string;
+  delivery_fee: string;
+  total: string;
+  is_ready: boolean;
+}
+
+export interface PlacedOrder {
+  number: string;
+  total: string;
+  fulfilment: Fulfilment;
+  store: string;
+  /** Ouvre le suivi sans compte. */
+  key: string;
+}
+
+export const ORDER_STATUSES = [
+  'pending',
+  'confirmed',
+  'preparing',
+  'ready',
+  'shipped',
+  'delivered',
+  'refunded',
+  'refused',
+  'cancelled',
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export type OrderPaymentStatus = 'pending' | 'partial' | 'paid' | 'refund_due' | 'refunded';
+
+interface OrderFacts {
+  number: string;
+  status: OrderStatus;
+  fulfilment: Fulfilment;
+  /** Null quand il n'y a plus rien à payer. */
+  payment_status: OrderPaymentStatus | null;
+  total: string;
+  created_at: string;
+  contact_name: string;
+  contact_phone: string;
+  contact_email: string | null;
+  wilaya: number | null;
+  commune: string | null;
+  address: string | null;
+  note: string | null;
+  subtotal: string;
+  delivery_fee: string;
+  payment_method: OrderPaymentMethod;
+  carrier: string | null;
+  tracking_number: string | null;
+  status_reason: string | null;
+  /** Une commande en attente s'annule d'elle-même à cette heure. */
+  expires_at: string | null;
+}
+
+interface OrderedItem {
+  title: string;
+  variant: string | null;
+  unit_names: UnitNames;
+  quantity: number;
+  unit_price: string;
+  line_total: string;
+  image: SizedPicture | null;
+}
+
+interface OrderEvent {
+  status: OrderStatus;
+  actor: 'customer' | 'merchant' | 'system';
+  at: string;
+}
+
+/** Commande vue par son acheteur. */
+export interface TrackedOrder extends OrderFacts {
+  paid_amount: string;
+  can_cancel: boolean;
+  store: Pick<
+    Shop,
+    | 'slug'
+    | 'name'
+    | 'phone'
+    | 'whatsapp'
+    | 'email'
+    | 'wilaya'
+    | 'commune'
+    | 'address'
+    | 'pickup_note'
+    | 'logo'
+    | 'legal_name'
+    | 'registry_number'
+  > & { is_open: boolean };
+  items: (OrderedItem & { /** Null si l'annonce n'est plus en ligne. */ slug: string | null })[];
+  events: OrderEvent[];
+}
+
+/** Commande vue par la boutique qui la reçoit. */
+export interface MarketOrder extends OrderFacts {
+  id: string;
+  next_statuses: OrderStatus[];
+  /** Vente créée quand la commande est acceptée. */
+  sale: {
+    id: string;
+    code: string;
+    status: string;
+    paid_amount: string;
+    balance_due: string;
+  } | null;
+  /** Dans les listes seulement. */
+  items_count?: number;
+  /** Absents des listes. */
+  customer?: { id: string; code: string; name: string } | null;
+  warehouse?: { id: string; code: string; name: string } | null;
+  items?: (OrderedItem & {
+    id: string;
+    listing_id: string | null;
+    product_id: string;
+    quantity_base: string;
+    product: { code: string; name: string };
+    /** Le dépôt n'a plus assez de pièces pour l'accepter. */
+    is_short: boolean;
+  })[];
+  events?: (OrderEvent & { by: string | null; reason: string | null })[];
+}
+
+export const ORDER_GROUPS = ['pending', 'open', 'done'] as const;
+export type OrderGroup = (typeof ORDER_GROUPS)[number];

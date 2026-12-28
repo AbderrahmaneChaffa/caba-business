@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { clsx } from 'clsx';
-import { Search } from 'lucide-react';
+import { PackageSearch, Search, ShoppingCart } from 'lucide-react';
 import { useAuth } from '../../services/auth/AuthContext';
 import { LanguageSwitcher } from '../../shared/components/LanguageSwitcher';
 import { PWAUpdateBanner } from '../../shared/components/PWAUpdateBanner';
@@ -11,6 +11,7 @@ import { useMarketInfo, useMarketNames } from '../../shared/hooks/useMarketInfo'
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { MarketLogo } from './MarketLogo';
 import { ScrollRow } from './ScrollRow';
+import { useCartCount } from './useCart';
 
 /** Recherche de l'en-tête. Elle part sur Entrée : le visiteur est peut-être sur une fiche qu'il lit encore. */
 function SearchBar() {
@@ -101,6 +102,26 @@ function CategoryBar() {
 const ICON_LINK =
   'inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-800';
 
+function CartLink() {
+  const { t } = useI18n();
+  const count = useCartCount();
+  return (
+    <Link
+      to="/market/cart"
+      aria-label={t('cart.open', { count })}
+      className={clsx(ICON_LINK, 'relative')}
+    >
+      <ShoppingCart className="h-5 w-5" aria-hidden="true" />
+      <span className="hidden sm:inline">{t('cart.title')}</span>
+      {count > 0 && (
+        <span className="absolute -top-0.5 start-5 min-w-5 rounded-full bg-market-700 px-1 text-center text-xs font-bold leading-5 text-white dark:bg-market-400 dark:text-navy-950">
+          {count > 99 ? '99+' : count}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 /** En-tête et pied de page de toutes les pages publiques de Caba Market. */
 export function MarketLayout() {
   const { t } = useI18n();
@@ -116,7 +137,8 @@ export function MarketLayout() {
         {t('market.skip')}
       </a>
       <PWAUpdateBanner />
-      <header className="sticky top-0 z-30 border-b bg-white dark:border-neutral-800 dark:bg-neutral-950">
+      {/* Sur un téléphone, un en-tête fixe cacherait le quart des produits */}
+      <header className="z-30 border-b bg-white dark:border-neutral-800 dark:bg-neutral-950 sm:sticky sm:top-0">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6 lg:flex-nowrap lg:px-8">
           <Link to="/market" className="me-auto flex rounded-lg lg:me-4">
             <MarketLogo />
@@ -126,12 +148,23 @@ export function MarketLayout() {
           </div>
           <div className="flex items-center gap-0.5 lg:ms-auto">
             <LanguageSwitcher />
-            <ThemeToggle />
+            <div className="hidden sm:block">
+              <ThemeToggle />
+            </div>
             {isMerchant && (
-              <Link to="/store" className={clsx(ICON_LINK, 'hidden md:inline-flex')}>
+              <Link to="/store" className={clsx(ICON_LINK, 'hidden xl:inline-flex')}>
                 {t('market.myWorkspace')}
               </Link>
             )}
+            <Link
+              to="/market/orders"
+              aria-label={t('track.title')}
+              title={t('track.title')}
+              className={ICON_LINK}
+            >
+              <PackageSearch className="h-5 w-5" aria-hidden="true" />
+            </Link>
+            <CartLink />
           </div>
         </div>
         <CategoryBar />
@@ -154,6 +187,7 @@ export function MarketLayout() {
               { to: '/market/search', label: t('market.allProducts') },
               { to: '/market/search?promo=1', label: t('market.promotions') },
               { to: '/market/shops', label: t('market.shops') },
+              { to: '/market/orders', label: t('track.title') },
             ]}
           />
           <FooterLinks
@@ -169,9 +203,12 @@ export function MarketLayout() {
             }
           />
         </div>
-        <p className="border-t border-white/10 px-4 py-5 text-center text-sm text-navy-300">
-          © {new Date().getFullYear()} Caba Market
-        </p>
+        <div className="flex items-center justify-center gap-3 border-t border-white/10 px-4 py-4 text-sm text-navy-300">
+          <p>© {new Date().getFullYear()} Caba Market</p>
+          <div className="sm:hidden">
+            <ThemeToggle />
+          </div>
+        </div>
       </footer>
     </div>
   );

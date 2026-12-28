@@ -131,9 +131,7 @@ class StockService
                     $parts = $this->ledger->withdraw($product, $item['variant_id'] ?? null, $from->id, $quantity, 'transfer_out', $this->source($transfer, $data['transfer_date']));
                 } catch (ApiException $error) {
                     // Montre sur la ligne concernee
-                    throw ValidationException::withMessages(["items.{$index}.quantity" => __('validation.stock_insufficient', [
-                        'available' => BigDecimal::of($error->details['available'])->strippedOfTrailingZeros(),
-                    ])]);
+                    throw ValidationException::withMessages(["items.{$index}.quantity" => StockLedger::shortage($error)]);
                 }
                 foreach ($parts as $part) {
                     $this->ledger->ship($part['batch'], $part['quantity'], $part['carried'], $to->id, $transfer->id);

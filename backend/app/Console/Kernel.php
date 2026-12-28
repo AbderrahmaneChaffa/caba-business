@@ -27,6 +27,7 @@ class Kernel extends ConsoleKernel
 
         $schedule->command('subscriptions:advance')->hourly()->withoutOverlapping();
         $schedule->command('notifications:daily')->hourlyAt(5)->withoutOverlapping();
+        $schedule->command('market:orders')->everyFiveMinutes()->withoutOverlapping();
         $schedule->command('model:prune', ['--model' => [IdempotencyKey::class, Notice::class]])->dailyAt('04:00');
 
         // Les sauvegardes ne dependent pas de l'application : docker/backup/backup.sh

@@ -42,6 +42,15 @@ function Details({ stock }: { stock: ProductStock }) {
       value: of(stock.on_hand, unit),
       detail: packs(stock.on_hand, product),
     },
+    ...(isZero(stock.reserved)
+      ? []
+      : [
+          {
+            label: t('stock.reserved'),
+            value: of(stock.reserved, unit),
+            detail: packs(stock.reserved, product),
+          },
+        ]),
     ...(isZero(stock.in_transit)
       ? []
       : [

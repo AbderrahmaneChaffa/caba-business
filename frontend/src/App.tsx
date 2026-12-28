@@ -131,6 +131,9 @@ const NewListing = lazy(() =>
 const ListingPage = lazy(() =>
   import('./modules/store/ListingPage').then((m) => ({ default: m.ListingPage }))
 );
+const OrderPage = lazy(() =>
+  import('./modules/store/OrderPage').then((m) => ({ default: m.OrderPage }))
+);
 const Subscriptions = lazy(() =>
   import('./modules/subscriptions/Subscriptions').then((m) => ({ default: m.Subscriptions }))
 );
@@ -283,6 +286,12 @@ export function AppRoutes() {
                   <Route path="store" element={<Store />} />
                   <Route path="store/listings/new" element={<NewListing />} />
                   <Route path="store/listings/:id" element={<ListingPage />} />
+                  {/* Adresse des e-mails */}
+                  <Route
+                    path="store/orders"
+                    element={<Navigate to="/store?tab=orders" replace />}
+                  />
+                  <Route path="store/orders/:id" element={<OrderPage />} />
                 </Route>
                 <Route element={<RequireModule href="/invoices" />}>
                   <Route path="invoices" element={<Invoices />} />

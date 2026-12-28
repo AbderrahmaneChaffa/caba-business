@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\WarehouseResource;
+use App\Market\ListingService;
+use App\Models\Store;
 use App\Models\Warehouse;
 use App\Models\Workspace;
 use App\Rules\InWorkspace;
@@ -18,6 +20,10 @@ use Illuminate\Support\Facades\DB;
 
 class WarehouseController extends Controller
 {
+    public function __construct(private readonly ListingService $listings)
+    {
+    }
+
     public function index(): AnonymousResourceCollection
     {
         return WarehouseResource::collection($this->withStock()->orderByDesc('is_default')->orderByDesc('is_active')->orderBy('name')->orderBy('id')->get());
@@ -74,10 +80,16 @@ class WarehouseController extends Controller
     /** @param  array<string, mixed>  $data */
     private function save(Warehouse $warehouse, array $data): Warehouse
     {
-        if (($data['is_default'] ?? false) && !$warehouse->is_default) {
+        $isNewDefault = ($data['is_default'] ?? false) && !$warehouse->is_default;
+        if ($isNewDefault) {
             Warehouse::where('is_default', true)->get()->each->update(['is_default' => false]);
         }
         $warehouse->fill($data)->save();
+
+        // La boutique en ligne sans depot choisi expedie depuis le depot par defaut
+        if ($isNewDefault && $store = Store::whereNull('warehouse_id')->first()) {
+            $this->listings->warehouseChanged($store);
+        }
 
         return $warehouse;
     }

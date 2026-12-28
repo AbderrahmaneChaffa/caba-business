@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\ApiException;
 use App\Market\ListingStock;
 use App\Models\InventoryBatch;
+use App\Models\MarketOrderItem;
 use App\Models\Product;
 use App\Models\PurchaseItem;
 use App\Models\SaleItemBatch;
@@ -44,10 +45,17 @@ class StockLedger
         return BigDecimal::of(InventoryBatch::of($product, $variant)->where('warehouse_id', $warehouse)->where('status', 'active')->sum('quantity_remaining'));
     }
 
-    /** Ce qui peut encore etre vendu depuis un depot. */
+    /** Pieces promises aux commandes de Caba Market qui attendent la reponse du commercant. */
+    public function reserved(string $product, ?string $variant, string $warehouse): BigDecimal
+    {
+        return BigDecimal::of(MarketOrderItem::where('product_id', $product)->where('variant_id', $variant)
+            ->whereHas('order', fn ($order) => $order->pending()->where('warehouse_id', $warehouse))->sum('quantity_base'));
+    }
+
+    /** Ce qui peut encore etre vendu depuis un depot : jamais negatif, meme si une correction a entame les reservations. */
     public function available(string $product, ?string $variant, string $warehouse): BigDecimal
     {
-        return $this->onHand($product, $variant, $warehouse);
+        return BigDecimal::max($this->onHand($product, $variant, $warehouse)->minus($this->reserved($product, $variant, $warehouse)), 0);
     }
 
     /**
@@ -72,18 +80,19 @@ class StockLedger
     }
 
     /**
-     * Sort une quantite, les plus anciens lots d'abord. Refuse s'il n'y en a pas assez.
+     * Sort une quantite, les plus anciens lots d'abord. Refuse s'il n'y en a pas assez. Une vente ou un transfert
+     * ne prend pas les pieces reservees ; une correction constate un fait, elle le peut.
      *
      * @param  Source  $source
      * @return Collection<int, array{batch: InventoryBatch, quantity: BigDecimal, carried: BigDecimal, cost: BigDecimal}>
      */
     public function withdraw(Product $product, ?string $variant, string $warehouse, BigDecimal $quantity, string $type, array $source): Collection
     {
-        $available = $this->onHand($product->id, $variant, $warehouse);
+        $available = $type === 'adjustment' ? $this->onHand($product->id, $variant, $warehouse) : $this->available($product->id, $variant, $warehouse);
 
         if ($available->isLessThan($quantity)) {
             throw new ApiException(409, 'INSUFFICIENT_STOCK', "Only {$available->strippedOfTrailingZeros()} left of {$product->name}.", [
-                'available' => (string) $available, 'product' => $product->name,
+                'available' => (string) $available, 'reserved' => (string) $this->reserved($product->id, $variant, $warehouse), 'product' => $product->name,
             ]);
         }
         $isTransfer = $type === 'transfer_out';
@@ -212,6 +221,9 @@ class StockLedger
         if (!BigDecimal::of($batch->landed_unit_cost)->isEqualTo($part->unit_cost) || (!$isOwnBatch && $quantity->isGreaterThan($batch->carried_quantity))) {
             $this->refuseUsed($batch);
         }
+        if ($this->available($batch->product_id, $batch->variant_id, $batch->warehouse_id)->isLessThan($quantity)) {
+            throw new ApiException(409, 'STOCK_RESERVED', 'Caba Market orders are waiting for these goods.', ['product' => $batch->product->name]);
+        }
         if ($isOwnBatch) {
             $this->reverse($batch, $source);
 
@@ -269,6 +281,16 @@ class StockLedger
         $batches = InventoryBatch::where('product_id', $product)->where('status', '<>', 'cancelled')->orderByDesc('sequence');
 
         return (clone $batches)->where('variant_id', $variant)->value('unit_cost') ?? $batches->value('unit_cost');
+    }
+
+    /** Ce qu'il reste, dit a la personne qui saisit la quantite. */
+    public static function shortage(ApiException $error): string
+    {
+        $number = fn (string $key) => (string) BigDecimal::of($error->details[$key])->strippedOfTrailingZeros();
+
+        return __(BigDecimal::of($error->details['reserved'])->isZero() ? 'validation.stock_insufficient' : 'validation.stock_reserved', [
+            'available' => $number('available'), 'reserved' => $number('reserved'),
+        ]);
     }
 
     private function refuseUsed(InventoryBatch $batch): never

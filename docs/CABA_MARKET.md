@@ -96,6 +96,9 @@ stateDiagram-v2
     delivered --> refunded: tout rendu et remboursé
 ```
 
+- Un petit commerçant ne suit pas chaque étape : entre « acceptée » et « remise », il peut en sauter. « Expédiée » n'existe que pour une livraison.
+- « Remboursée » n'est jamais choisi à la main. L'état se déduit de la vente : tous les articles rendus, l'argent rendu et plus rien à payer. Annuler ce retour remet la commande en « livrée ». Les frais de livraison restent dus, sauf geste du commerçant dans la vente.
+
 ### Stock et vente : quand
 
 | Moment | Stock | Vente |
@@ -114,11 +117,15 @@ stateDiagram-v2
 
 ### Verrous
 
-Ordre : commande, vente, espace, produits triés par identifiant, annonces. C'est l'ordre existant, avec la commande en premier et les annonces en dernier. Le contrôle du stock se fait toujours après avoir verrouillé les produits.
+Ordre : vente si elle existe, commande, espace (codes), produits triés par identifiant, annonces. Une commande en attente n'a pas de vente : elle se verrouille donc seule. Si elle est acceptée pendant qu'une autre demande attend, cette demande est refusée et la fiche se relit. Un panier de plusieurs boutiques les prend toujours dans le même ordre. Le contrôle du stock se fait toujours après avoir verrouillé les produits.
+
+Essai du 28 décembre 2026 : 18 acheteurs et 5 ventes en magasin ont demandé au même instant un stock qui suffisait à 8 d'entre eux. Huit ont été servis, les autres refusés, et le stock a fini à zéro, jamais en dessous.
 
 ### Contrôle des prix
 
 Le navigateur envoie des articles et des quantités, jamais un prix à appliquer. Le serveur recalcule tout sous verrou. Il reçoit aussi le total que la personne a vu : s'il a changé entre-temps, rien n'est enregistré et le nouveau total lui est montré.
+
+Le stock exact d'une boutique n'est jamais donné. Seule exception : quand la quantité demandée le dépasse, le panier dit combien il en reste, car l'acheteur doit pouvoir corriger.
 
 ## Sécurité
 
@@ -132,6 +139,8 @@ Seules les colonnes listées dans les réponses publiques sortent. Un test compa
 
 - Avec un compte : ses commandes, retrouvées par son compte et jamais par un identifiant fourni.
 - Sans compte : le lien de suivi porte une clé secrète calculée par le serveur. Sans ce lien, il faut le numéro de commande **et** le téléphone, avec un nombre d'essais limité.
+- La clé est placée après le « # » du lien : le navigateur ne l'envoie pas avec la page, et l'application la transmet dans un en-tête. Elle n'entre donc dans aucun journal d'adresses.
+- Rien d'une commande n'est gardé sur l'appareil, qui peut être partagé. Seul le panier y reste.
 - Un numéro de commande est tiré au hasard : il ne dit ni combien de commandes existent, ni laquelle suit.
 
 ### Abus

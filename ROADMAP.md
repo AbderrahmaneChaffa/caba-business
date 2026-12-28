@@ -337,8 +337,8 @@ La place de marché publique, posée sur les produits, le stock et les ventes ex
 | 3 | Publication des produits | Terminée |
 | 4 | Interface publique | Terminée |
 | 5 | Recherche et navigation | Terminée |
-| 6 | Panier et commandes | En cours |
-| 7 | Stock et ventes | En cours |
+| 6 | Panier et commandes | Terminée |
+| 7 | Stock et ventes | Terminée |
 | 8 | Espace client | À faire |
 | 9 | Administration | À faire |
 | 10 | Livraison et paiements | À faire |

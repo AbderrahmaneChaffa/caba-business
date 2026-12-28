@@ -58,6 +58,20 @@ function SaleDetails({ sale }: { sale: Sale }) {
         back={{ to: '/sales', label: t('module.sales') }}
         actions={<SaleActions sale={sale} />}
       />
+      {sale.market_order && (
+        <Alert
+          tone="info"
+          action={
+            can('view_market_orders') && (
+              <Button asChild size="sm" variant="outline">
+                <Link to={`/store/orders/${sale.market_order.id}`}>{t('sale.seeOrder')}</Link>
+              </Button>
+            )
+          }
+        >
+          {t('sale.fromOrder', { code: sale.market_order.number })}
+        </Alert>
+      )}
       {sale.status === 'draft' && <Alert tone="info">{t('sale.draftNotice')}</Alert>}
       {sale.status === 'cancelled' && (
         <Alert tone="warning">
@@ -166,23 +180,28 @@ function SaleActions({ sale }: { sale: Sale }) {
             <Pencil className="h-4 w-4" aria-hidden="true" />
             {t('common.edit')}
           </Button>
-          <ConfirmButton
-            trigger={
-              <Button variant="outline" loading={busy}>
-                {t('sale.reopen')}
+          {/* Une vente née d'une commande en ligne suit son état */}
+          {sale.source !== 'market' && (
+            <>
+              <ConfirmButton
+                trigger={
+                  <Button variant="outline" loading={busy}>
+                    {t('sale.reopen')}
+                  </Button>
+                }
+                question={t('sale.reopenItem', { code: sale.code })}
+                consequence={t('sale.reopenHint')}
+                confirmLabel={t('sale.reopen')}
+                onConfirm={() => to('draft')}
+              />
+              <Button variant="outline" onClick={() => setDialog('cancel')}>
+                {t('sale.cancel')}
               </Button>
-            }
-            question={t('sale.reopenItem', { code: sale.code })}
-            consequence={t('sale.reopenHint')}
-            confirmLabel={t('sale.reopen')}
-            onConfirm={() => to('draft')}
-          />
-          <Button variant="outline" onClick={() => setDialog('cancel')}>
-            {t('sale.cancel')}
-          </Button>
+            </>
+          )}
         </>
       )}
-      {canEdit && sale.status === 'cancelled' && (
+      {canEdit && sale.status === 'cancelled' && sale.source !== 'market' && (
         <Button variant="outline" loading={busy} onClick={() => void to('draft')}>
           {t('purchase.action.restore')}
         </Button>

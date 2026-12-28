@@ -38,6 +38,7 @@ const PLACE_SHOP = { id: 'wh-2', code: 'DEP-0002', name: 'Boutique' };
 export const stockLevel = (overrides: Partial<StockLevel> = {}): StockLevel => ({
   product: { ...product(), category: 'Montres' },
   on_hand: '277.000000',
+  reserved: '0.000000',
   in_transit: '0.000000',
   min_stock_level: '0.000000',
   state: 'ok',

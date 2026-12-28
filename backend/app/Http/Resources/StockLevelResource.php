@@ -31,6 +31,7 @@ class StockLevelResource extends JsonResource
                 ]),
             ],
             'on_hand' => $this->on_hand,
+            'reserved' => $this->reserved,
             'in_transit' => $this->in_transit,
             'min_stock_level' => $this->min_stock_level,
             'state' => match (true) {

@@ -70,6 +70,6 @@ class Notifier
 
     private function wants(Collection $choices, string $user, string $event, string $channel): bool
     {
-        return $choices->get("{$user} {$event} {$channel}", NotificationPreference::CHANNELS[$channel]);
+        return $choices->get("{$user} {$event} {$channel}", NotificationPreference::defaultFor($event, $channel));
     }
 }

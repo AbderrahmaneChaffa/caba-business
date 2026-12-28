@@ -16,6 +16,7 @@ import { team } from './modules/team';
 import { platform } from './modules/platform';
 import { subscription } from './modules/subscription';
 import { market } from './modules/market';
+import { orders } from './modules/orders';
 import { store } from './modules/store';
 import { trips } from './modules/trips';
 
@@ -531,6 +532,7 @@ export const fr = {
   ...assistant.fr,
   ...trips.fr,
   ...market.fr,
+  ...orders.fr,
   ...store.fr,
   ...inventory.fr,
   ...purchases.fr,

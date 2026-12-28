@@ -51,6 +51,16 @@ Route::prefix('market')->name('market.')->controller(\App\Http\Controllers\Api\M
             Route::get('/listings', 'index')->name('listings.index');
             Route::get('/listings/{slug}', 'show')->name('listings.show');
         });
+        Route::controller(\App\Http\Controllers\Api\Market\OrderController::class)->group(function () {
+            Route::post('/cart', 'cart')->name('cart');
+            Route::post('/orders', 'store')->name('orders.store');
+        });
+    });
+    // Une commande passee se suit meme si le marche ferme ensuite
+    Route::controller(\App\Http\Controllers\Api\Market\OrderController::class)->prefix('orders')->name('orders.')->group(function () {
+        Route::post('/find', 'find')->name('find');
+        Route::get('/{number}', 'show')->name('show');
+        Route::post('/{number}/cancel', 'cancel')->name('cancel');
     });
 });
 
@@ -562,6 +572,13 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
                     Route::delete('/store/listings/{listing}', 'destroy')->name('listings.destroy');
                 });
             });
+        });
+        // Sans verifier l'offre : une commande deja recue se traite, meme si la boutique a ferme depuis
+        Route::controller(\App\Http\Controllers\Api\MarketOrderController::class)->prefix('store/orders')->name('orders.')->group(function () {
+            Route::get('/', 'index')->middleware('permission:view_market_orders')->name('index');
+            Route::get('/{order}', 'show')->middleware('permission:view_market_orders')->name('show');
+            Route::put('/{order}/status', 'updateStatus')->middleware('permission:manage_market_orders')->name('status');
+            Route::put('/{order}/parcel', 'updateParcel')->middleware('permission:manage_market_orders')->name('parcel');
         });
         Route::controller(\App\Http\Controllers\Api\ProductImageController::class)->prefix('products/{product}/images')->name('products.images.')->group(function () {
             Route::get('/', 'index')->middleware('permission:view_products,manage_listings')->name('index');

@@ -178,6 +178,43 @@ La [conception de Caba Market](CABA_MARKET.md) explique le pourquoi. Voici les r
 - L'adresse publique d'une photo est tirée au hasard et ne contient aucun identifiant interne.
 - Les photos comptent dans l'espace de stockage de l'offre.
 
+## Commandes en ligne
+
+Panier : [Basket](../backend/app/Market/Basket.php). Envoi : [Checkout](../backend/app/Market/Checkout.php). Suite de la commande : [OrderService](../backend/app/Market/OrderService.php).
+
+### Panier et envoi
+
+- Le navigateur envoie des articles et des quantités. Prix, frais, disponibilité et total viennent toujours du serveur.
+- Une commande par boutique. Un panier de trois boutiques en crée trois, toutes ensemble ou aucune.
+- Si le total a changé depuis l'affichage, rien n'est enregistré : la personne voit le nouveau montant et décide.
+- Livraison : tarif de la wilaya choisi par la boutique, offert à partir du montant qu'elle a fixé. Une wilaya sans tarif n'est pas livrée.
+- 50 articles différents au plus par panier, 999 pièces par article, et cinq commandes sans réponse par téléphone et par boutique.
+- Un envoi répété, après une coupure par exemple, redonne la première commande.
+
+### Réservation et stock
+
+- **Une commande en attente réserve ses pièces.** Disponible = stock − réservé, pour les ventes en magasin, les transferts et la vitrine.
+- Une correction de stock peut descendre sous le réservé, car elle constate un fait. La commande est alors signalée et ne peut pas être acceptée tant que le stock manque.
+- Sans réponse dans le délai (72 heures au départ, réglable par l'administration), la commande s'annule et ses pièces se libèrent.
+
+### Décisions du commerçant
+
+- Accepter crée le client s'il n'existe pas (reconnu par son téléphone), crée la vente et sort les pièces du stock à leur coût. Une fiche client existante n'est jamais modifiée.
+- Refuser ou annuler demande un motif, que l'acheteur lit.
+- Annuler après acceptation annule la vente et rend les pièces au stock, au même coût.
+- La vente suit la commande : son état ne se change pas depuis le module Ventes. Paiements, retours et facture s'y font normalement.
+- Une acceptation est entière : on n'accepte pas une partie des articles.
+
+### Ce que l'acheteur peut faire
+
+- Annuler tant que la boutique n'a pas répondu. Ensuite, il l'appelle.
+- Suivre sa commande avec le lien reçu, ou avec le numéro et le téléphone. Cela fonctionne aussi quand Caba Market est fermé.
+- Recevoir un e-mail à chaque étape utile, s'il a donné une adresse.
+
+### Prévenir le commerçant
+
+- Une notification par commande, pour les membres qui peuvent les traiter. L'e-mail part aussitôt et regroupe les commandes reçues en dix minutes. Chacun peut l'arrêter dans Notifications > Mes choix.
+
 ## Factures, avoirs et créances
 
 Émission et numérotation : [InvoiceService](../backend/app/Services/InvoiceService.php). Contenu imprimé : [InvoiceContent](../backend/app/Services/InvoiceContent.php).

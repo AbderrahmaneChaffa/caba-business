@@ -162,8 +162,11 @@ test('chacun choisit ses evenements ; l\'e-mail du matin les reunit en un seul m
         ['event' => 'expense_decided', 'app' => true, 'email' => false, 'email_possible' => true],
         ['event' => 'late_purchases', 'app' => true, 'email' => false, 'email_possible' => true],
         ['event' => 'low_stock', 'app' => true, 'email' => false, 'email_possible' => true],
+        ['event' => 'market_order_cancelled', 'app' => true, 'email' => false, 'email_possible' => true],
+        // Une commande qui attend coute une vente : son e-mail part sans qu'on l'ait demande
+        ['event' => 'market_order_received', 'app' => true, 'email' => true, 'email_possible' => true],
     ]);
-    expect($this->company->get('notifications/preferences')->json('data.*.event'))->toHaveCount(10);
+    expect($this->company->get('notifications/preferences')->json('data.*.event'))->toHaveCount(12);
     // Un evenement que le role ne permet pas de connaitre ne se regle pas
     $this->company->put('notifications/preferences', ['preferences' => [['event' => 'late_customers', 'app' => true, 'email' => true]]], 'staff')->assertUnprocessable();
 
@@ -221,3 +224,21 @@ test('un compte ou un membre desactive ne recoit plus rien, et les notifications
     $this->artisan('model:prune', ['--model' => [Notice::class]])->assertSuccessful();
     expect(Notice::withoutGlobalScopes()->count())->toBe(0);
 });
+
+test('le resume du matin a une phrase pour chaque evenement, dans les trois langues', function (string $locale) {
+    app()->setLocale($locale);
+    // Ce qui varie dans un evenement a sa propre phrase : decision d'une personne, ou etape
+    $cases = [
+        'expense_decided' => ['decision' => ['approved', 'rejected', 'cancelled']],
+        'store_status' => ['action' => ['approve', 'send_back', 'suspend', 'restore']],
+        'listing_status' => ['action' => ['approve', 'reject', 'remove', 'restore']],
+        'market_order_cancelled' => ['action' => ['customer', 'system']],
+    ];
+    foreach (array_diff(array_keys(Notice::EVENTS), Notice::OWN_EMAIL) as $event) {
+        $field = array_key_first($cases[$event] ?? []);
+        foreach ($field ? $cases[$event][$field] : [null] as $case) {
+            $mail = new DailySummary($this->company->workspace, [['type' => $event, 'data' => array_filter([$field => $case, 'count' => 1])]]);
+            expect(implode("\n", $mail->toMail($this->company->members['owner'])->introLines))->not->toContain('mail.summary');
+        }
+    }
+})->with(['fr', 'en', 'ar']);

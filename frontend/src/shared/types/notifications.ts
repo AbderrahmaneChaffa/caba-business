@@ -10,6 +10,8 @@ export const NOTICE_EVENTS = [
   'subscription',
   'store_status',
   'listing_status',
+  'market_order_received',
+  'market_order_cancelled',
 ] as const;
 export type NoticeEvent = (typeof NOTICE_EVENTS)[number];
 
@@ -63,6 +65,13 @@ export interface NoticeFacts {
     title: string;
     action: 'approve' | 'reject' | 'remove' | 'restore';
     reason: string | null;
+  };
+  market_order_received: { order_id: string; number: string; total: string; count: number };
+  market_order_cancelled: {
+    order_id: string;
+    number: string;
+    /** L'acheteur, ou l'absence de réponse. */
+    action: 'customer' | 'system';
   };
 }
 

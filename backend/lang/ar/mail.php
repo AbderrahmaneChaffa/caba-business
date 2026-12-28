@@ -92,6 +92,23 @@ return [
         'late_purchases' => 'مشتريات منتظرة لم تصل بعد: :count (:names).',
         'low_stock' => 'منتجات عند حد التنبيه أو دونه: :count (:names).',
         'member_joined' => 'انضم :name إلى الفريق.',
+        'store_status' => [
+            'approve' => 'متجركم :store مفتوح الآن.',
+            'send_back' => 'يحتاج متجركم :store إلى تصحيح قبل فتحه. السبب: :reason',
+            'suspend' => 'تم تعليق متجركم :store. السبب: :reason',
+            'restore' => 'متجركم :store مفتوح من جديد.',
+        ],
+        'listing_status' => [
+            'approve' => 'إعلانكم «:title» منشور الآن.',
+            'reject' => 'تم رفض إعلانكم «:title». السبب: :reason',
+            'remove' => 'تم سحب إعلانكم «:title». السبب: :reason',
+            'restore' => 'يمكن نشر إعلانكم «:title» من جديد.',
+        ],
+        'market_order_received' => 'طلب Caba Market رقم :number في انتظار المعالجة: :total.',
+        'market_order_cancelled' => [
+            'customer' => 'ألغى المشتري طلب Caba Market رقم :number.',
+            'system' => 'أُلغي طلب Caba Market رقم :number لأنه بقي دون رد.',
+        ],
     ],
     'alert' => [
         'subject' => 'Caba Business: يلزم تدخل',
@@ -109,5 +126,51 @@ return [
         'debug' => 'وضع التصحيح مفعّل في الإنتاج: الأخطاء تُظهر تفاصيل داخلية.',
         'action' => 'فتح صفحة النظام',
         'reminder' => 'إذا استمرت المشكلة، يُرسل تذكير مرة كل يوم.',
+    ],
+    'market_order' => [
+        'action' => 'متابعة طلبي',
+        'reason' => 'السبب الذي ذكره المتجر: :reason',
+        'pay_on_delivery' => 'تدفعون :total عند الاستلام.',
+        'pay_at_pickup' => 'تدفعون :total عند استلام الطلب من المتجر.',
+        'where' => 'العنوان: :address. الهاتف: :phone.',
+        'parcel_with' => 'شركة التوصيل: :carrier. رقم الطرد: :tracking.',
+        'parcel' => 'رقم الطرد: :tracking.',
+        'contact' => 'لديكم سؤال؟ اتصلوا بمتجر :store على الرقم :phone.',
+        'ignore' => 'إذا لم تطلبوا أي شيء، تجاهلوا هذه الرسالة: لن يُطلب منكم شيء.',
+        'placed' => [
+            'subject' => 'أُرسل الطلب :number إلى :store',
+            'intro' => 'أُرسل طلبكم :number إلى :store. ستصلكم الإجابة عبر البريد الإلكتروني.',
+        ],
+        'confirmed' => [
+            'subject' => 'قبل :store طلبكم :number',
+            'intro' => 'قبل :store طلبكم :number وهو قيد التحضير.',
+        ],
+        'refused' => [
+            'subject' => 'لا يستطيع :store تلبية طلبكم :number',
+            'intro' => 'لم يتمكن :store من قبول طلبكم :number. ليس عليكم دفع أي شيء.',
+        ],
+        'ready' => [
+            'subject' => 'طلبكم :number في انتظاركم',
+            'intro' => 'طلبكم :number جاهز لدى :store.',
+        ],
+        'shipped' => [
+            'subject' => 'طلبكم :number في الطريق',
+            'intro' => 'أرسل :store طلبكم :number.',
+        ],
+        'cancelled' => [
+            'subject' => 'أُلغي طلبكم :number',
+            'intro' => 'ألغى :store طلبكم :number.',
+        ],
+        'expired' => [
+            'subject' => 'أُلغي طلبكم :number',
+            'intro' => 'لم يرد :store على طلبكم :number في الوقت المحدد. أُلغي الطلب وليس عليكم دفع أي شيء.',
+        ],
+    ],
+    'market_waiting' => [
+        'subject' => '{1} طلب جديد على Caba Market لـ «:workspace»|[2,*] :count طلبات جديدة على Caba Market لـ «:workspace»',
+        'intro' => '{1} الطلب :numbers في انتظار ردكم.|[2,*] هذه الطلبات في انتظار ردكم: :numbers.',
+        'next' => 'القطع محجوزة في الأثناء. إذا لم تردوا، سيُلغى الطلب.',
+        'action' => 'عرض الطلبات',
+        'stop' => 'يمكنكم إيقاف هذه الرسائل من الإشعارات > اختياراتي.',
     ],
 ];

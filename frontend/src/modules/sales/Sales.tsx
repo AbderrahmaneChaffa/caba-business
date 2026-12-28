@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
+import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Button } from '../../shared/components/Button';
 import { EmptyState } from '../../shared/components/EmptyState';
 import { PageHeader } from '../../shared/components/PageHeader';
@@ -14,7 +15,7 @@ import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useCustomerOptions } from '../../shared/hooks/useSales';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import { SALE_PAYMENT_FILTERS, SALE_STATUSES } from '../../shared/types';
+import { SALE_PAYMENT_FILTERS, SALE_SOURCES, SALE_STATUSES } from '../../shared/types';
 import { SaleTable } from './SaleTable';
 import { DateRangeFilter, Filter } from '../../shared/components/Filters';
 import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
@@ -29,6 +30,7 @@ export function Sales() {
     search: get('search'),
     status: get('status'),
     payment_status: get('payment_status'),
+    source: get('source'),
     customer_id: get('customer_id'),
     from: get('from'),
     to: get('to'),
@@ -36,6 +38,8 @@ export function Sales() {
   const query = usePage('sales', { ...filters, page });
   const customers = useCustomerOptions();
   const onSearch = useCallback((value: string) => set({ search: value }), [set]);
+  const { currentWorkspace } = useWorkspace();
+  const sellsOnline = !!filters.source || !!currentWorkspace?.features.includes('online_store');
   usePageTitle('module.sales');
 
   const add = can('create_sales') && (
@@ -58,6 +62,15 @@ export function Sales() {
       label: t('purchase.payments'),
       all: t('purchase.allPayments'),
       options: SALE_PAYMENT_FILTERS.map((value) => ({ value, label: t(`sale.payment.${value}`) })),
+    },
+    {
+      name: 'source',
+      label: t('sale.source'),
+      all: t('sale.source.all'),
+      // Sans boutique en ligne, toutes les ventes sont directes
+      options: sellsOnline
+        ? SALE_SOURCES.map((value) => ({ value, label: t(`sale.source.${value}`) }))
+        : [],
     },
     {
       name: 'customer_id',

@@ -13,7 +13,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class SaleResource extends JsonResource
 {
     private const RELATIONS = [
-        'customer', 'warehouse', 'createdBy', 'cancelledBy', 'invoice', 'returns.creditNote',
+        'customer', 'warehouse', 'marketOrder', 'createdBy', 'cancelledBy', 'invoice', 'returns.creditNote',
         'items.product.baseUnit', 'items.product.packagings.unit', 'items.product.variants', 'items.variant', 'items.unit',
         'payments.method', 'payments.createdBy', 'payments.cancelledBy',
         'returns.warehouse', 'returns.createdBy', 'returns.cancelledBy', 'returns.items.item.product.baseUnit', 'returns.items.item.variant',
@@ -36,8 +36,11 @@ class SaleResource extends JsonResource
             'id' => $this->id,
             'code' => $this->code,
             'status' => $this->status,
-            'next_statuses' => Sale::TRANSITIONS[$this->status],
+            // Une vente de Caba Market suit sa commande
+            'next_statuses' => $this->source === 'market' ? [] : Sale::TRANSITIONS[$this->status],
             'is_editable' => $this->isEditable(),
+            'source' => $this->source,
+            'market_order' => $this->whenLoaded('marketOrder', fn () => $this->marketOrder?->only(['id', 'number', 'status'])),
             'payment_status' => $isConfirmed ? $this->paymentStatus() : null,
             'is_overdue' => $this->isOverdue(now(app('current_workspace')->timezone)->toDateString()),
             'customer_id' => $this->customer_id,

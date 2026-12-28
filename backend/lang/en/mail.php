@@ -92,6 +92,23 @@ return [
         'late_purchases' => 'Purchases expected and not received yet: :count (:names).',
         'low_stock' => 'Products at or below their alert level: :count (:names).',
         'member_joined' => ':name joined the team.',
+        'store_status' => [
+            'approve' => 'Your store :store is open.',
+            'send_back' => 'Your store :store needs changes before it can open. Reason: :reason',
+            'suspend' => 'Your store :store is suspended. Reason: :reason',
+            'restore' => 'Your store :store is open again.',
+        ],
+        'listing_status' => [
+            'approve' => 'Your listing “:title” is published.',
+            'reject' => 'Your listing “:title” was rejected. Reason: :reason',
+            'remove' => 'Your listing “:title” was removed. Reason: :reason',
+            'restore' => 'Your listing “:title” can be published again.',
+        ],
+        'market_order_received' => 'Caba Market order :number to process: :total.',
+        'market_order_cancelled' => [
+            'customer' => 'Caba Market order :number was cancelled by the buyer.',
+            'system' => 'Caba Market order :number was cancelled: it was left without an answer.',
+        ],
     ],
     'alert' => [
         'subject' => 'Caba Business: action needed',
@@ -109,5 +126,51 @@ return [
         'debug' => 'Debug mode is on in production: errors show internal details.',
         'action' => 'Open the System page',
         'reminder' => 'If the problem lasts, a reminder is sent once a day.',
+    ],
+    'market_order' => [
+        'action' => 'Track my order',
+        'reason' => 'Reason given by the store: :reason',
+        'pay_on_delivery' => 'You pay :total on delivery.',
+        'pay_at_pickup' => 'You pay :total when you collect it.',
+        'where' => 'Address: :address. Phone: :phone.',
+        'parcel_with' => 'Carrier: :carrier. Parcel number: :tracking.',
+        'parcel' => 'Parcel number: :tracking.',
+        'contact' => 'A question? Call :store on :phone.',
+        'ignore' => 'If you did not order anything, ignore this email: nothing will be asked of you.',
+        'placed' => [
+            'subject' => 'Order :number sent to :store',
+            'intro' => 'Your order :number has been sent to :store. You will receive its answer by email.',
+        ],
+        'confirmed' => [
+            'subject' => ':store accepted your order :number',
+            'intro' => ':store accepted your order :number and is preparing it.',
+        ],
+        'refused' => [
+            'subject' => ':store cannot fulfil your order :number',
+            'intro' => ':store could not accept your order :number. You have nothing to pay.',
+        ],
+        'ready' => [
+            'subject' => 'Your order :number is waiting for you',
+            'intro' => 'Your order :number is ready at :store.',
+        ],
+        'shipped' => [
+            'subject' => 'Your order :number is on its way',
+            'intro' => ':store has shipped your order :number.',
+        ],
+        'cancelled' => [
+            'subject' => 'Your order :number is cancelled',
+            'intro' => ':store cancelled your order :number.',
+        ],
+        'expired' => [
+            'subject' => 'Your order :number is cancelled',
+            'intro' => ':store did not answer your order :number in time. It is cancelled and you have nothing to pay.',
+        ],
+    ],
+    'market_waiting' => [
+        'subject' => 'New Caba Market order for “:workspace”|:count new Caba Market orders for “:workspace”',
+        'intro' => 'Order :numbers is waiting for your answer.|These orders are waiting for your answer: :numbers.',
+        'next' => 'The goods are reserved in the meantime. Without an answer, the order will be cancelled.',
+        'action' => 'View orders',
+        'stop' => 'You can stop these emails in Notifications > My choices.',
     ],
 ];

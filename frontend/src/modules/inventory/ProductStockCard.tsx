@@ -18,7 +18,7 @@ export function ProductStockCard({ product }: { product: Product }) {
 
   return (
     <QueryView query={query}>
-      {({ on_hand, in_transit, state }) => (
+      {({ on_hand, reserved, in_transit, state }) => (
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -29,6 +29,7 @@ export function ProductStockCard({ product }: { product: Product }) {
               <Dotted
                 parts={[
                   packs(on_hand, product),
+                  !isZero(reserved) && t('stock.reservedQuantity', { amount: of(reserved, unit) }),
                   !isZero(in_transit) &&
                     t('stock.inTransitQuantity', { amount: of(in_transit, unit) }),
                 ]}

@@ -12,6 +12,8 @@ export interface FakeRequest {
   language: string | undefined;
   /** Clé d'envoi d'une création. */
   key: string | undefined;
+  /** Clé d'une commande de Caba Market. */
+  orderKey: string | undefined;
 }
 
 export type Reply =
@@ -46,6 +48,7 @@ export function fakeApi(routes: Record<string, Handler>) {
       session: config.headers.get('X-Session')?.toString(),
       language: config.headers.get('Accept-Language')?.toString(),
       key: config.headers.get('Idempotency-Key')?.toString(),
+      orderKey: config.headers.get('X-Order-Key')?.toString(),
     };
     requests.push(request);
 

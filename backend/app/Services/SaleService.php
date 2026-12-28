@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
+use App\Market\OrderRefunds;
 use App\Models\PurchaseItem;
 use App\Models\Sale;
 use App\Models\SaleItem;
@@ -20,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Ventes et paiements des clients. Tous les montants viennent d'ici, jamais du client.
  *
- * Verrous : la vente, puis l'espace (codes), puis les produits (StockLedger).
+ * Verrous : la vente, puis sa commande Caba Market s'il y en a une, l'espace (codes), les produits (StockLedger).
  */
 class SaleService
 {
@@ -32,6 +33,7 @@ class SaleService
         private readonly CodeGenerator $codes,
         private readonly StockService $stock,
         private readonly StockLedger $ledger,
+        private readonly OrderRefunds $refunds,
     ) {
     }
 
@@ -71,7 +73,7 @@ class SaleService
                 } catch (ApiException $error) {
                     // Il manque du stock : montre sur la ligne concernee du formulaire
                     throw $error->errorCode !== 'INSUFFICIENT_STOCK' ? $error : ValidationException::withMessages([
-                        "items.{$error->details['line']}.quantity" => __('validation.stock_insufficient', ['available' => BigDecimal::of($error->details['available'])->strippedOfTrailingZeros()]),
+                        "items.{$error->details['line']}.quantity" => StockLedger::shortage($error),
                     ]);
                 }
             }
@@ -80,12 +82,20 @@ class SaleService
         }, 3);
     }
 
-    /** @param  array{status: string, reason?: ?string, payment?: ?array<string, mixed>}  $data */
-    public function changeStatus(string $id, array $data, User $user): Sale
+    /**
+     * @param  array{status: string, reason?: ?string, payment?: ?array<string, mixed>}  $data
+     * @param  bool  $byOrder  demande par la commande Caba Market dont vient la vente (OrderService)
+     */
+    public function changeStatus(string $id, array $data, User $user, bool $byOrder = false): Sale
     {
-        return DB::transaction(function () use ($id, $data, $user) {
+        return DB::transaction(function () use ($id, $data, $user, $byOrder) {
             $sale = Sale::lockForUpdate()->findOrFail($id);
             $status = $data['status'];
+
+            // Sinon la commande resterait en cours alors que ses pieces sont revenues en stock
+            if ($sale->source === 'market' && !$byOrder) {
+                throw new ApiException(409, 'MARKET_SALE', 'This sale comes from a Caba Market order: change the order instead.');
+            }
 
             if (!in_array($status, Sale::TRANSITIONS[$sale->status], true)) {
                 throw new ApiException(409, 'INVALID_TRANSITION', "A sale cannot go from {$sale->status} to {$status}.");
@@ -191,6 +201,10 @@ class SaleService
             'returned_amount' => $returned->amount, 'returned_revenue' => $returned->revenue, 'returned_cost' => $returned->cost,
             'gross_profit' => $isConfirmed ? (string) BigDecimal::of($sale->revenue)->minus($returned->revenue)->minus($sale->total_cogs)->plus($returned->cost) : '0',
         ])->save();
+
+        if ($sale->source === 'market') {
+            $this->refunds->follow($sale);
+        }
     }
 
     /**

@@ -92,6 +92,23 @@ return [
         'late_purchases' => 'Achats attendus et pas encore reçus : :count (:names).',
         'low_stock' => 'Produits au seuil d\'alerte ou en dessous : :count (:names).',
         'member_joined' => ':name a rejoint l\'équipe.',
+        'store_status' => [
+            'approve' => 'Votre boutique :store est ouverte.',
+            'send_back' => 'Votre boutique :store est à corriger avant son ouverture. Motif : :reason',
+            'suspend' => 'Votre boutique :store est suspendue. Motif : :reason',
+            'restore' => 'Votre boutique :store est de nouveau ouverte.',
+        ],
+        'listing_status' => [
+            'approve' => 'Votre annonce « :title » est publiée.',
+            'reject' => 'Votre annonce « :title » a été refusée. Motif : :reason',
+            'remove' => 'Votre annonce « :title » a été retirée. Motif : :reason',
+            'restore' => 'Votre annonce « :title » peut de nouveau être publiée.',
+        ],
+        'market_order_received' => 'Commande Caba Market :number à traiter : :total.',
+        'market_order_cancelled' => [
+            'customer' => 'La commande Caba Market :number a été annulée par l\'acheteur.',
+            'system' => 'La commande Caba Market :number a été annulée : elle est restée sans réponse.',
+        ],
     ],
     'alert' => [
         'subject' => 'Caba Business : intervention nécessaire',
@@ -109,5 +126,51 @@ return [
         'debug' => 'Le mode debug est actif en production : les erreurs montrent des détails internes.',
         'action' => 'Ouvrir la page Système',
         'reminder' => 'Si le problème dure, un rappel est envoyé une fois par jour.',
+    ],
+    'market_order' => [
+        'action' => 'Suivre ma commande',
+        'reason' => 'Motif donné par la boutique : :reason',
+        'pay_on_delivery' => 'Vous payez :total à la livraison.',
+        'pay_at_pickup' => 'Vous payez :total en venant la chercher.',
+        'where' => 'Adresse : :address. Téléphone : :phone.',
+        'parcel_with' => 'Transporteur : :carrier. Numéro du colis : :tracking.',
+        'parcel' => 'Numéro du colis : :tracking.',
+        'contact' => 'Une question ? Appelez :store au :phone.',
+        'ignore' => 'Si vous n\'avez rien commandé, ignorez cet e-mail : rien ne vous sera demandé.',
+        'placed' => [
+            'subject' => 'Commande :number envoyée à :store',
+            'intro' => 'Votre commande :number est envoyée à :store. Vous recevrez sa réponse par e-mail.',
+        ],
+        'confirmed' => [
+            'subject' => ':store a accepté votre commande :number',
+            'intro' => ':store a accepté votre commande :number et la prépare.',
+        ],
+        'refused' => [
+            'subject' => ':store ne peut pas honorer votre commande :number',
+            'intro' => ':store n\'a pas pu accepter votre commande :number. Vous n\'avez rien à payer.',
+        ],
+        'ready' => [
+            'subject' => 'Votre commande :number vous attend',
+            'intro' => 'Votre commande :number est prête chez :store.',
+        ],
+        'shipped' => [
+            'subject' => 'Votre commande :number est en route',
+            'intro' => ':store a expédié votre commande :number.',
+        ],
+        'cancelled' => [
+            'subject' => 'Votre commande :number est annulée',
+            'intro' => ':store a annulé votre commande :number.',
+        ],
+        'expired' => [
+            'subject' => 'Votre commande :number est annulée',
+            'intro' => ':store n\'a pas répondu à temps à votre commande :number. Elle est annulée et vous n\'avez rien à payer.',
+        ],
+    ],
+    'market_waiting' => [
+        'subject' => 'Nouvelle commande Caba Market pour « :workspace »|:count nouvelles commandes Caba Market pour « :workspace »',
+        'intro' => 'La commande :numbers attend votre réponse.|Ces commandes attendent votre réponse : :numbers.',
+        'next' => 'Les pièces sont réservées en attendant. Sans réponse, la commande sera annulée.',
+        'action' => 'Voir les commandes',
+        'stop' => 'Vous pouvez arrêter ces e-mails dans Notifications > Mes choix.',
     ],
 ];

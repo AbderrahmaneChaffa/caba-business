@@ -91,6 +91,20 @@ export function useNoticeText() {
           to: `/store/listings/${listing_id}`,
         };
       }
+      case 'market_order_received': {
+        const { order_id, number, total } = notice.data;
+        return {
+          text: t('notice.market_order_received', { code: number, amount: amount(total) }),
+          to: `/store/orders/${order_id}`,
+        };
+      }
+      case 'market_order_cancelled': {
+        const { order_id, number, action } = notice.data;
+        return {
+          text: t(`notice.market_order_cancelled.${action}`, { code: number }),
+          to: `/store/orders/${order_id}`,
+        };
+      }
     }
   };
 }

@@ -41,7 +41,7 @@ export const notifications = translations(
     'notice.subscription.payment_rejected': 'Paiement refusé. Motif : {label}',
 
     'notice.choicesHint':
-      'Dans l’application, une notification arrive aussitôt. Par e-mail, tout est réuni en un seul message par jour, à partir de 8 h, envoyé à {email}.',
+      'Dans l’application, une notification arrive aussitôt. Par e-mail, tout est réuni en un seul message par jour, à partir de 8 h, envoyé à {email}. Seule une commande en ligne à traiter part tout de suite.',
     'notice.event': 'Être prévenu de',
     'notice.channel.app': 'Application',
     'notice.channel.email': 'E-mail',
@@ -105,7 +105,7 @@ export const notifications = translations(
     'notice.subscription.payment_rejected': 'Payment rejected. Reason: {label}',
 
     'notice.choicesHint':
-      'In the app, a notification arrives right away. By email, everything is gathered in a single message per day, from 8 am, sent to {email}.',
+      'In the app, a notification arrives right away. By email, everything is gathered in a single message per day, from 8 am, sent to {email}. Only an online order to answer is emailed straight away.',
     'notice.event': 'Notify me about',
     'notice.channel.app': 'App',
     'notice.channel.email': 'Email',
@@ -167,7 +167,7 @@ export const notifications = translations(
     'notice.subscription.payment_rejected': 'رُفض الدفع. السبب: {label}',
 
     'notice.choicesHint':
-      'في التطبيق يصل الإشعار فورا. وبالبريد الإلكتروني يُجمع كل شيء في رسالة واحدة يوميا، ابتداء من الساعة 8، تُرسل إلى {email}.',
+      'في التطبيق يصل الإشعار فورا. وبالبريد الإلكتروني يُجمع كل شيء في رسالة واحدة يوميا، ابتداء من الساعة 8، تُرسل إلى {email}. وحده الطلب من الإنترنت الذي ينتظر الرد يُرسل فورا.',
     'notice.event': 'أريد إشعاري بـ',
     'notice.channel.app': 'التطبيق',
     'notice.channel.email': 'البريد',
