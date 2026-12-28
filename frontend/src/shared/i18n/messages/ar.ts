@@ -30,6 +30,7 @@ export const ar: Messages = {
   'common.backToHome': 'العودة إلى الصفحة الرئيسية',
 
   'error.network': 'الخادم لا يستجيب. تحقق من اتصالك ثم أعد المحاولة.',
+  'error.cookiesBlocked': 'متصفحك يرفض ملفات تعريف الارتباط. اسمح بها لهذا الموقع ثم أعد المحاولة.',
   'error.server': 'حدث خطأ من جهتنا. أعد المحاولة بعد قليل.',
   'error.rateLimited': 'محاولات كثيرة. أعد المحاولة بعد {seconds} ثانية.',
   'error.invalidCredentials': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',

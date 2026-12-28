@@ -27,7 +27,7 @@ export const demoAccounts = new Map(
 const budgets = new WeakMap<Page, { remaining: number; reset: number }>();
 
 /**
- * Un parcours va plus vite qu'une personne : quand il approche des 60 requêtes par minute, il attend
+ * Un parcours va plus vite qu'une personne : quand il approche des 120 requêtes par minute, il attend
  * la minute suivante. La limite elle-même n'est jamais contournée.
  */
 export async function breathe(page: Page, needed = 30) {
@@ -42,9 +42,11 @@ export function watchErrors(page: Page) {
   page.on('pageerror', (error) => errors.push(`JS : ${error.message}`));
   page.on('console', (message) => {
     // Les refus attendus (401, 403, 422) sont journalisés par le navigateur lui-même
-    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) {
-      errors.push(`console : ${message.text()}`);
-    }
+    if (message.type() !== 'error' || message.text().startsWith('Failed to load resource')) return;
+    // L'antivirus Kaspersky ajoute son script aux pages http ; la politique de sécurité le bloque, à raison
+    if (/^Loading the script 'https?:\/\/[a-z0-9.]+\.kaspersky-labs\.com\//.test(message.text()))
+      return;
+    errors.push(`console : ${message.text()}`);
   });
   page.on('response', (response) => {
     const {
@@ -53,14 +55,14 @@ export function watchErrors(page: Page) {
       'x-ratelimit-reset': reset,
     } = response.headers();
     // Annonces et réglages publics ont leur propre compteur
-    if (limit === '60' && !/\/(platform|announcements)$/.test(response.url()))
+    if (limit === '120' && !/\/(platform|announcements)$/.test(response.url()))
       budgets.set(page, { remaining: Number(remaining), reset: Number(reset) });
     if (response.status() >= 500) errors.push(`${response.status()} ${response.url()}`);
   });
   return errors;
 }
 
-/** 5 essais par minute et par adresse IP : au-delà, attendre comme le demande l'API. */
+/** 5 essais par minute pour un compte : au-delà, attendre comme le demande l'API. */
 async function submitWithinLimit(page: Page, button: string, url: string) {
   for (let status = 429; status === 429;) {
     const answered = page.waitForResponse((response) => response.url().endsWith(url));

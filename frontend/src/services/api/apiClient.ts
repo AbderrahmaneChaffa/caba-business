@@ -16,9 +16,15 @@ export const apiClient: AxiosInstance = axios.create({
 export const sentOnce = (key: string | undefined) =>
   key ? { headers: { 'Idempotency-Key': key } } : {};
 
+/**
+ * Session affichée par cette page, ou « new ». L'API n'accepte le cookie de session qu'avec cet en-tête, qu'un
+ * autre site ne peut pas envoyer, et seulement s'il désigne la même session.
+ */
+export const SESSION_HEADER = 'X-Session';
+
 apiClient.interceptors.request.use((config) => {
-  const { token } = useAuthStore.getState();
-  if (token) config.headers.set('Authorization', `Bearer ${token}`);
+  // « false » : garde celle que la demande désigne déjà
+  config.headers.set(SESSION_HEADER, useAuthStore.getState().sessionId ?? 'new', false);
   config.headers.set('Accept-Language', document.documentElement.lang || 'fr');
   return config;
 });
@@ -33,12 +39,11 @@ apiClient.interceptors.response.use(
         .then((text) => JSON.parse(text) as unknown)
         .catch(() => null);
     }
-    // Jeton expiré ou révoqué. L'API n'a pas de mécanisme de renouvellement : la session est
+    // Session expirée ou révoquée. L'API n'a pas de mécanisme de renouvellement : la session est
     // fermée et RequireAuth renvoie vers la connexion.
     if (axios.isAxiosError(error) && error.response?.status === 401) {
-      const sent = error.config?.headers?.Authorization;
-      const { token, clearSession } = useAuthStore.getState();
-      if (token && sent === `Bearer ${token}`) clearSession();
+      const { sessionId, clearSession } = useAuthStore.getState();
+      if (sessionId && error.config?.headers.get(SESSION_HEADER) === sessionId) clearSession();
     }
     return Promise.reject(error);
   }

@@ -7,13 +7,21 @@ export interface FakeRequest {
   url: string;
   body: Record<string, unknown>;
   params: Record<string, unknown>;
-  authorization: string | undefined;
+  /** Session annoncée à l'API : « new » avant la connexion. */
+  session: string | undefined;
   language: string | undefined;
   /** Clé d'envoi d'une création. */
   key: string | undefined;
 }
 
-export type Reply = { status?: number; body?: unknown } | 'network-error';
+export type Reply =
+  | {
+      status?: number;
+      body?: unknown;
+      /** Repère posé par l'API en ouvrant une session, avec le cookie du jeton que la page ne voit pas. */
+      session?: string;
+    }
+  | 'network-error';
 type Handler = Reply | ((request: FakeRequest) => Reply | Promise<Reply>);
 
 /**
@@ -35,7 +43,7 @@ export function fakeApi(routes: Record<string, Handler>) {
             ? (JSON.parse(config.data as string) as Record<string, unknown>)
             : {},
       params: (config.params ?? {}) as Record<string, unknown>,
-      authorization: config.headers.get('Authorization')?.toString(),
+      session: config.headers.get('X-Session')?.toString(),
       language: config.headers.get('Accept-Language')?.toString(),
       key: config.headers.get('Idempotency-Key')?.toString(),
     };
@@ -46,6 +54,7 @@ export function fakeApi(routes: Record<string, Handler>) {
       throw new Error(`Route non déclarée dans le test : ${request.method} ${request.url}`);
     const reply = typeof handler === 'function' ? await handler(request) : handler;
     if (reply === 'network-error') throw new AxiosError('Network Error', 'ERR_NETWORK', config);
+    if (reply.session) document.cookie = `caba_session_id=${reply.session}; Path=/`;
 
     const response = {
       status: reply.status ?? 200,

@@ -28,7 +28,8 @@ describe('invitation', () => {
       'GET /invitations/lien': invitation(),
       'POST /auth/register': {
         status: 201,
-        body: { user: makeUser(), token: 'jeton', verification_email_queued: true },
+        body: { user: makeUser(), verification_email_queued: true },
+        session: '42.0',
       },
       'GET /user': { body: { user: makeUser() } },
       'GET /workspaces': { body: { workspaces: [joined] } },
@@ -65,7 +66,7 @@ describe('invitation', () => {
       }),
       'GET /workspaces/ws-2/dashboard': dashboard,
       'GET /invitations/lien': invitation({ has_account: true }),
-      'POST /auth/login': { body: { user: makeUser(), token: 'jeton' } },
+      'POST /auth/login': { body: { user: makeUser() }, session: '42.0' },
       'POST /invitations/lien/accept': () => {
         member = true;
         return { body: { data: { workspace_id: 'ws-2' } } };

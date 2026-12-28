@@ -1,5 +1,5 @@
 import type { Dashboard, Plan, User, WorkspaceSummary } from '../../shared/types';
-import { apiClient } from './apiClient';
+import { SESSION_HEADER, apiClient } from './apiClient';
 
 export interface RegisterPayload {
   name: string;
@@ -22,7 +22,7 @@ export interface LoginPayload {
 }
 
 export type LoginResponse =
-  { requires_two_factor: true } | { requires_two_factor?: never; user: User; token: string };
+  { requires_two_factor: true } | { requires_two_factor?: never; user: User };
 
 /** À montrer une seule fois : ni la clé ni les codes de secours ne peuvent être relus ensuite. */
 export interface TwoFactorSecret {
@@ -35,14 +35,20 @@ export interface TwoFactorSecret {
 export const authApi = {
   register: async (payload: RegisterPayload) =>
     (
-      await apiClient.post<{ user: User; token: string; verification_email_queued: boolean }>(
+      await apiClient.post<{ user: User; verification_email_queued: boolean }>(
         '/auth/register',
         payload
       )
     ).data,
   login: async (payload: LoginPayload) =>
     (await apiClient.post<LoginResponse>('/auth/login', payload)).data,
-  logout: () => apiClient.post('/auth/logout'),
+  /** `sessionId` : session déjà quittée ici, que le serveur n'a pas encore fermée. */
+  logout: (sessionId?: string) =>
+    apiClient.post(
+      '/auth/logout',
+      undefined,
+      sessionId ? { headers: { [SESSION_HEADER]: sessionId } } : {}
+    ),
   me: async () => (await apiClient.get<{ user: User }>('/user')).data.user,
   updateProfile: async (payload: Partial<Pick<User, 'name' | 'phone' | 'locale'>>) =>
     (await apiClient.put<{ user: User }>('/user', payload)).data.user,

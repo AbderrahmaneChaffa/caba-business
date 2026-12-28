@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import { queryClient } from '../services/api';
-import { AUTH_STORAGE_KEY, useAuthStore } from '../store/authStore';
+import { useAuthStore } from '../store/authStore';
 import { useWorkspaceStore } from '../store/workspaceStore';
 
 /** Repart d'un navigateur vierge. */
@@ -21,10 +21,10 @@ export function renderApp(path: string) {
   return { user: userEvent.setup(), ...render(<App />) };
 }
 
-export const openSession = (remember = false) =>
-  useAuthStore.getState().setSession('jeton-de-test', remember);
-export const storedSession = () => ({
-  session: sessionStorage.getItem(AUTH_STORAGE_KEY),
-  local: localStorage.getItem(AUTH_STORAGE_KEY),
-});
+export const openSession = (remember = false) => {
+  document.cookie = `caba_session_id=41.${remember ? 1 : 0}; Path=/`;
+  useAuthStore.getState().openSession();
+};
+/** Repère de la session, seule chose qu'un script peut en lire. */
+export const storedSession = () => /caba_session_id=([^;]*)/.exec(document.cookie)?.[1] ?? null;
 export const currentPath = () => window.location.pathname;

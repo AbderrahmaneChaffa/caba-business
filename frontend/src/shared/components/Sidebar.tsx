@@ -29,7 +29,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         >
           <span className="min-w-0 flex-1">
             <span className="block text-xs text-navy-300">{t('workspace.current')}</span>
-            <span className="block truncate text-sm font-medium">{currentWorkspace?.name}</span>
+            <span dir="auto" className="block truncate text-sm font-medium rtl:text-right">
+              {currentWorkspace?.name}
+            </span>
           </span>
           <ChevronsUpDown className="h-4 w-4 shrink-0 text-navy-300" aria-hidden="true" />
         </Link>

@@ -60,7 +60,10 @@ export default function Layout() {
       actions={<NotificationBell />}
       title={
         <>
-          <span className="sr-only">{t('workspace.current')} : </span>
+          {/* Son propre « dir » : le nom seul décide du côté où il est coupé */}
+          <span dir="auto" className="sr-only">
+            {t('workspace.current')} :{' '}
+          </span>
           {currentWorkspace?.name}
         </>
       }

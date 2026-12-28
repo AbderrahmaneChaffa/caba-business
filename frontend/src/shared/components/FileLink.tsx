@@ -26,10 +26,11 @@ export function FileLink({ name, load }: FileLinkProps) {
   return (
     <button
       type="button"
+      dir="auto"
       disabled={isLoading}
       onClick={() => void open()}
       aria-label={t('document.open', { name })}
-      className="block max-w-full truncate rounded text-start font-medium underline underline-offset-2 hover:no-underline disabled:opacity-60"
+      className="block max-w-full truncate rounded text-start font-medium rtl:text-right underline underline-offset-2 hover:no-underline disabled:opacity-60"
     >
       <bdi>{name}</bdi>
     </button>

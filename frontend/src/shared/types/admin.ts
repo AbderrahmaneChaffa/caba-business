@@ -189,10 +189,20 @@ export interface AdminAnnouncement {
   state: 'scheduled' | 'current' | 'ended';
 }
 
-export const SERVICES = ['database', 'redis', 'queue', 'storage'] as const;
+export const SERVICES = ['database', 'redis', 'queue', 'storage', 'worker', 'scheduler'] as const;
 
 export interface SystemState {
   services: Record<(typeof SERVICES)[number], { ok: boolean; ms: number | null }>;
+  /** Ce qui demande une intervention : un service, « backup », « disk », « failed_jobs » ou « debug ». */
+  problems: string[];
+  /** Dates des dernières sauvegardes ; null si ce serveur n'en fait pas. */
+  backups: {
+    success: string | null;
+    full: string | null;
+    check: string | null;
+    failure: string | null;
+    size_kb: number | null;
+  } | null;
   assistant: {
     configured: boolean;
     /** Jetons consommés ce mois-ci par tous les espaces. */

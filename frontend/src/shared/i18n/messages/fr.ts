@@ -30,6 +30,8 @@ export const fr = {
   'common.backToHome': 'Retour à l’accueil',
 
   'error.network': 'Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.',
+  'error.cookiesBlocked':
+    'Votre navigateur refuse les cookies : autorisez-les pour ce site, puis réessayez.',
   'error.server': 'Une erreur est survenue de notre côté. Réessayez dans un instant.',
   'error.rateLimited':
     'Trop de tentatives. Réessayez dans {seconds, plural, one {# seconde} other {# secondes}}.',

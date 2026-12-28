@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import './shared/styles/fonts/fonts.css';
 import './shared/styles/index.css';
 
 // Un service worker installé par une version antérieure du serveur de développement continuerait

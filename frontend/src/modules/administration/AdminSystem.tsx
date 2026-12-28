@@ -31,7 +31,9 @@ export function AdminSystem() {
         {(state) => (
           <>
             {state.debug && <Alert tone="warning">{t('admin.debugOn')}</Alert>}
+            {state.problems.includes('disk') && <Alert tone="warning">{t('admin.diskLow')}</Alert>}
             <Services services={state.services} />
+            <Backups backups={state.backups} isLate={state.problems.includes('backup')} />
             <AssistantState assistant={state.assistant} />
             <Capacity state={state} />
             <FailedJobs jobs={state.failed_jobs} />
@@ -70,6 +72,40 @@ function Services({ services }: { services: SystemState['services'] }) {
           );
         })}
       </ul>
+    </DetailSection>
+  );
+}
+
+function Backups({ backups, isLate }: { backups: SystemState['backups']; isLate: boolean }) {
+  const { t, formatDate, formatNumber } = useI18n();
+  const day = (at: string | null) => (at ? formatDate(at, DATE) : t('admin.backupNever'));
+  return (
+    <DetailSection id="system-backups" title={t('admin.backups')}>
+      {isLate && <Alert tone="warning">{t('admin.backupLate')}</Alert>}
+      {backups === null ? (
+        <p className="text-sm">{t('admin.backupNone')}</p>
+      ) : (
+        <Details
+          items={[
+            { label: t('admin.backupLast'), value: day(backups.success) },
+            { label: t('admin.backupFull'), value: day(backups.full) },
+            { label: t('admin.backupCheck'), value: day(backups.check) },
+            ...(backups.size_kb !== null
+              ? [
+                  {
+                    label: t('admin.backupSize'),
+                    value: t('admin.megabytes', {
+                      count: formatNumber(Math.ceil(backups.size_kb / 1024)),
+                    }),
+                  },
+                ]
+              : []),
+            ...(backups.failure
+              ? [{ label: t('admin.backupFailure'), value: day(backups.failure) }]
+              : []),
+          ]}
+        />
+      )}
     </DetailSection>
   );
 }

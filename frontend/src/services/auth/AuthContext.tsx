@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  DeviceError,
   authApi,
   queryKeys,
   retryOutage,
@@ -17,13 +18,13 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isVerified: boolean;
-  /** Un jeton existe mais le compte n'a pas encore été relu depuis l'API. */
+  /** Une session existe mais le compte n'a pas encore été relu depuis l'API. */
   isLoading: boolean;
   /** Le compte n'a pas pu être relu (réseau, panne) : la session n'est pas perdue pour autant. */
   error: unknown;
   login: (payload: LoginPayload) => Promise<User | 'two-factor'>;
   register: (payload: RegisterPayload) => Promise<{ user: User; emailQueued: boolean }>;
-  /** Révoque le jeton côté serveur. Renvoie false si le serveur n'a pas pu confirmer. */
+  /** Ferme la session côté serveur. Renvoie false si le serveur n'a pas pu confirmer. */
   logout: () => Promise<boolean>;
   setUser: (user: User) => void;
   refresh: () => Promise<unknown>;
@@ -31,16 +32,41 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+/**
+ * Session quittée sans que le serveur ait répondu. Son cookie est toujours là, et la page ne peut pas
+ * l'effacer : la fermeture est redemandée jusqu'à une réponse.
+ */
+const UNFINISHED_LOGOUT = 'caba-logout';
+
+async function finishLogout() {
+  const sessionId = localStorage.getItem(UNFINISHED_LOGOUT);
+  if (!sessionId || !navigator.onLine) return;
+  localStorage.removeItem(UNFINISHED_LOGOUT);
+  try {
+    await authApi.logout(sessionId);
+  } catch (error) {
+    // Un refus suffit : cette session est déjà fermée, ou une autre a pris sa place
+    const { status } = toApiFailure(error);
+    if (status === 0 || status >= 500) localStorage.setItem(UNFINISHED_LOGOUT, sessionId);
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const token = useAuthStore((state) => state.token);
+  const sessionId = useAuthStore((state) => state.sessionId);
 
   const { data, isPending, error, refetch } = useQuery({
     ...kept(queryKeys.auth.user(), authApi.me),
-    enabled: token !== null,
+    enabled: sessionId !== null,
     retry: retryOutage,
   });
-  const user = token ? (data ?? null) : null;
+  const user = sessionId ? (data ?? null) : null;
+
+  useEffect(() => {
+    void finishLogout();
+    window.addEventListener('online', finishLogout);
+    return () => window.removeEventListener('online', finishLogout);
+  }, []);
 
   const setUser = useCallback(
     (next: User) => {
@@ -52,11 +78,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   /** Repart d'un cache vide : aucune donnée du compte précédent ne doit survivre. */
   const openSession = useCallback(
-    (nextToken: string, nextUser: User, isPersonal: boolean) => {
+    (nextUser: User) => {
       queryClient.clear();
       queryClient.setQueryData(queryKeys.auth.user(), nextUser);
       // Efface ce qu'un autre compte avait gardé sur l'appareil
-      useAuthStore.getState().setSession(nextToken, isPersonal);
+      if (!useAuthStore.getState().openSession()) throw new DeviceError('COOKIES_BLOCKED');
       setUser(nextUser);
     },
     [queryClient, setUser]
@@ -66,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (payload: LoginPayload) => {
       const response = await authApi.login(payload);
       if (response.requires_two_factor) return 'two-factor' as const;
-      openSession(response.token, response.user, payload.remember);
+      openSession(response.user);
       return response.user;
     },
     [openSession]
@@ -75,21 +101,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(
     async (payload: RegisterPayload) => {
       const response = await authApi.register(payload);
-      openSession(response.token, response.user, false);
+      openSession(response.user);
       return { user: response.user, emailQueued: response.verification_email_queued };
     },
     [openSession]
   );
 
   const logout = useCallback(async () => {
+    const { sessionId: closing, clearSession } = useAuthStore.getState();
     let revoked = true;
     try {
       await authApi.logout();
     } catch (error) {
-      // 401 : le jeton était déjà révoqué
+      // 401 : la session était déjà fermée
       revoked = toApiFailure(error).status === 401;
     }
-    useAuthStore.getState().clearSession(true);
+    if (!revoked && closing) localStorage.setItem(UNFINISHED_LOGOUT, closing);
+    clearSession(true);
     useWorkspaceStore.getState().setCurrentWorkspaceId(null);
     queryClient.clear();
     return revoked;
@@ -100,15 +128,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isAuthenticated: user !== null,
       isVerified: Boolean(user?.email_verified_at),
-      isLoading: token !== null && isPending,
-      error: token !== null && user === null ? error : null,
+      isLoading: sessionId !== null && isPending,
+      error: sessionId !== null && user === null ? error : null,
       login,
       register,
       logout,
       setUser,
       refresh: refetch,
     }),
-    [user, token, isPending, error, login, register, logout, setUser, refetch]
+    [user, sessionId, isPending, error, login, register, logout, setUser, refetch]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

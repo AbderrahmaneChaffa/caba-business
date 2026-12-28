@@ -30,6 +30,8 @@ export const en: Messages = {
   'common.backToHome': 'Back to home',
 
   'error.network': 'The server is not responding. Check your connection, then try again.',
+  'error.cookiesBlocked':
+    'Your browser is blocking cookies. Allow them for this site, then try again.',
   'error.server': 'Something went wrong on our side. Try again in a moment.',
   'error.rateLimited':
     'Too many attempts. Try again in {seconds, plural, one {# second} other {# seconds}}.',

@@ -76,8 +76,13 @@ test('inscription, confirmation par e-mail, tableau de bord, déconnexion, recon
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Bonjour Amina Belkacem' })).toBeVisible();
 
-  const token = await page.evaluate(() => sessionStorage.getItem('caba-auth'));
-  const bearer = (JSON.parse(token ?? '{}') as { state: { token: string } }).state.token;
+  // Le jeton vit dans un cookie que le code de la page ne peut pas lire
+  const session = (await page.context().cookies()).find((cookie) => cookie.name === 'caba_session');
+  expect(session).toMatchObject({ httpOnly: true, sameSite: 'Strict', path: '/api' });
+  const bearer = decodeURIComponent(session?.value ?? '');
+  const readable = await page.evaluate(() => JSON.stringify([document.cookie, { ...sessionStorage }, { ...localStorage }]));
+  expect(readable).toContain('caba_session_id');
+  expect(readable).not.toContain(bearer.split('|').pop());
 
   await page.getByRole('button', { name: /Menu du compte/ }).click();
   await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();

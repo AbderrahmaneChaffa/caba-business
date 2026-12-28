@@ -1,6 +1,6 @@
 import { hashKey, type QueryKey } from '@tanstack/react-query';
 import { useAuthStore } from '../../store/authStore';
-import { OfflineError, toApiFailure } from '../api/errors';
+import { DeviceError, toApiFailure } from '../api/errors';
 import { answerStore } from './store';
 
 /**
@@ -11,7 +11,7 @@ export async function readOrRecall<T>(
   read: () => Promise<T>,
   saved: () => Promise<{ data: T } | undefined>
 ): Promise<T> {
-  let failure: unknown = new OfflineError();
+  let failure: unknown = new DeviceError();
   if (navigator.onLine) {
     try {
       return await read();
@@ -55,5 +55,5 @@ export const kept = <T>(queryKey: QueryKey, read: () => Promise<T>) => ({
 
 // Rien de ce compte ne doit rester à la personne suivante
 useAuthStore.subscribe((state, previous) => {
-  if (state.token !== previous.token) void answerStore.clear();
+  if (state.sessionId !== previous.sessionId) void answerStore.clear();
 });

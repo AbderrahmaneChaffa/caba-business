@@ -13,7 +13,7 @@ const src = (dir = '') => path.resolve(__dirname, 'src', dir);
  */
 function pdfResources(): Plugin {
   const root = path.resolve(__dirname, 'node_modules/pdfjs-dist');
-  const files = ['wasm', 'cmaps', 'standard_fonts'].flatMap((folder) =>
+  const files = ['wasm', 'cmaps', 'standard_fonts', 'iccs'].flatMap((folder) =>
     readdirSync(path.join(root, folder)).map((name) => `${folder}/${name}`)
   );
   return {
@@ -84,17 +84,6 @@ export default defineConfig({
         // Les réponses de l'API ne sont jamais mises en cache : elles contiennent les données
         // d'un espace de travail et survivraient à la déconnexion sur un appareil partagé.
         navigateFallbackDenylist: [/^\/api\//, /^\/sanctum\//, /^\/health/],
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\//,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts',
-              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-        ],
       },
     }),
   ],
@@ -121,7 +110,6 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
     rollupOptions: {
       output: {
         manualChunks: {

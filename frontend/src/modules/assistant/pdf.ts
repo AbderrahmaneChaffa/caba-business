@@ -13,6 +13,7 @@ export async function drawPdf(file: File, most: number, maxSide: number) {
     wasmUrl: '/pdf/wasm/',
     cMapUrl: '/pdf/cmaps/',
     standardFontDataUrl: '/pdf/standard_fonts/',
+    iccUrl: '/pdf/iccs/',
   });
   try {
     const pdf = await task.promise;

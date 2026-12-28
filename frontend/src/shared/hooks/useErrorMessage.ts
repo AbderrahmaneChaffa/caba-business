@@ -68,6 +68,7 @@ const BY_CODE: Record<string, MessageId> = {
   NETWORK: 'error.network',
   OFFLINE: 'offline.neverKept',
   STORAGE_REFUSED: 'offline.storageRefused',
+  COOKIES_BLOCKED: 'error.cookiesBlocked',
   ALREADY_RECORDED: 'error.alreadyRecorded',
 };
 

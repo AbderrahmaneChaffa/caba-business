@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { queryClient } from '../../services/api';
 import type { Dashboard } from '../../shared/types';
 import {
@@ -185,20 +185,25 @@ describe('déconnexion', () => {
     return api;
   }
 
-  it('révoque le jeton côté serveur puis ferme la session', async () => {
+  it('ferme la session côté serveur, puis dans le navigateur', async () => {
     const api = await logoutFromMenu({});
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument();
     expect(await screen.findByText('Vous êtes déconnecté.')).toBeInTheDocument();
-    expect(api.to('POST /auth/logout').map(({ authorization }) => authorization)).toEqual([
-      'Bearer jeton-de-test',
-    ]);
-    expect(storedSession()).toEqual({ session: null, local: null });
+    expect(api.to('POST /auth/logout').map(({ session }) => session)).toEqual(['41']);
+    expect(storedSession()).toBeNull();
   });
 
   it('dit la vérité si le serveur n’a pas confirmé', async () => {
     await logoutFromMenu('network-error');
     expect(await screen.findByText(/le serveur n’a pas répondu/)).toBeInTheDocument();
-    expect(storedSession()).toEqual({ session: null, local: null });
+    expect(storedSession()).toBeNull();
+
+    // Le serveur l'apprend dès qu'il répond : le cookie de session ne doit pas rester utilisable
+    const api = fakeApi({ 'POST /auth/logout': {}, 'GET /platform': { body: { data: {} } } });
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(api.to('POST /auth/logout')[0]?.session).toBe('41'));
+    act(() => void window.dispatchEvent(new Event('online')));
+    expect(api.to('POST /auth/logout')).toHaveLength(1);
   });
 });
 

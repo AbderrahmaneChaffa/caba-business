@@ -26,7 +26,9 @@ export function Header({ title, sidebar, profileHref, actions }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-neutral-200 bg-white px-4 dark:border-neutral-800 dark:bg-neutral-900 sm:px-6 lg:px-8">
       <MobileNav sidebar={sidebar} />
-      <p className="min-w-0 flex-1 truncate font-medium">{title}</p>
+      <p dir="auto" className="min-w-0 flex-1 truncate font-medium rtl:text-right">
+        {title}
+      </p>
       {actions}
       <LanguageSwitcher />
       <ThemeToggle />
@@ -57,13 +59,20 @@ function UserMenu({ profileHref }: { profileHref: string }) {
           >
             {user.name.trim().charAt(0).toUpperCase()}
           </span>
-          <span className="hidden max-w-40 truncate text-sm font-medium md:block">{user.name}</span>
+          <span dir="auto" className="hidden max-w-40 truncate text-sm font-medium md:block">
+            {user.name}
+          </span>
           <ChevronDown className="hidden h-4 w-4 text-neutral-500 md:block" aria-hidden="true" />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content align="end" sideOffset={6} className={MENU_CONTENT}>
             <DropdownMenu.Label className="px-3 py-2">
-              <span className="block max-w-56 truncate text-sm font-medium">{user.name}</span>
+              <span
+                dir="auto"
+                className="block max-w-56 truncate text-sm font-medium rtl:text-right"
+              >
+                {user.name}
+              </span>
               <span
                 dir="ltr"
                 className="block max-w-56 truncate text-xs text-neutral-500 dark:text-neutral-400"

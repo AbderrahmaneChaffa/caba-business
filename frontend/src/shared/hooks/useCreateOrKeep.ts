@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { OfflineError, toApiFailure } from '../../services/api';
+import { DeviceError, toApiFailure } from '../../services/api';
 import { useAuth } from '../../services/auth/AuthContext';
 import { useOffline } from '../../services/offline/OfflineContext';
 import { RESOURCES } from '../../services/offline/send';
@@ -95,7 +95,7 @@ export function useCreateOrKeep<K extends DraftKind>(kind: K, reopened?: Offline
     try {
       await keep(draft);
     } catch {
-      throw new OfflineError('STORAGE_REFUSED');
+      throw new DeviceError('STORAGE_REFUSED');
     }
     if (draft.state === 'waiting') toast.success(t('offline.kept'), { duration: 6000 });
     void navigate('/offline', { replace: true });

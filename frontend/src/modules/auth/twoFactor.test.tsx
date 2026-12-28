@@ -32,7 +32,7 @@ const login = ({ body }: FakeRequest) =>
   !body.code
     ? { body: { requires_two_factor: true } }
     : body.code === '123456' || body.code === 'aaaaa-11111'
-      ? { body: { user: protectedUser, token: 'jeton-recu' } }
+      ? { body: { user: protectedUser }, session: '42.0' }
       : apiError(401, 'INVALID_CODE');
 
 describe('connexion avec double authentification', () => {
@@ -44,7 +44,7 @@ describe('connexion avec double authentification', () => {
     await signIn(user);
 
     const code = await screen.findByLabelText('Code à 6 chiffres');
-    expect(storedSession()).toEqual({ session: null, local: null });
+    expect(storedSession()).toBeNull();
     await user.type(code, '000000');
     await user.click(screen.getByRole('button', { name: 'Se connecter' }));
     expect(await screen.findByText(/Ce code n’est pas valable/)).toBeInTheDocument();

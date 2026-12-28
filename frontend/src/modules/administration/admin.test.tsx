@@ -401,6 +401,27 @@ describe('annonces, journal et système', () => {
     expect(api.to('POST /admin/system/failed-jobs/job-1/retry')).toHaveLength(1);
   });
 
+  it('signale une sauvegarde en retard et date les précédentes', async () => {
+    const backups = {
+      success: '2026-12-26T06:00:00+01:00',
+      full: '2026-12-26T00:10:00+01:00',
+      check: null,
+      failure: '2026-12-26T06:30:00+01:00',
+      size_kb: 2100,
+    };
+    adminApi({
+      'GET /admin/system': { body: { data: systemState({ problems: ['backup'], backups }) } },
+    });
+    renderApp('/admin/system');
+    const section = within(await screen.findByRole('region', { name: 'Sauvegardes' }));
+    expect(section.getByText(/La dernière sauvegarde, ou son essai/)).toBeInTheDocument();
+    expect(section.getByText('Dernier essai de restauration').nextSibling).toHaveTextContent(
+      'Jamais'
+    );
+    expect(section.getByText('Dernier échec').nextSibling).toHaveTextContent('26 déc. 2026');
+    expect(section.getByText('Taille').nextSibling).toHaveTextContent('3 Mo');
+  });
+
   it('enregistre les réglages publics', async () => {
     const api = adminApi({
       'GET /admin/settings': {

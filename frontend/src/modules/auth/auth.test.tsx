@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { apiError, connectedRoutes, fakeApi, makeUser, type Reply } from '../../test/fakeApi';
 import {
@@ -83,7 +83,8 @@ describe('inscription', () => {
 
     answer({
       status: 201,
-      body: { user: unverified, token: 'nouveau-jeton', verification_email_queued: true },
+      body: { user: unverified, verification_email_queued: true },
+      session: '42.0',
     });
     expect(
       await screen.findByRole('heading', { name: 'Confirmez votre adresse e-mail' })
@@ -116,7 +117,8 @@ describe('inscription', () => {
     fakeApi({
       'POST /auth/register': {
         status: 201,
-        body: { user: unverified, token: 't', verification_email_queued: false },
+        body: { user: unverified, verification_email_queued: false },
+        session: '42.0',
       },
       'GET /user': { body: { user: unverified } },
     });
@@ -130,10 +132,10 @@ describe('inscription', () => {
 describe('connexion', () => {
   beforeEach(resetBrowser);
 
-  it('ouvre le tableau de bord et transmet le jeton à l’API', async () => {
+  it('ouvre le tableau de bord et annonce sa session à l’API', async () => {
     const api = fakeApi({
       ...connectedRoutes(),
-      'POST /auth/login': { body: { user: makeUser(), token: 'jeton-recu' } },
+      'POST /auth/login': { body: { user: makeUser() }, session: '42.0' },
     });
     const { user } = renderApp('/login');
 
@@ -142,16 +144,43 @@ describe('connexion', () => {
       await screen.findByRole('heading', { name: 'Bonjour Amina Belkacem' })
     ).toBeInTheDocument();
     expect(currentPath()).toBe('/dashboard');
-    expect(api.to('GET /workspaces')[0]?.authorization).toBe('Bearer jeton-recu');
-    // Sans « Se souvenir de moi », rien ne reste après la fermeture de l'onglet
-    expect(storedSession().session).toContain('jeton-recu');
-    expect(storedSession().local).toBeNull();
+    expect(api.to('POST /auth/login')[0]).toMatchObject({
+      session: 'new',
+      body: { remember: false },
+    });
+    expect(api.to('GET /workspaces')[0]?.session).toBe('42');
+  });
+
+  it('explique que le navigateur refuse les cookies', async () => {
+    // La réponse arrive, mais le navigateur n'a rien gardé
+    fakeApi({ 'POST /auth/login': { body: { user: makeUser() } } });
+    const { user } = renderApp('/login');
+
+    await fillLogin(user);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Votre navigateur refuse les cookies'
+    );
+    expect(currentPath()).toBe('/login');
+  });
+
+  it('suit la session des autres onglets', async () => {
+    fakeApi(connectedRoutes());
+    renderApp('/dashboard');
+    await screen.findByRole('heading', { name: 'Connexion' });
+
+    document.cookie = 'caba_session_id=43.0; Path=/';
+    act(() => void window.dispatchEvent(new Event('focus')));
+    expect(await screen.findByRole('heading', { name: /Bonjour/ })).toBeInTheDocument();
+
+    document.cookie = 'caba_session_id=; Path=/; Max-Age=0';
+    act(() => void window.dispatchEvent(new Event('focus')));
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument();
   });
 
   it('conserve la session sur l’appareil si l’utilisateur le demande', async () => {
     const api = fakeApi({
       ...connectedRoutes(),
-      'POST /auth/login': { body: { user: makeUser(), token: 'jeton-recu' } },
+      'POST /auth/login': { body: { user: makeUser() }, session: '42.1' },
     });
     const { user } = renderApp('/login');
 
@@ -159,15 +188,14 @@ describe('connexion', () => {
     await fillLogin(user);
     await screen.findByRole('heading', { name: 'Bonjour Amina Belkacem' });
     expect(api.to('POST /auth/login')[0]?.body).toMatchObject({ remember: true });
-    expect(storedSession().local).toContain('jeton-recu');
-    expect(storedSession().session).toBeNull();
+    expect(storedSession()).toBe('42.1');
   });
 
   it('après une déconnexion, n’envoie pas la personne suivante sur la page de la précédente', async () => {
     fakeApi({
       ...connectedRoutes(),
       'POST /auth/logout': {},
-      'POST /auth/login': { body: { user: makeUser(), token: 't' } },
+      'POST /auth/login': { body: { user: makeUser() }, session: '42.0' },
     });
     openSession();
     const { user } = renderApp('/profile');
@@ -181,7 +209,7 @@ describe('connexion', () => {
   it('revient à la page demandée', async () => {
     fakeApi({
       ...connectedRoutes(),
-      'POST /auth/login': { body: { user: makeUser(), token: 't' } },
+      'POST /auth/login': { body: { user: makeUser() }, session: '42.0' },
     });
     const { user } = renderApp('/profile');
 
@@ -212,7 +240,7 @@ describe('connexion', () => {
     await fillLogin(user);
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(currentPath()).toBe('/login');
-    expect(storedSession()).toEqual({ session: null, local: null });
+    expect(storedSession()).toBeNull();
   });
 
   it.each<[string, Reply, string, string]>([
@@ -230,12 +258,12 @@ describe('connexion', () => {
 
     expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
     expect(screen.getByText(text, { exact: false })).toBeInTheDocument();
-    expect(storedSession().session).toContain('jeton-de-test');
+    expect(storedSession()).toBe('41.0');
   });
 
   it('dirige un compte non vérifié vers la confirmation de son adresse', async () => {
     const api = fakeApi({
-      'POST /auth/login': { body: { user: unverified, token: 't' } },
+      'POST /auth/login': { body: { user: unverified }, session: '42.0' },
       'GET /user': { body: { user: unverified } },
       'POST /auth/resend-verification': {},
     });
@@ -319,12 +347,12 @@ describe('protection des routes', () => {
     }
   );
 
-  it('renvoie à la connexion quand le jeton est révoqué', async () => {
+  it('renvoie à la connexion quand la session est révoquée', async () => {
     openSession(true);
     fakeApi({ 'GET /user': apiError(401, 'UNAUTHENTICATED') });
     renderApp('/dashboard');
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument();
-    expect(storedSession()).toEqual({ session: null, local: null });
+    expect(storedSession()).toBeNull();
   });
 
   it('interdit le tableau de bord à un compte non vérifié', async () => {

@@ -1,67 +1,61 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 
 /**
- * Jeton d'accès Sanctum (« Bearer »), seul mécanisme d'authentification exposé par l'API.
+ * Session ouverte sur ce navigateur.
  *
- * Un script injecté dans la page pourrait lire ce jeton, où qu'il soit stocké en JavaScript.
- * L'exposition est donc réduite au minimum : sessionStorage par défaut (effacé à la fermeture
- * de l'onglet, jeton de 12 h) ; localStorage seulement si l'utilisateur coche « Se souvenir de
- * moi ». Dans ce second cas seulement, l'appareil garde aussi les listes nécessaires à une saisie sans
- * connexion (services/offline/kept.ts), effacées dès que le jeton change.
+ * Le jeton d'accès est dans un cookie HttpOnly : aucun script ne peut le lire, même injecté dans la page.
+ * L'API pose à côté un repère lisible, sans valeur secrète : le numéro de la session, puis « 1 » si la
+ * personne a coché « Se souvenir de moi ». Les deux cookies s'effacent à la fermeture du navigateur, sauf
+ * dans ce cas ; l'appareil garde alors aussi les listes nécessaires à une saisie sans connexion
+ * (services/offline/kept.ts), effacées dès que la session change.
  */
 interface AuthState {
-  token: string | null;
+  sessionId: string | null;
   remember: boolean;
   /** Déconnexion demandée : la personne suivante ne doit pas arriver sur la page de la précédente. */
   leftByChoice: boolean;
-  setSession: (token: string, remember: boolean) => void;
+  /** Prend la session que l'API vient d'ouvrir. Renvoie false si le navigateur refuse les cookies. */
+  openSession: () => boolean;
   clearSession: (byChoice?: boolean) => void;
 }
 
-export const AUTH_STORAGE_KEY = 'caba-auth';
+const MARKER = 'caba_session_id';
 
-const sessionAwareStorage: StateStorage = {
-  getItem: (key) => sessionStorage.getItem(key) ?? localStorage.getItem(key),
-  setItem: (key, value) => {
-    const { state } = JSON.parse(value) as { state: Pick<AuthState, 'token' | 'remember'> };
-    const [target, other] = state.remember
-      ? [localStorage, sessionStorage]
-      : [sessionStorage, localStorage];
-    other.removeItem(key);
-    if (state.token) target.setItem(key, value);
-    else target.removeItem(key);
+function readMarker(): Pick<AuthState, 'sessionId' | 'remember'> {
+  const value = document.cookie
+    .split('; ')
+    .find((cookie) => cookie.startsWith(`${MARKER}=`))
+    ?.slice(MARKER.length + 1);
+  const [sessionId, remember] = value?.split('.') ?? [];
+  return { sessionId: sessionId || null, remember: remember === '1' };
+}
+
+export const useAuthStore = create<AuthState>()((set) => ({
+  ...readMarker(),
+  leftByChoice: false,
+  openSession: () => {
+    const marker = readMarker();
+    set({ ...marker, leftByChoice: false });
+    return marker.sessionId !== null;
   },
-  removeItem: (key) => {
-    sessionStorage.removeItem(key);
-    localStorage.removeItem(key);
+  clearSession: (byChoice = false) => {
+    document.cookie = `${MARKER}=; Path=/; Max-Age=0; SameSite=Strict`;
+    set({ sessionId: null, remember: false, leftByChoice: byChoice });
   },
-};
+}));
 
-export const useAuthStore = create<AuthState>()(
-  persist(
-    (set) => ({
-      token: null,
-      remember: false,
-      leftByChoice: false,
-      setSession: (token, remember) => set({ token, remember, leftByChoice: false }),
-      clearSession: (byChoice = false) =>
-        set({ token: null, remember: false, leftByChoice: byChoice }),
-    }),
-    {
-      name: AUTH_STORAGE_KEY,
-      storage: createJSONStorage(() => sessionAwareStorage),
-      partialize: ({ token, remember }) => ({ token, remember }),
-      // Version 1 : l'ancien format (access_token, refresh_token) n'a jamais été utilisable
-      version: 1,
-      migrate: () => ({ token: null, remember: false }),
-    }
-  )
-);
+// Jusqu'à la version 0.19, le jeton était gardé ici
+for (const storage of [localStorage, sessionStorage]) storage.removeItem('caba-auth');
 
-// Une déconnexion dans un onglet ferme aussi les autres
-window.addEventListener('storage', (event) => {
-  if (event.key === AUTH_STORAGE_KEY && !event.newValue && useAuthStore.getState().remember) {
-    useAuthStore.getState().clearSession();
-  }
-});
+/** Les onglets partagent la session : au retour sur celui-ci, une autre a pu s'ouvrir ou se fermer. */
+function followOtherTabs() {
+  const { sessionId } = useAuthStore.getState();
+  const current = readMarker().sessionId;
+  if (document.visibilityState !== 'visible' || current === sessionId) return;
+  // Page d'un autre compte : tout ce qu'elle montre est périmé
+  if (sessionId && current) window.location.reload();
+  else if (current) useAuthStore.getState().openSession();
+  else useAuthStore.getState().clearSession();
+}
+window.addEventListener('focus', followOtherTabs);
+document.addEventListener('visibilitychange', followOtherTabs);

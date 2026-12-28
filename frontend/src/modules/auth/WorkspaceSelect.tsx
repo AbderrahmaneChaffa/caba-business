@@ -53,7 +53,9 @@ export function WorkspaceSelect() {
                 className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-start transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-900"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{workspace.name}</span>
+                  <span dir="auto" className="block truncate font-medium rtl:text-right">
+                    {workspace.name}
+                  </span>
                   <span className="text-sm text-neutral-500 dark:text-neutral-400">
                     {workspace.role && roles.name(workspace.role)}
                   </span>

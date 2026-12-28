@@ -140,7 +140,7 @@ test('fournisseur, taux, produit au carton, puis prix à la pièce', async ({ pa
   expect(errors).toEqual([]);
 });
 
-// Compte séparé : chaque personne est limitée à 60 requêtes par minute
+// Compte séparé : chaque personne est limitée à 120 requêtes par minute
 test('catalogue saisi au téléphone, puis en arabe et en thème sombre', async ({
   page,
   request,

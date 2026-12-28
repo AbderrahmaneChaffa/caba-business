@@ -23,7 +23,7 @@ export { reportsApi, type ReportFormat } from './reports';
 export { salesApi } from './sales';
 export { subscriptionApi, type PlanChoice, type ProofPayload } from './subscription';
 export { invitationApi, teamApi, type RolePayload } from './team';
-export { OfflineError, toApiFailure, type ApiFailure } from './errors';
+export { DeviceError, toApiFailure, type ApiFailure } from './errors';
 export {
   authApi,
   workspaceApi,

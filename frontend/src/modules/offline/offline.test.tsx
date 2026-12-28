@@ -158,12 +158,14 @@ describe('saisie hors connexion', () => {
     await enterExpense(user, '15');
 
     await waitFor(() => expect(currentPath()).toBe('/offline'));
+    // L'application réessaie seule aussitôt : ce deuxième envoi échoue aussi, avant que le serveur revienne
+    await waitFor(() => expect(api.to(`POST ${WS}/expenses`)).toHaveLength(2));
     answer = { status: 201, body: { data: expense() } };
     await user.click(await screen.findByRole('button', { name: 'Envoyer maintenant' }));
     expect(await screen.findByRole('link', { name: 'Ouvrir EXP-0001' })).toBeInTheDocument();
 
     const requests = api.to(`POST ${WS}/expenses`);
-    expect(requests.length).toBeGreaterThan(1);
+    expect(requests).toHaveLength(3);
     expect(new Set(requests.map(({ key }) => key)).size).toBe(1);
     expect(new Set(requests.map(({ body }) => JSON.stringify(body))).size).toBe(1);
   });

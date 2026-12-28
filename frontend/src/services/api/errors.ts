@@ -12,11 +12,14 @@ export interface ApiFailure {
   record: { id: string; code: string } | null;
 }
 
-/** Donnée demandée hors connexion, et jamais gardée sur cet appareil. */
-export class OfflineError extends Error {
-  constructor(readonly code: 'OFFLINE' | 'STORAGE_REFUSED' = 'OFFLINE') {
+/**
+ * Empêchement qui vient de l'appareil, pas de l'API : donnée demandée hors connexion et jamais gardée ici,
+ * stockage ou cookies refusés par le navigateur.
+ */
+export class DeviceError extends Error {
+  constructor(readonly code: 'OFFLINE' | 'STORAGE_REFUSED' | 'COOKIES_BLOCKED' = 'OFFLINE') {
     super(code);
-    this.name = 'OfflineError';
+    this.name = 'DeviceError';
   }
 }
 
@@ -28,7 +31,7 @@ interface ErrorBody {
 }
 
 export function toApiFailure(error: unknown): ApiFailure {
-  if (error instanceof OfflineError) return { ...NOTHING, code: error.code };
+  if (error instanceof DeviceError) return { ...NOTHING, code: error.code };
   if (!axios.isAxiosError<ErrorBody>(error)) return { ...NOTHING, code: 'UNKNOWN' };
   if (!error.response) return { ...NOTHING, code: 'NETWORK' };
 
