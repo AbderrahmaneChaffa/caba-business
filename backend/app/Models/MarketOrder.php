@@ -68,6 +68,12 @@ class MarketOrder extends Model
         };
     }
 
+    /** Une reclamation porte sur une commande acceptee : avant, il suffit de l'annuler. */
+    public function isClaimable(): bool
+    {
+        return $this->sale_id !== null && $this->claims->where('status', 'open')->isEmpty() && $this->claims->count() < MarketCase::PER_ORDER;
+    }
+
     /** Commandes qui reservent encore des pieces. */
     public function scopePending(Builder $query): void
     {
@@ -97,6 +103,12 @@ class MarketOrder extends Model
     public function items(): HasMany
     {
         return $this->hasMany(MarketOrderItem::class, 'order_id')->orderBy('position');
+    }
+
+    /** Reclamations de l'acheteur, la derniere d'abord. */
+    public function claims(): HasMany
+    {
+        return $this->hasMany(MarketCase::class, 'order_id')->orderByDesc('created_at')->orderBy('id');
     }
 
     public function events(): HasMany

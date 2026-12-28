@@ -5,6 +5,7 @@ export {
   type PlanPayload,
   type SubscriptionPayload,
 } from './admin';
+export { adminMarketApi, type CategoryPayload } from './adminMarket';
 export { apiClient } from './apiClient';
 export { assistantApi } from './assistant';
 export { queryClient, queryKeys, retryOutage } from './queryClient';

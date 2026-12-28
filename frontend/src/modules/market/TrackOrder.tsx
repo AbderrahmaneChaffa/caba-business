@@ -24,6 +24,7 @@ import type { TrackedOrder } from '../../shared/types';
 import { isZero } from '../../shared/utils/decimal';
 import { internationalPhone } from '../../shared/utils/phone';
 import { FindOrder } from './FindOrder';
+import { OpenClaim, OrderClaim } from './OrderClaim';
 import { OrderSteps } from './OrderSteps';
 import { useMarketTitle } from './useMarket';
 
@@ -59,6 +60,8 @@ function Tracking({ order, orderKey }: { order: TrackedOrder; orderKey: string }
   const quantity = useOrderedQuantity();
   const { isAuthenticated } = useAuth();
   useMarketTitle(t('order.title', { code: order.number }));
+  // En cours, l'échange est ce qu'on vient lire ; terminé, il suit la commande
+  const claim = order.claim && <OrderClaim order={order} orderKey={orderKey} claim={order.claim} />;
 
   return (
     <div className="space-y-8">
@@ -93,6 +96,7 @@ function Tracking({ order, orderKey }: { order: TrackedOrder; orderKey: string }
 
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_22rem]">
         <div className="min-w-0 space-y-8">
+          {order.claim?.status === 'open' && claim}
           <Block id="steps" title={t('order.history')}>
             <OrderSteps order={order} />
             {(order.carrier || order.tracking_number) && (
@@ -156,10 +160,14 @@ function Tracking({ order, orderKey }: { order: TrackedOrder; orderKey: string }
               )}
             </p>
           </Block>
+          {order.claim?.status !== 'open' && claim}
         </div>
 
         <aside className="space-y-8 rounded-xl border p-5 dark:border-neutral-800">
-          <Shop order={order} />
+          <div className="space-y-4">
+            <Shop order={order} />
+            {order.can_claim && <OpenClaim order={order} orderKey={orderKey} />}
+          </div>
           <Where order={order} />
         </aside>
       </div>

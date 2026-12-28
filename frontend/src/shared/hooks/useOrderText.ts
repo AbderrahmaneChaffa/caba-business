@@ -4,10 +4,10 @@ import { useReferenceNames } from './useReferenceNames';
 
 export const ORDER_BADGES = {
   pending: 'badge-warning',
-  confirmed: 'badge-info',
-  preparing: 'badge-info',
-  ready: 'badge-info',
-  shipped: 'badge-info',
+  confirmed: 'badge-primary',
+  preparing: 'badge-primary',
+  ready: 'badge-primary',
+  shipped: 'badge-primary',
   delivered: 'badge-success',
   refunded: 'badge-secondary',
   refused: 'badge-destructive',

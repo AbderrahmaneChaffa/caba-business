@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Mail, MessageCircle, Phone } from 'lucide-react';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
+import { CaseBadge, CaseThread } from '../../shared/components/CaseThread';
 import { DetailSection, Details } from '../../shared/components/Details';
 import { Money } from '../../shared/components/Money';
 import { PageHeader } from '../../shared/components/PageHeader';
@@ -19,11 +20,11 @@ import {
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import type { MarketOrder } from '../../shared/types';
+import type { Claim, MarketOrder } from '../../shared/types';
 import { isZero } from '../../shared/utils/decimal';
 import { internationalPhone } from '../../shared/utils/phone';
 import { EditParcel, OrderActions } from './OrderActions';
-import { useOrder } from './useOrders';
+import { useOrder, useOrderActions } from './useOrders';
 
 const MOMENT = { dateStyle: 'medium', timeStyle: 'short' } as const;
 
@@ -39,6 +40,7 @@ function OrderDetails({ order }: { order: MarketOrder }) {
   const can = usePermissions();
   const status = useOrderStatus();
   const isShort = order.items?.some(({ is_short }) => is_short);
+  const claim = order.claim && <Complaint order={order} claim={order.claim} />;
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -69,11 +71,35 @@ function OrderDetails({ order }: { order: MarketOrder }) {
         <Alert tone="warning">{t('track.reason', { label: order.status_reason })}</Alert>
       )}
 
+      {order.claim?.status === 'open' && claim}
       <Items order={order} />
       <Buyer order={order} />
       {order.sale && <Payment order={order} sale={order.sale} />}
+      {order.claim?.status !== 'open' && claim}
       <History order={order} />
     </div>
+  );
+}
+
+/** Réclamation de l'acheteur. Un remboursement ou un retour s'enregistre dans la vente, pas ici. */
+function Complaint({ order, claim }: { order: MarketOrder; claim: Claim }) {
+  const { t } = useI18n();
+  const can = usePermissions();
+  const { answerClaim } = useOrderActions(order.id);
+  return (
+    <DetailSection
+      id="order-claim"
+      title={t('claim.title')}
+      actions={<CaseBadge status={claim.status} />}
+    >
+      <p className="font-medium">{t(`case.reason.${claim.reason}`)}</p>
+      <CaseThread
+        claim={claim}
+        viewer="merchant"
+        hint={t('claim.merchantHint')}
+        onReply={can('manage_market_orders') ? answerClaim : undefined}
+      />
+    </DetailSection>
   );
 }
 

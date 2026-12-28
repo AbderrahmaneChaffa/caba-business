@@ -105,6 +105,13 @@ return [
             'remove' => 'Votre annonce « :title » a été retirée. Motif : :reason',
             'restore' => 'Votre annonce « :title » peut de nouveau être publiée.',
         ],
+        'market_claim' => [
+            'opened' => 'L\'acheteur de la commande Caba Market :number signale un problème.',
+            'message' => 'Nouveau message de l\'acheteur sur la réclamation de la commande :number.',
+            'platform' => 'Caba Market a écrit dans la réclamation de la commande :number.',
+            'settled' => 'L\'acheteur de la commande :number dit que son problème est réglé.',
+            'closed' => 'Caba Market a clos la réclamation de la commande :number.',
+        ],
         'market_order_received' => 'Commande Caba Market :number à traiter : :total.',
         'market_order_cancelled' => [
             'customer' => 'La commande Caba Market :number a été annulée par l\'acheteur.',
@@ -161,6 +168,14 @@ return [
         'cancelled' => [
             'subject' => 'Votre commande :number est annulée',
             'intro' => ':store a annulé votre commande :number.',
+        ],
+        'claim_reply' => [
+            'subject' => 'Réponse à votre réclamation, commande :number',
+            'intro' => 'Vous avez une réponse à votre réclamation sur la commande :number, passée chez :store.',
+        ],
+        'claim_closed' => [
+            'subject' => 'Votre réclamation sur la commande :number est close',
+            'intro' => 'Caba Market a clos votre réclamation sur la commande :number, passée chez :store. L\'explication est sur la page de votre commande.',
         ],
         'expired' => [
             'subject' => 'Votre commande :number est annulée',

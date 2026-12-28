@@ -16,7 +16,7 @@ import { UserBadges } from './UserBadges';
 export function AdminUsers() {
   const { t, formatDate, formatNumber } = useI18n();
   const { get, set, page } = useListParams();
-  const filters = { search: get('search'), status: get('status') };
+  const filters = { search: get('search'), status: get('status'), account: get('account') };
   const query = useAdminPage('users', { ...filters, page });
   const onSearch = useCallback((value: string) => set({ search: value }), [set]);
   usePageTitle('admin.users');
@@ -36,6 +36,16 @@ export function AdminUsers() {
           value={filters.status}
           options={USER_STATUSES.map((value) => ({ value, label: t(`admin.userStatus.${value}`) }))}
           onChange={(status) => set({ status })}
+        />
+        <FilterSelect
+          label={t('adminMarket.account')}
+          all={t('adminMarket.allAccounts')}
+          value={filters.account}
+          options={(['merchant', 'customer'] as const).map((value) => ({
+            value,
+            label: t(`adminMarket.account.${value}`),
+          }))}
+          onChange={(account) => set({ account })}
         />
       </div>
       <QueryView query={query}>

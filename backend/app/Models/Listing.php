@@ -65,6 +65,12 @@ class Listing extends Model
         return $this->hasMany(ListingVariant::class)->orderBy('position')->orderBy('name');
     }
 
+    /** Signalements : l'espace lui-meme n'en voit aucun. */
+    public function cases(): HasMany
+    {
+        return $this->hasMany(MarketCase::class);
+    }
+
     public function images(): HasMany
     {
         return $this->hasMany(ProductImage::class, 'product_id', 'product_id')->orderBy('sort_order')->orderBy('id');

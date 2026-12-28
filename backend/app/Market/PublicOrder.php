@@ -19,7 +19,7 @@ final class PublicOrder
     /** @return array<string, mixed> */
     public static function page(MarketOrder $order): array
     {
-        $order->load(['store', 'items.listing.images', 'events', 'sale']);
+        $order->load(['store', 'items.listing.images', 'events', 'sale', 'claims.messages']);
         $store = $order->store;
 
         return [
@@ -31,6 +31,8 @@ final class PublicOrder
             'paid_amount' => $order->sale?->paid_amount ?? '0',
             'can_cancel' => $order->status === 'pending',
             'is_saved' => $order->user_id !== null, // dans le compte d'un acheteur
+            'can_claim' => $order->isClaimable(),
+            'claim' => $order->claims->first()?->thread(),
             'store' => [
                 ...$store->only(['slug', 'name', 'phone', 'whatsapp', 'email', 'wilaya', 'commune', 'address', 'pickup_note', 'is_open', 'legal_name', 'registry_number']),
                 'logo' => PublicImages::urls($store->logo),

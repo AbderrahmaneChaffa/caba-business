@@ -105,6 +105,13 @@ export function useNoticeText() {
           to: `/store/orders/${order_id}`,
         };
       }
+      case 'market_claim': {
+        const { order_id, number, action } = notice.data;
+        return {
+          text: t(`notice.market_claim.${action}`, { code: number }),
+          to: `/store/orders/${order_id}`,
+        };
+      }
     }
   };
 }

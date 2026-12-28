@@ -32,7 +32,15 @@ export interface GrowthWeek {
 }
 
 export interface AdminOverview {
-  users: { total: number; verified: number; suspended: number; active: number; recent: number };
+  users: {
+    total: number;
+    verified: number;
+    suspended: number;
+    active: number;
+    recent: number;
+    /** Acheteurs de Caba Market, sans espace de travail. */
+    customers: number;
+  };
   workspaces: { total: number; by_status: Record<WorkspaceStatus, number>; recent: number };
   subscriptions: {
     by_plan: { name: string; slug: string; active: number; trial: number }[];
@@ -55,6 +63,7 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string;
+  account: 'merchant' | 'customer';
   is_active: boolean;
   is_super_admin: boolean;
   email_verified_at: string | null;
@@ -257,6 +266,10 @@ export interface AdminPlatformSettings extends Omit<PlatformSettings, 'features'
   transfer_bank: string | null;
   transfer_account: string | null;
   transfer_note: string | null;
+  market_open: boolean;
+  market_review_stores: boolean;
+  market_review_listings: boolean;
+  market_order_hours: number;
 }
 
 /** Annonce en cours, dans la langue de la personne. */

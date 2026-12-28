@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { adminApi, queryKeys } from '../../services/api';
@@ -10,6 +9,7 @@ import { useAmounts } from '../../shared/hooks/useAmounts';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { AdminOverview as Overview } from '../../shared/types';
+import { Tile } from './Tile';
 import { WeeklyBars } from './WeeklyBars';
 
 export function AdminOverview() {
@@ -41,7 +41,12 @@ function Figures({ overview }: { overview: Overview }) {
         <Tile
           label={t('admin.users')}
           to="/admin/users"
-          note={t('admin.usersNote', { count: users.active, total: users.suspended })}
+          note={[
+            users.customers > 0 && t('adminMarket.customersNote', { count: users.customers }),
+            t('admin.usersNote', { count: users.active, total: users.suspended }),
+          ]
+            .filter(Boolean)
+            .join(', ')}
         >
           {formatNumber(users.total)}
         </Tile>
@@ -109,32 +114,6 @@ function Figures({ overview }: { overview: Overview }) {
         </table>
       </DetailSection>
     </>
-  );
-}
-
-function Tile({
-  label,
-  to,
-  note,
-  children,
-}: {
-  label: string;
-  to: string;
-  note: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="card p-5">
-      <dt className="text-sm text-neutral-600 dark:text-neutral-400">
-        <Link to={to} className="rounded hover:underline">
-          {label}
-        </Link>
-      </dt>
-      <dd className="mt-2">
-        <span className="block text-2xl font-semibold tracking-tight">{children}</span>
-        <span className="mt-1 block text-sm text-neutral-600 dark:text-neutral-400">{note}</span>
-      </dd>
-    </div>
   );
 }
 

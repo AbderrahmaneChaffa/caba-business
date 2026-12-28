@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MarketOrderResource;
+use App\Market\CaseService;
 use App\Market\OrderService;
 use App\Market\Phone;
 use App\Models\MarketOrder;
@@ -33,15 +34,16 @@ class MarketOrderController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $filters = $request->validate([
-            'group' => ['nullable', Rule::in(array_keys(self::GROUPS))],
+            'group' => ['nullable', Rule::in([...array_keys(self::GROUPS), 'claims'])],
             'status' => ['nullable', Rule::in(array_keys(MarketOrder::NEXT))],
             'search' => ['nullable', 'string', 'max:100'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
         ]);
         $timezone = app('current_workspace')->timezone;
+        $isOpen = fn ($claims) => $claims->where('status', 'open');
         $orders = MarketOrder::query()
-            ->when($filters['group'] ?? null, fn ($query, $group) => $query->whereIn('status', self::GROUPS[$group]))
+            ->when($filters['group'] ?? null, fn ($query, $group) => $group === 'claims' ? $query->whereHas('claims', $isOpen) : $query->whereIn('status', self::GROUPS[$group]))
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->when($filters['search'] ?? null, fn ($query, $text) => $query->where(function (Builder $query) use ($text) {
                 $this->search($query, $text, ['number', 'contact_name', 'contact_phone']);
@@ -56,10 +58,13 @@ class MarketOrderController extends Controller
 
         return MarketOrderResource::collection(
             // Celles qui attendent une reponse depuis le plus longtemps d'abord, le reste par date
-            (clone $orders)->with('sale')->withCount('items')
+            (clone $orders)->with('sale')->withCount(['items', 'claims as open_claims_count' => $isOpen])
                 ->when(($filters['group'] ?? null) === 'pending', fn ($query) => $query->orderBy('created_at'), fn ($query) => $query->orderByDesc('created_at'))
                 ->orderBy('id')->paginate($this->perPage($request))
-        )->additional(['counts' => array_map(fn (array $statuses) => (int) $counts->only($statuses)->sum(), self::GROUPS)]);
+        )->additional(['counts' => [
+            ...array_map(fn (array $statuses) => (int) $counts->only($statuses)->sum(), self::GROUPS),
+            'claims' => MarketOrder::whereHas('claims', $isOpen)->count(),
+        ]]);
     }
 
     public function show(Workspace $workspace, string $order): MarketOrderResource
@@ -88,6 +93,16 @@ class MarketOrderController extends Controller
         return $this->resource($this->orders->change($order, array_filter($data, fn (mixed $value) => $value !== null), $request->user()));
     }
 
+    /** Reponse de la boutique a une reclamation, lue par l'acheteur et par l'administration. */
+    public function answerClaim(Request $request, CaseService $cases, Workspace $workspace, string $order): MarketOrderResource
+    {
+        $data = $request->validate(['message' => ['required', 'string', 'max:1000']]);
+        $order = MarketOrder::findOrFail($order);
+        $cases->reply($order->claims()->firstOrFail(), 'merchant', $data['message'], $request->user());
+
+        return $this->resource($order);
+    }
+
     /** Transporteur et numero de colis, connus parfois apres le depart. Rien n'est verifie aupres du transporteur. */
     public function updateParcel(Request $request, Workspace $workspace, string $order): MarketOrderResource
     {
@@ -110,7 +125,7 @@ class MarketOrderController extends Controller
 
     private function resource(MarketOrder $order): MarketOrderResource
     {
-        $order->refresh()->load(['sale', 'customer', 'warehouse', 'events.user', 'items.product', 'items.listing.images']);
+        $order->refresh()->load(['sale', 'customer', 'warehouse', 'events.user', 'items.product', 'items.listing.images', 'claims.messages']);
 
         // Une correction de stock a pu entamer les pieces reservees : le commercant le sait avant d'accepter
         if ($order->status === 'pending' && $order->warehouse_id) {

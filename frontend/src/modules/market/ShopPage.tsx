@@ -13,6 +13,7 @@ import { internationalPhone } from '../../shared/utils/phone';
 import { DeliveryEstimate } from './DeliveryEstimate';
 import { MarketView } from './MarketView';
 import { OfferGrid, OfferSkeletons } from './OfferCard';
+import { ReportButton } from './ReportButton';
 import { ShopLogo } from './ShopCard';
 import { useMarketTitle, useOffers, useShop } from './useMarket';
 
@@ -188,6 +189,7 @@ function ShopInfo({ shop }: { shop: Shop }) {
           ))}
         </dl>
       )}
+      <ReportButton target={{ store: shop.slug }} />
     </aside>
   );
 }

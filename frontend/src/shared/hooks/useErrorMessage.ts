@@ -4,6 +4,10 @@ import { useI18n } from '../i18n/I18nProvider';
 import type { MessageId } from '../i18n/messages/fr';
 
 const BY_CODE: Record<string, MessageId> = {
+  CLAIM_NOT_POSSIBLE: 'error.claimNotPossible',
+  CLAIM_TOO_LONG: 'error.claimTooLong',
+  CASE_CLOSED: 'error.caseClosed',
+  CATEGORY_IN_USE: 'error.categoryInUse',
   INVALID_CREDENTIALS: 'error.invalidCredentials',
   ACCOUNT_DEACTIVATED: 'error.accountDeactivated',
   EMAIL_NOT_VERIFIED: 'error.emailNotVerified',

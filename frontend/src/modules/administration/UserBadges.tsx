@@ -6,6 +6,9 @@ export function UserBadges({ user }: { user: AdminUser }) {
   return (
     <span className="flex flex-wrap gap-1.5">
       {user.is_super_admin && <span className="badge-primary">{t('admin.userStatus.admin')}</span>}
+      {user.account === 'customer' && (
+        <span className="badge-secondary">{t('adminMarket.buyerBadge')}</span>
+      )}
       <span className={user.is_active ? 'badge-success' : 'badge-destructive'}>
         {t(user.is_active ? 'admin.userStatus.active' : 'admin.userStatus.suspended')}
       </span>

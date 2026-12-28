@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Market;
 
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
+use App\Market\CaseService;
 use App\Market\Cart;
 use App\Market\Checkout;
 use App\Market\OrderAccess;
@@ -11,11 +12,13 @@ use App\Market\OrderService;
 use App\Market\Phone;
 use App\Market\PublicOrder;
 use App\Market\Wilayas;
+use App\Models\MarketCase;
 use App\Models\MarketOrder;
 use App\Services\OnceOnly;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /** Panier et commandes d'un acheteur, avec ou sans compte. */
 class OrderController extends Controller
@@ -82,6 +85,40 @@ class OrderController extends Controller
         $order = $this->theirs($request, $number);
 
         return $this->page(OrderAccess::inside($order, fn () => $orders->cancelByBuyer($order->id, $request->user('sanctum'))));
+    }
+
+    /** Reclamation sur une commande acceptee. La boutique et l'administration la lisent. */
+    public function claim(Request $request, CaseService $cases, string $number): JsonResponse
+    {
+        $order = $this->theirs($request, $number);
+        $data = $request->validate(['reason' => ['required', Rule::in(MarketCase::CLAIM_REASONS)], ...$this->messageRules()]);
+        OrderAccess::inside($order, fn () => $cases->claim($order, $data['reason'], $data['message'], $request->user('sanctum')));
+
+        return $this->page($order)->setStatusCode(201);
+    }
+
+    public function answerClaim(Request $request, CaseService $cases, string $number): JsonResponse
+    {
+        $order = $this->theirs($request, $number);
+        $data = $request->validate($this->messageRules());
+        OrderAccess::inside($order, fn () => $cases->reply($order->claims()->firstOrFail(), 'buyer', $data['message'], $request->user('sanctum')));
+
+        return $this->page($order);
+    }
+
+    /** L'acheteur dit que son probleme est regle. */
+    public function settleClaim(Request $request, CaseService $cases, string $number): JsonResponse
+    {
+        $order = $this->theirs($request, $number);
+        OrderAccess::inside($order, fn () => $cases->settle($order->claims()->firstOrFail()));
+
+        return $this->page($order);
+    }
+
+    /** @return array<string, list<string>> */
+    private function messageRules(): array
+    {
+        return ['message' => ['required', 'string', 'min:3', 'max:1000']];
     }
 
     private function theirs(Request $request, string $number): MarketOrder

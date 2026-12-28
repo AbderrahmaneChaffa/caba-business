@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\OnceOnly;
 use Closure;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -57,6 +58,19 @@ class Controller extends BaseController
     protected function perPage(Request $request): int
     {
         return min(100, max(1, $request->integer('per_page', 25)));
+    }
+
+    /**
+     * Page d'une liste : ses lignes, et de quoi passer a la suivante.
+     *
+     * @param  callable(Model): array<string, mixed>  $format
+     */
+    protected function paged(LengthAwarePaginator $page, callable $format): JsonResponse
+    {
+        return response()->json([
+            'data' => $page->getCollection()->map($format)->values(),
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total()],
+        ]);
     }
 
     /** Date du jour dans le fuseau de l'entreprise, pas celui du serveur. */

@@ -60,8 +60,20 @@ export function useOrderActions(id: string) {
     queryClient.setQueryData(queryKeys.business(workspaceId, 'orders', 'item', id), order);
     await refresh();
   };
+  /** Message d'une réclamation. Refusé si elle vient d'être close : la commande se relit. */
+  const answerClaim = async (message: string) => {
+    try {
+      await write((workspaceId) => ordersApi.answerClaim(workspaceId, id, message));
+    } catch (error) {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.business(workspaceId, 'orders', 'item', id),
+      });
+      throw error;
+    }
+  };
   return {
     write,
+    answerClaim,
     /** Renvoie faux, avec l'explication affichée, si l'API refuse. */
     act: async (action: (workspaceId: string) => Promise<MarketOrder>) => {
       try {

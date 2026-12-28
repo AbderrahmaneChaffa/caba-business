@@ -112,7 +112,8 @@ export const adminApi = {
   retryJob: async (id: string) =>
     (await apiClient.post<Data<SystemState>>(`/admin/system/failed-jobs/${id}/retry`)).data.data,
   settings: () => read<AdminPlatformSettings>('/admin/settings'),
-  updateSettings: async (payload: AdminPlatformSettings) =>
+  /** Seuls les réglages envoyés changent. */
+  updateSettings: async (payload: Partial<AdminPlatformSettings>) =>
     (await apiClient.put<Data<AdminPlatformSettings>>('/admin/settings', payload)).data.data,
 };
 

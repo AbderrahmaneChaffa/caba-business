@@ -105,6 +105,13 @@ return [
             'remove' => 'Your listing “:title” was removed. Reason: :reason',
             'restore' => 'Your listing “:title” can be published again.',
         ],
+        'market_claim' => [
+            'opened' => 'The buyer of Caba Market order :number reports a problem.',
+            'message' => 'New message from the buyer about the claim on order :number.',
+            'platform' => 'Caba Market wrote in the claim on order :number.',
+            'settled' => 'The buyer of order :number says the problem is solved.',
+            'closed' => 'Caba Market closed the claim on order :number.',
+        ],
         'market_order_received' => 'Caba Market order :number to process: :total.',
         'market_order_cancelled' => [
             'customer' => 'Caba Market order :number was cancelled by the buyer.',
@@ -161,6 +168,14 @@ return [
         'cancelled' => [
             'subject' => 'Your order :number is cancelled',
             'intro' => ':store cancelled your order :number.',
+        ],
+        'claim_reply' => [
+            'subject' => 'Reply to your claim, order :number',
+            'intro' => 'You have a reply to your claim about order :number, placed with :store.',
+        ],
+        'claim_closed' => [
+            'subject' => 'Your claim about order :number is closed',
+            'intro' => 'Caba Market closed your claim about order :number, placed with :store. The explanation is on your order page.',
         ],
         'expired' => [
             'subject' => 'Your order :number is cancelled',

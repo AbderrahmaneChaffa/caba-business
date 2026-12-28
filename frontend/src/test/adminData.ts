@@ -39,7 +39,7 @@ export const supportAccess = (overrides: Partial<SupportAccess> = {}): SupportAc
 });
 
 export const adminOverview = (overrides: Partial<AdminOverview> = {}): AdminOverview => ({
-  users: { total: 14, verified: 13, suspended: 1, active: 9, recent: 6 },
+  users: { total: 14, verified: 13, suspended: 1, active: 9, recent: 6, customers: 2 },
   workspaces: {
     total: 11,
     by_status: { active: 5, trial: 4, suspended: 1, cancelled: 1 },
@@ -69,6 +69,7 @@ export const adminUser = (overrides: Partial<AdminUserDetails> = {}): AdminUserD
   id: 'user-9',
   name: 'Samia Sahara',
   email: 'samia@example.test',
+  account: 'merchant',
   is_active: true,
   is_super_admin: false,
   email_verified_at: '2026-11-01T09:00:00Z',

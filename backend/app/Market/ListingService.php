@@ -156,6 +156,22 @@ class ListingService
         $this->settle($listing, $product);
     }
 
+    /**
+     * La recherche trouve aussi une annonce par le nom de sa categorie. En une requete : une categorie peut
+     * contenir des milliers d'annonces.
+     *
+     * @param  array<string, string>  $before  noms remplaces
+     */
+    public function categoryRenamed(MarketCategory $category, array $before): void
+    {
+        [$old, $new] = [SearchText::of(...array_values($before)), SearchText::of(...array_values($category->name))];
+
+        if ($old !== $new && $old !== '') {
+            Listing::withoutGlobalScope('workspace')->where('market_category_id', $category->id)->toBase()
+                ->update(['search_text' => DB::raw('replace(search_text, ' . DB::escape($old) . ', ' . DB::escape($new) . ')')]);
+        }
+    }
+
     /** Un autre depot expedie desormais les commandes. */
     public function warehouseChanged(Store $store): void
     {

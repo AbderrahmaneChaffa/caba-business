@@ -40,6 +40,12 @@ class OrderMails
         $this->toBuyer($order, $by === 'system' ? 'expired' : $order->status);
     }
 
+    /** @param  'claim_reply'|'claim_closed'  $kind */
+    public function claim(MarketOrder $order, string $kind): void
+    {
+        $this->toBuyer($order, $kind);
+    }
+
     /** Nouvelles commandes que personne n'a encore annoncees par e-mail aux membres qui le souhaitent. */
     public function toMerchant(string $workspaceId): void
     {

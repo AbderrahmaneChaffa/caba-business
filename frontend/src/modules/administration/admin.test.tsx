@@ -85,7 +85,7 @@ describe('vue d’ensemble', () => {
   it('montre les chiffres, ce qui demande attention et les semaines', async () => {
     adminApi();
     renderApp('/admin');
-    expect(await screen.findByText('9 actifs en 30 jours, 1 suspendus')).toBeInTheDocument();
+    expect(await screen.findByText('dont 2 acheteurs, 9 actifs en 30 jours, 1 suspendus')).toBeInTheDocument();
     expect(screen.getByText(/^1\s990 DA$/)).toBeInTheDocument();
     expect(screen.getByText(/2\s815 DA attendus par mois/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '3 paiements à vérifier' })).toHaveAttribute(

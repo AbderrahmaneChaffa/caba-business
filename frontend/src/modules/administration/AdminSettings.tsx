@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { z } from 'zod';
 import { adminApi, queryKeys } from '../../services/api';
@@ -13,15 +13,12 @@ import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { AdminPlatformSettings } from '../../shared/types';
 import { optionalEmail, optionalText, textOrNull } from '../../shared/utils/forms';
+import { useAdminSettings } from './adminQueries';
 
 export function AdminSettings() {
   const { t } = useI18n();
   usePageTitle('admin.settings');
-  const query = useQuery({
-    queryKey: queryKeys.admin('settings'),
-    queryFn: adminApi.settings,
-    staleTime: 0,
-  });
+  const query = useAdminSettings();
 
   return (
     <div className="max-w-2xl space-y-6">

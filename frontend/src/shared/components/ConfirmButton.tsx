@@ -12,6 +12,8 @@ interface ConfirmButtonProps {
   confirmLabel: string;
   cancelLabel?: string;
   onConfirm: () => Promise<unknown>;
+  /** Autre que « destructive » quand l'action accorde au lieu de retirer. */
+  variant?: 'destructive' | 'primary' | 'market';
 }
 
 /** Action qui demande une confirmation. */
@@ -22,6 +24,7 @@ export function ConfirmButton({
   confirmLabel,
   cancelLabel,
   onConfirm,
+  variant = 'destructive',
 }: ConfirmButtonProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -52,7 +55,7 @@ export function ConfirmButton({
                 {cancelLabel ?? t('common.cancel')}
               </Button>
             </AlertDialog.Cancel>
-            <Button variant="destructive" loading={busy} onClick={() => void confirm()}>
+            <Button variant={variant} loading={busy} onClick={() => void confirm()}>
               {confirmLabel}
             </Button>
           </div>

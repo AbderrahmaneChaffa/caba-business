@@ -259,7 +259,7 @@ test('l acheteur suit sa commande avec sa cle, ou son numero et son telephone, e
     $page = tracked($placed)->assertOk()->assertJsonPath('data.can_cancel', true)->assertJsonPath('data.contact_name', 'Amina Haddad');
     expect(array_keys($page->json('data')))->toEqualCanonicalizing([
         'number', 'status', 'fulfilment', 'total', 'created_at', 'payment_status', 'contact_name', 'contact_phone', 'contact_email', 'commune', 'address', 'note', 'wilaya',
-        'subtotal', 'delivery_fee', 'payment_method', 'carrier', 'tracking_number', 'status_reason', 'expires_at', 'paid_amount', 'can_cancel', 'is_saved', 'store', 'items', 'events',
+        'subtotal', 'delivery_fee', 'payment_method', 'carrier', 'tracking_number', 'status_reason', 'expires_at', 'paid_amount', 'can_cancel', 'is_saved', 'can_claim', 'claim', 'store', 'items', 'events',
     ])->and(array_keys($page->json('data.items.0')))->toEqualCanonicalizing(['title', 'unit_names', 'quantity', 'unit_price', 'line_total', 'variant', 'slug', 'image'])
         ->and(array_keys($page->json('data.events.0')))->toEqualCanonicalizing(['status', 'actor', 'at']);
 
@@ -374,7 +374,7 @@ test('une commande n existe que pour sa boutique, et pour les roles prevus', fun
     $theirs->get("store/orders/{$order['id']}")->assertNotFound();
     setOrder($theirs, $order['id'], 'confirmed')->assertNotFound();
     $theirs->put("store/orders/{$order['id']}/parcel", [])->assertNotFound();
-    expect($theirs->get('store/orders')->json('data'))->toBe([])->and($theirs->get('store/orders')->json('counts'))->toBe(['pending' => 0, 'open' => 0, 'done' => 0]);
+    expect($theirs->get('store/orders')->json('data'))->toBe([])->and($theirs->get('store/orders')->json('counts'))->toBe(['pending' => 0, 'open' => 0, 'done' => 0, 'claims' => 0]);
     $this->ours->get('store/orders?group=pending')->assertJsonCount(1, 'data')->assertJsonPath('counts.pending', 1);
     foreach (['0661223344', '+213661223344', 'haddad', $order['number']] as $text) {
         $this->ours->get('store/orders?search=' . urlencode($text))->assertJsonCount(1, 'data');

@@ -53,6 +53,12 @@ class Store extends Model
         return $this->hasMany(Listing::class);
     }
 
+    /** Signalements et reclamations qui la concernent. */
+    public function cases(): HasMany
+    {
+        return $this->hasMany(MarketCase::class);
+    }
+
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);

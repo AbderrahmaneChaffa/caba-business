@@ -22,6 +22,9 @@ La vitrine publique reste fermée tant que l'administration ne l'ouvre pas. [Con
 - **Compte d'acheteur**, facultatif : inscription sur Caba Market sans espace de travail, historique des commandes, adresses enregistrées, commande préremplie. Une commande passée sans compte peut y être ajoutée.
 - E-mails à l'acheteur à chaque étape utile, notification et e-mail au commerçant pour une nouvelle commande.
 - Les ventes disent leur origine et se filtrent : vente directe ou Caba Market. Le stock montre ce qui est réservé en ligne.
+- **Réclamations** : l'acheteur d'une commande acceptée explique son problème ; la boutique et l'administration lui répondent dans le même échange.
+- **Signalements** : tout visiteur peut signaler une annonce ou une boutique à l'administration.
+- **Administration de Caba Market** : boutiques et annonces à accepter, suspendre, retirer ou rétablir, commandes sans coordonnées d'acheteur, réclamations et signalements, catégories, ouverture au public et chiffres globaux. Les comptes d'acheteurs se filtrent à part.
 - `demo:setup` crée une boutique fictive avec quatre annonces.
 - Trois droits : gérer la boutique, gérer les annonces, traiter les commandes en ligne.
 
@@ -33,6 +36,7 @@ La vitrine publique reste fermée tant que l'administration ne l'ouvre pas. [Con
 ### Sécurité
 - Une portée « visiteur » dans PostgreSQL : coûts, achats, voyages, fournisseurs, marges et ventes n'y existent pas, même si le code les demandait par erreur.
 - Une portée « acheteur » : la base ne montre à un compte que ses propres commandes et adresses.
+- La base cache à une boutique les signalements qui la visent.
 - Le serveur recalcule chaque prix au moment de la commande. Un prix modifié dans le navigateur n'a aucun effet.
 - Sans son lien, une commande demande le numéro et le téléphone, avec un nombre d'essais limité.
 

@@ -162,11 +162,12 @@ test('chacun choisit ses evenements ; l\'e-mail du matin les reunit en un seul m
         ['event' => 'expense_decided', 'app' => true, 'email' => false, 'email_possible' => true],
         ['event' => 'late_purchases', 'app' => true, 'email' => false, 'email_possible' => true],
         ['event' => 'low_stock', 'app' => true, 'email' => false, 'email_possible' => true],
+        // Un acheteur qui attend coute une vente : ces e-mails partent sans qu'on les ait demandes
+        ['event' => 'market_claim', 'app' => true, 'email' => true, 'email_possible' => true],
         ['event' => 'market_order_cancelled', 'app' => true, 'email' => false, 'email_possible' => true],
-        // Une commande qui attend coute une vente : son e-mail part sans qu'on l'ait demande
         ['event' => 'market_order_received', 'app' => true, 'email' => true, 'email_possible' => true],
     ]);
-    expect($this->company->get('notifications/preferences')->json('data.*.event'))->toHaveCount(12);
+    expect($this->company->get('notifications/preferences')->json('data.*.event'))->toHaveCount(13);
     // Un evenement que le role ne permet pas de connaitre ne se regle pas
     $this->company->put('notifications/preferences', ['preferences' => [['event' => 'late_customers', 'app' => true, 'email' => true]]], 'staff')->assertUnprocessable();
 
@@ -232,6 +233,7 @@ test('le resume du matin a une phrase pour chaque evenement, dans les trois lang
         'expense_decided' => ['decision' => ['approved', 'rejected', 'cancelled']],
         'store_status' => ['action' => ['approve', 'send_back', 'suspend', 'restore']],
         'listing_status' => ['action' => ['approve', 'reject', 'remove', 'restore']],
+        'market_claim' => ['action' => ['opened', 'message', 'platform', 'settled', 'closed']],
         'market_order_cancelled' => ['action' => ['customer', 'system']],
     ];
     foreach (array_diff(array_keys(Notice::EVENTS), Notice::OWN_EMAIL) as $event) {

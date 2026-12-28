@@ -112,4 +112,6 @@ export const ordersApi = {
     order(apiClient.put(url(workspaceId, `store/orders/${id}/status`), payload)),
   saveParcel: (workspaceId: string, id: string, payload: Payload) =>
     order(apiClient.put(url(workspaceId, `store/orders/${id}/parcel`), payload)),
+  answerClaim: (workspaceId: string, id: string, message: string) =>
+    order(apiClient.post(url(workspaceId, `store/orders/${id}/claim/messages`), { message })),
 };

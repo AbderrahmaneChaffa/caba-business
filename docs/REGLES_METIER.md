@@ -223,6 +223,19 @@ Panier : [Basket](../backend/app/Market/Basket.php). Envoi : [Checkout](../backe
 ### Prévenir le commerçant
 
 - Une notification par commande, pour les membres qui peuvent les traiter. L'e-mail part aussitôt et regroupe les commandes reçues en dix minutes. Chacun peut l'arrêter dans Notifications > Mes choix.
+- Une réclamation et chacune de ses suites préviennent les mêmes personnes, de la même façon.
+
+### Réclamations
+
+- L'acheteur peut réclamer dès que la boutique a accepté sa commande : une réclamation ouverte à la fois, trois au plus par commande.
+- L'acheteur, la boutique et Caba Market écrivent dans le même échange. L'acheteur reçoit un e-mail à chaque réponse, s'il a donné une adresse.
+- L'acheteur la clôt quand son problème est réglé. L'administration peut aussi la clore, avec une explication que les deux lisent. La boutique ne peut pas la clore elle-même.
+- Une réclamation ne change ni la commande, ni la vente, ni le stock. Un remboursement ou un retour s'enregistre dans la vente.
+
+### Signalements
+
+- Tout visiteur peut signaler une annonce ou une boutique, avec ou sans compte. Seule l'administration le lit.
+- Au-delà de vingt signalements ouverts sur la même annonce, les suivants ne s'ajoutent plus : le problème est déjà connu.
 
 ## Factures, avoirs et créances
 
@@ -401,10 +414,12 @@ docker compose exec php-fpm php artisan ai:check
 | Nouveau membre | Celles qui gèrent l'équipe |
 | Demande d'accès du support | Celles qui gèrent l'espace |
 | Abonnement et paiements | Le propriétaire |
+| Décision sur la boutique ou une annonce | Celles qui gèrent la boutique ou les annonces |
+| Commande en ligne, annulation, réclamation | Celles qui traitent les commandes en ligne |
 
 - Le droit est vérifié à l'envoi et à la lecture : un membre qui change de rôle ne voit plus les notifications de son ancien rôle.
 - Ventes en retard, achats attendus et stock bas sont vérifiés une fois par jour, à partir de 8 h dans le fuseau de l'espace. On est prévenu quand il y a du nouveau, puis une fois par semaine tant que cela dure.
-- Chacun choisit, pour chaque événement, l'application et l'e-mail. L'e-mail est désactivé au départ ; activé, il réunit tout en un seul message par jour.
+- Chacun choisit, pour chaque événement, l'application et l'e-mail. L'e-mail est désactivé au départ, sauf pour une nouvelle commande en ligne et une réclamation ; activé, il réunit tout en un seul message par jour.
 - Une notification est effacée après 180 jours.
 
 **Relancer un client**
@@ -464,10 +479,10 @@ docker compose exec php-fpm php artisan platform:admin list
 
 - L'administration reste fermée tant que la double authentification n'est pas activée. Une session d'administrateur dure 4 heures.
 - Un code ne sert qu'une fois. Après 10 codes faux en 15 minutes, il faut patienter jusqu'à la fin du quart d'heure. Chaque code de secours ne sert qu'une fois.
-- Un `SuperAdmin` voit des nombres (voyages, produits, personnes), jamais un montant, un nom de fournisseur ou un produit.
+- Un `SuperAdmin` voit des nombres (voyages, produits, personnes), jamais un montant, un nom de fournisseur ou un produit. Caba Market fait exception pour ce que les boutiques publient elles-mêmes, et pour le numéro, l'état et le total des commandes en ligne ([détail](CABA_MARKET.md#administration)).
 - Pour lire les voyages, achats et dépenses d'un commerçant, il envoie une demande avec un motif. Le propriétaire ou un administrateur de l'espace accepte ou refuse. L'accès dure 24 heures, en lecture seule, et peut être arrêté à tout moment. Chaque lecture est enregistrée.
 - Prix, limites et réglages décidés dans l'administration sont conservés à chaque mise en ligne d'une nouvelle version.
-- Un motif est obligatoire pour suspendre, réactiver, changer un abonnement ou une offre, et retirer une double authentification.
+- Un motif est obligatoire pour suspendre, réactiver, changer un abonnement ou une offre, retirer une double authentification, et pour toute décision de Caba Market sauf un accord.
 - Un compte `SuperAdmin` ne peut être ni suspendu ni modifié depuis l'application, même par un autre `SuperAdmin`.
 - Le journal de la plateforme ne s'efface pas et ne se modifie pas : la base le refuse, pas seulement l'application.
 - Suspendre un compte ou un espace ne supprime rien.

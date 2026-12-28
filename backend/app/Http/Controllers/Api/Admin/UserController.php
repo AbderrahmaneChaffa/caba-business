@@ -22,8 +22,11 @@ class UserController extends Controller
         $data = $request->validate([
             'search' => ['sometimes', 'string', 'max:100'],
             'status' => ['sometimes', 'in:active,suspended,unverified,admin'],
+            // Acheteur de Caba Market, ou commercant
+            'account' => ['sometimes', 'in:merchant,customer'],
         ]);
-        $query = User::query()->withCount(['workspaceMemberships as workspaces_count']);
+        $query = User::query()->withCount(['workspaceMemberships as workspaces_count'])
+            ->when($data['account'] ?? null, fn ($query, $account) => $query->where('account', $account));
         if (isset($data['search'])) {
             $this->search($query, $data['search'], ['name', 'email', 'phone']);
         }
@@ -147,6 +150,7 @@ class UserController extends Controller
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
+            'account' => $user->account,
             'is_active' => $user->is_active,
             'is_super_admin' => $user->is_super_admin,
             'email_verified_at' => $user->email_verified_at,

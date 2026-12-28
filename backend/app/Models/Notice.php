@@ -24,6 +24,7 @@ class Notice extends Model
         'late_purchases' => ['receive_purchases'],
         'listing_status' => ['manage_listings'],
         'low_stock' => ['view_low_stock_alerts'],
+        'market_claim' => ['manage_market_orders'],
         'market_order_cancelled' => ['manage_market_orders'],
         'market_order_received' => ['manage_market_orders'],
         'member_joined' => ['manage_users'],

@@ -12,6 +12,7 @@ import { MarketView } from './MarketView';
 import { OfferGrid, Row } from './OfferCard';
 import { OfferPrice, StockNote } from './OfferPrice';
 import { discountOf, useSoldBy } from './offerText';
+import { ReportButton } from './ReportButton';
 import { ShopLogo } from './ShopCard';
 import { useMarketTitle, useOffer } from './useMarket';
 
@@ -139,6 +140,8 @@ function OfferDetails({ offer }: { offer: Offer }) {
               </span>
             </span>
           </Link>
+
+          <ReportButton target={{ listing: offer.slug }} />
         </div>
       </div>
 

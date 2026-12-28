@@ -79,7 +79,7 @@ class DemoStore
             $state = $api->put('store/status', ['action' => 'submit']);
             if ($state['store']['status'] === 'pending') {
                 CurrentWorkspace::everywhere(fn () => $this->stores->decide($state['store']['id'], 'approve', null));
-                PlatformLog::record(PlatformLog::ADMIN, 'store_approve', Store::withoutGlobalScope('workspace')->find($state['store']['id']), ['demo' => true], by: $superAdmin);
+                PlatformLog::record(PlatformLog::ADMIN, 'store_approved', Store::withoutGlobalScope('workspace')->find($state['store']['id']), ['demo' => true], by: $superAdmin);
             }
 
             return $created;

@@ -18,6 +18,8 @@ import { platform } from './modules/platform';
 import { subscription } from './modules/subscription';
 import { market } from './modules/market';
 import { account } from './modules/account';
+import { adminMarket } from './modules/adminMarket';
+import { cases } from './modules/cases';
 import { orders } from './modules/orders';
 import { store } from './modules/store';
 import { trips } from './modules/trips';
@@ -515,6 +517,8 @@ export const ar: Messages = {
   ...market.ar,
   ...orders.ar,
   ...account.ar,
+  ...cases.ar,
+  ...adminMarket.ar,
   ...store.ar,
   ...inventory.ar,
   ...purchases.ar,

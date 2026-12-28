@@ -13,8 +13,8 @@ class NotificationPreference extends Model
 
     public const CHANNELS = ['app' => true, 'email' => false];
 
-    /** Une commande attend une reponse sous peu : la decouvrir trop tard perd la vente. */
-    private const EMAILED_BY_DEFAULT = ['market_order_received'];
+    /** Un acheteur attend une reponse : la decouvrir trop tard perd la vente, ou le client. */
+    private const EMAILED_BY_DEFAULT = ['market_order_received', 'market_claim'];
 
     protected $guarded = [];
 

@@ -19,7 +19,7 @@ class MarketOrderUpdate extends Notification implements ShouldQueue
     use Queueable, RetriesDelivery, SpeaksForMarket;
 
     /**
-     * @param  'placed'|'confirmed'|'refused'|'ready'|'shipped'|'cancelled'|'expired'  $kind
+     * @param  'placed'|'confirmed'|'refused'|'ready'|'shipped'|'cancelled'|'expired'|'claim_reply'|'claim_closed'  $kind
      * @param  array<string, string|null>  $order  faits figes au moment de l'envoi
      */
     public function __construct(public readonly string $kind, public readonly array $order)

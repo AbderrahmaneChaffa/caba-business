@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { paginated, paymentMethod } from '../../test/catalogData';
+import { claim } from '../../test/adminMarketData';
 import { apiError, connectedRoutes, fakeApi, makeWorkspace } from '../../test/fakeApi';
 import { marketOrder } from '../../test/orderData';
 import { currentPath, openSession, renderApp, resetBrowser } from '../../test/renderApp';
@@ -40,7 +41,7 @@ const routes = (order = marketOrder(), permissions = SELLER): Parameters<typeof 
   [`GET ${WS}/store/orders`]: {
     body: {
       ...paginated([marketOrder({ items_count: 1 })]),
-      counts: { pending: 1, open: 2, done: 9 },
+      counts: { pending: 1, open: 2, done: 9, claims: 0 },
     },
   },
   [`GET ${ORDER}`]: { body: { data: order } },
@@ -197,5 +198,53 @@ describe('commandes de la boutique', () => {
       '/store/orders/ord-1'
     );
     expect(screen.queryByRole('button', { name: 'Annuler la vente' })).not.toBeInTheDocument();
+  });
+
+  it('montre une réclamation et y répond ; une lecture seule n’a pas de champ', async () => {
+    const order = accepted({ status: 'delivered', next_statuses: [], claim: claim() });
+    const api = fakeApi({
+      ...routes(order),
+      [`GET ${WS}/store/orders`]: {
+        body: {
+          ...paginated([marketOrder({ items_count: 1, has_open_claim: true })]),
+          counts: { pending: 0, open: 0, done: 9, claims: 1 },
+        },
+      },
+      [`POST ${ORDER}/claim/messages`]: ({ body }) => ({
+        body: {
+          data: {
+            ...order,
+            claim: claim({
+              messages: [
+                ...claim().messages,
+                { author: 'merchant', body: String(body.message), at: '2026-12-27T12:00:00Z' },
+              ],
+            }),
+          },
+        },
+      }),
+    });
+    const { user } = renderApp('/store?tab=orders');
+    await user.click(await screen.findByRole('button', { name: /Réclamations\s*1/ }));
+    await waitFor(() =>
+      expect(api.to(`GET ${WS}/store/orders`).at(-1)?.params).toMatchObject({ group: 'claims' })
+    );
+    expect(await screen.findByText('Réclamation ouverte')).toBeVisible();
+    await user.click(screen.getByRole('link', { name: 'Yacine Haddad' }));
+
+    const section = within(await screen.findByRole('region', { name: 'Réclamation' }));
+    expect(section.getByText('Article abîmé ou en panne')).toBeVisible();
+    expect(section.getByText('L’acheteur')).toBeVisible();
+    await user.type(section.getByLabelText('Votre réponse'), 'Nous vous rappelons.');
+    await user.click(section.getByRole('button', { name: 'Envoyer' }));
+    expect(await section.findByText('Nous vous rappelons.')).toBeVisible();
+    expect(section.getAllByText('Vous')).toHaveLength(2);
+  });
+
+  it('laisse lire une réclamation sans y répondre à qui ne gère pas les commandes', async () => {
+    fakeApi(routes(accepted({ claim: claim() }), ['view_market_orders']));
+    renderApp('/store/orders/ord-1');
+    expect(await screen.findByText('Le verre est fêlé.')).toBeVisible();
+    expect(screen.queryByLabelText('Votre réponse')).toBeNull();
   });
 });

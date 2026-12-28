@@ -25,7 +25,7 @@ class ApiRateLimiter
     private const LOGINS_PER_MINUTE = 20;
 
     /**
-     * Routes exposees au bourrage d'identifiants ou a l'envoi d'e-mails en masse.
+     * Routes exposees au bourrage d'identifiants, a l'envoi d'e-mails en masse ou aux robots.
      */
     private const STRICT_ROUTES = [
         'auth.register',
@@ -34,6 +34,7 @@ class ApiRateLimiter
         'auth.resend-verification',
         'workspaces.invitations.store',
         'workspaces.invitations.resend',
+        'market.reports.store',
     ];
 
     public function handle(Request $request, Closure $next)

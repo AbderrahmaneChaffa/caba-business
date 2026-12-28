@@ -16,6 +16,10 @@ import { AdminUser } from './AdminUser';
 import { AdminUsers } from './AdminUsers';
 import { AdminWorkspace } from './AdminWorkspace';
 import { AdminWorkspaces } from './AdminWorkspaces';
+import { AdminCase } from './market/AdminCase';
+import { AdminListing } from './market/AdminListing';
+import { AdminMarket } from './market/AdminMarket';
+import { AdminStore } from './market/AdminStore';
 
 export default function AdminRoutes() {
   return (
@@ -31,6 +35,10 @@ export default function AdminRoutes() {
         <Route path="payments" element={<AdminPayments />} />
         <Route path="plans" element={<AdminPlans />} />
         <Route path="plans/:id" element={<AdminPlan />} />
+        <Route path="market" element={<AdminMarket />} />
+        <Route path="market/stores/:id" element={<AdminStore />} />
+        <Route path="market/listings/:id" element={<AdminListing />} />
+        <Route path="market/cases/:id" element={<AdminCase />} />
         <Route path="announcements" element={<AdminAnnouncements />} />
         <Route path="logs" element={<AdminLogs />} />
         <Route path="system" element={<AdminSystem />} />

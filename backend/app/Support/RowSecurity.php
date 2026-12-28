@@ -10,10 +10,14 @@ use Illuminate\Support\Facades\DB;
  */
 final class RowSecurity
 {
-    /** Chaque ligne appartient a un espace, et n'existe que pour lui. */
-    public static function protect(string $table, string $column = 'workspace_id'): void
+    /**
+     * Chaque ligne appartient a un espace, et n'existe que pour lui.
+     *
+     * @param  string|null  $only  condition de plus pour que l'espace voie sa ligne ; l'administration voit les autres
+     */
+    public static function protect(string $table, string $column = 'workspace_id', ?string $only = null): void
     {
-        $rule = "(select app_everywhere()) or {$column} = (select app_workspace())";
+        $rule = "(select app_everywhere()) or {$column} = (select app_workspace())" . ($only ? " and ({$only})" : '');
 
         DB::statement("alter table {$table} enable row level security");
         DB::statement("create policy workspace_rows on {$table} using ({$rule}) with check ({$rule})");

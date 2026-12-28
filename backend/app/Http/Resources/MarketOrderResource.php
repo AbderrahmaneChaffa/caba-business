@@ -30,6 +30,8 @@ class MarketOrderResource extends JsonResource
                 'image' => $item->listing?->images->first()?->card(),
                 'is_short' => (bool) $item->getAttribute('is_short'),
             ])),
+            'has_open_claim' => $this->whenHas('open_claims_count', fn () => $this->open_claims_count > 0),
+            'claim' => $this->whenLoaded('claims', fn () => $this->claims->first()?->thread()),
             'events' => $this->whenLoaded('events', fn () => $this->events->map(fn (MarketOrderEvent $event) => [
                 'status' => $event->to_status, 'actor' => $event->actor, 'by' => $event->user?->name, 'reason' => $event->reason, 'at' => $event->created_at,
             ])),

@@ -38,7 +38,7 @@ Caba Market n'est pas une deuxième application. C'est une vitrine publique pos�
 | `market_orders`, `market_order_items` | la commande d'une boutique, prix et noms figés | espace |
 | `market_order_events` | chaque changement d'état : qui, quand, pourquoi | espace |
 | `customer_addresses` | adresses enregistrées d'un acheteur | compte |
-| `market_cases` | signalements et réclamations | plateforme ou espace |
+| `market_cases`, `market_case_messages` | signalements, réclamations et leurs messages | une réclamation : l'espace et la plateforme ; un signalement : la plateforme seule |
 
 Sur `sales` : `source` (vente directe ou Caba Market). La commande cite sa vente, et une vente n'appartient qu'à une commande.
 
@@ -159,7 +159,24 @@ Seules les colonnes listées dans les réponses publiques sortent. Un test compa
 
 ### Administration
 
-Le `SuperAdmin` voit les boutiques, les annonces et les chiffres globaux. Il voit d'une commande son numéro, sa boutique, son état, ses montants et sa wilaya : ni nom, ni téléphone, ni adresse. Les coordonnées n'apparaissent que dans une réclamation envoyée par l'acheteur lui-même. Toute action demande un motif et s'inscrit dans le journal de la plateforme.
+Le `SuperAdmin` voit les boutiques, les annonces et les chiffres globaux. Il voit d'une commande son numéro, sa boutique, son état, ses montants et sa wilaya : ni nom, ni téléphone, ni adresse. Les coordonnées n'apparaissent que dans une réclamation envoyée par l'acheteur lui-même.
+
+| Action | Motif | Ce qui se passe |
+|---|---|---|
+| Accepter une boutique ou une annonce | non | elle devient visible ; le commerçant est prévenu |
+| Renvoyer une boutique, refuser une annonce | oui | le commerçant corrige et redemande |
+| Suspendre une boutique | oui | elle disparaît aussitôt ; les commandes déjà passées se terminent |
+| Retirer une annonce | oui | elle disparaît, ses photos changent d'adresse, le commerçant ne peut plus la republier |
+| Rétablir | oui | la boutique redevient visible ; l'annonce attend que son commerçant la remette en ligne |
+| Clore une réclamation ou un signalement | oui | la commande, la vente et le stock ne changent pas |
+
+Chacune s'inscrit dans le journal de la plateforme. Une boutique jamais envoyée et une annonce en brouillon ne se montrent pas à l'administration : elles restent l'affaire du commerçant.
+
+### Signalements et réclamations
+
+- **Signalement** : n'importe quel visiteur signale une annonce ou une boutique. La boutique n'en sait rien. PostgreSQL lui cache ces lignes, pas seulement l'application.
+- **Réclamation** : l'acheteur d'une commande acceptée explique son problème. Lui, la boutique et l'administration écrivent dans le même échange. Chacun lit « la boutique » ou « Caba Market », jamais le nom d'un employé.
+- L'administration arbitre, elle ne rembourse pas : l'argent et le stock passent toujours par la vente du commerçant.
 
 ## Paiement, livraison, commission
 

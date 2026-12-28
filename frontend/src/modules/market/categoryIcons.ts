@@ -42,4 +42,5 @@ const ICONS: Record<string, LucideIcon> = {
   package: Package,
 };
 
+export const CATEGORY_ICONS = Object.keys(ICONS);
 export const categoryIcon = (name: string) => ICONS[name] ?? Package;

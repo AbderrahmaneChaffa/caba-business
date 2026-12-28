@@ -51,6 +51,7 @@ Route::prefix('market')->name('market.')->controller(\App\Http\Controllers\Api\M
             Route::get('/listings', 'index')->name('listings.index');
             Route::get('/listings/{slug}', 'show')->name('listings.show');
         });
+        Route::post('/reports', [\App\Http\Controllers\Api\Market\ReportController::class, 'store'])->name('reports.store');
         Route::controller(\App\Http\Controllers\Api\Market\OrderController::class)->group(function () {
             Route::post('/cart', 'cart')->name('cart');
             Route::post('/orders', 'store')->name('orders.store');
@@ -61,6 +62,9 @@ Route::prefix('market')->name('market.')->controller(\App\Http\Controllers\Api\M
         Route::post('/find', 'find')->name('find');
         Route::get('/{number}', 'show')->name('show');
         Route::post('/{number}/cancel', 'cancel')->name('cancel');
+        Route::post('/{number}/claim', 'claim')->name('claim');
+        Route::post('/{number}/claim/messages', 'answerClaim')->name('claim.messages');
+        Route::post('/{number}/claim/settle', 'settleClaim')->name('claim.settle');
     });
     // Compte d'un acheteur : la base ne lui montre que ses commandes et ses adresses
     Route::middleware(['auth:sanctum', 'active', 'market.account'])->prefix('account')->name('account.')->group(function () {
@@ -142,6 +146,30 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'superadmin'])->prefix(
     Route::get('/plans', [Admin\PlanController::class, 'index'])->name('plans.index');
     Route::put('/plans/{plan}', [Admin\PlanController::class, 'update'])->name('plans.update');
     Route::apiResource('announcements', Admin\AnnouncementController::class)->except('show');
+
+    // Caba Market : ce que les boutiques montrent au public, et des nombres. Voir docs/CABA_MARKET.md
+    Route::prefix('market')->name('market.')->group(function () {
+        Route::get('/', Admin\Market\OverviewController::class)->name('overview');
+        Route::get('/orders', [Admin\Market\OrderController::class, 'index'])->name('orders.index');
+        Route::controller(Admin\Market\StoreController::class)->prefix('stores')->name('stores.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{store}', 'show')->name('show');
+            Route::put('/{store}/status', 'updateStatus')->name('status');
+        });
+        Route::controller(Admin\Market\ListingController::class)->prefix('listings')->name('listings.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{listing}', 'show')->name('show');
+            Route::put('/{listing}/status', 'updateStatus')->name('status');
+        });
+        Route::controller(Admin\Market\CaseController::class)->prefix('cases')->name('cases.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{case}', 'show')->name('show');
+            Route::post('/{case}/messages', 'reply')->name('reply');
+            Route::put('/{case}/status', 'close')->name('close');
+        });
+        Route::put('/categories/order', [Admin\Market\CategoryController::class, 'reorder'])->name('categories.order');
+        Route::apiResource('categories', Admin\Market\CategoryController::class)->except('show');
+    });
 
     Route::controller(Admin\SystemController::class)->group(function () {
         Route::get('/system', 'show')->name('system');
@@ -588,6 +616,7 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
             Route::get('/{order}', 'show')->middleware('permission:view_market_orders')->name('show');
             Route::put('/{order}/status', 'updateStatus')->middleware('permission:manage_market_orders')->name('status');
             Route::put('/{order}/parcel', 'updateParcel')->middleware('permission:manage_market_orders')->name('parcel');
+            Route::post('/{order}/claim/messages', 'answerClaim')->middleware('permission:manage_market_orders')->name('claim.messages');
         });
         Route::controller(\App\Http\Controllers\Api\ProductImageController::class)->prefix('products/{product}/images')->name('products.images.')->group(function () {
             Route::get('/', 'index')->middleware('permission:view_products,manage_listings')->name('index');

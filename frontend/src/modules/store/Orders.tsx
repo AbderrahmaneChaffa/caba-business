@@ -49,8 +49,8 @@ export function Orders() {
         segments={GROUPS.map((value) => ({
           value,
           label: t(`orders.group.${value}`),
-          count: value === 'pending' || value === 'open' ? counts?.[value] : undefined,
-          isUrgent: value === 'pending',
+          count: value === 'done' || value === 'all' ? undefined : counts?.[value],
+          isUrgent: value === 'pending' || value === 'claims',
         }))}
         value={group}
         onChange={(value) => set({ group: value })}
@@ -122,6 +122,7 @@ function Row({ order }: { order: MarketOrder }) {
           <Money value={order.total} />
         </span>
         <span className="flex flex-wrap justify-end gap-1.5">
+          {order.has_open_claim && <span className="badge-warning">{t('orders.hasClaim')}</span>}
           <span className={ORDER_BADGES[order.status]}>
             {status(order.status, order.fulfilment)}
           </span>

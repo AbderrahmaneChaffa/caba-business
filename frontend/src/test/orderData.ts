@@ -99,6 +99,8 @@ export const trackedOrder = (overrides: Partial<TrackedOrder> = {}): TrackedOrde
   paid_amount: '0',
   can_cancel: true,
   is_saved: false,
+  can_claim: false,
+  claim: null,
   store: { ...shop(), is_open: true },
   items: [{ ...ITEM, slug: 'montre-classique-ab12cd34' }],
   events: [{ status: 'pending', actor: 'customer', at: '2026-12-28T09:00:00.000Z' }],

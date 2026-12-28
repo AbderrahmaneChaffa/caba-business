@@ -1,5 +1,6 @@
 import type { Locale } from '../i18n/I18nProvider';
 import type { ProductVariant, Unit } from './catalog';
+import type { Claim } from './marketAdmin';
 
 /** Caba Market : boutique en ligne et annonces, côté commerçant. Les pages publiques sont dans modules/market. */
 
@@ -392,6 +393,9 @@ export interface TrackedOrder extends OrderFacts {
   can_cancel: boolean;
   /** Dans le compte d'un acheteur. */
   is_saved: boolean;
+  can_claim: boolean;
+  /** La dernière, s'il y en a eu plusieurs. */
+  claim: Claim | null;
   store: Pick<
     Shop,
     | 'slug'
@@ -449,6 +453,7 @@ export interface MarketOrder extends OrderFacts {
   } | null;
   /** Dans les listes seulement. */
   items_count?: number;
+  has_open_claim?: boolean;
   /** Absents des listes. */
   customer?: { id: string; code: string; name: string } | null;
   warehouse?: { id: string; code: string; name: string } | null;
@@ -462,7 +467,8 @@ export interface MarketOrder extends OrderFacts {
     is_short: boolean;
   })[];
   events?: (OrderEvent & { by: string | null; reason: string | null })[];
+  claim?: Claim | null;
 }
 
-export const ORDER_GROUPS = ['pending', 'open', 'done'] as const;
+export const ORDER_GROUPS = ['pending', 'open', 'done', 'claims'] as const;
 export type OrderGroup = (typeof ORDER_GROUPS)[number];

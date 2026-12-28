@@ -105,6 +105,13 @@ return [
             'remove' => 'تم سحب إعلانكم «:title». السبب: :reason',
             'restore' => 'يمكن نشر إعلانكم «:title» من جديد.',
         ],
+        'market_claim' => [
+            'opened' => 'أبلغ مشتري طلب Caba Market :number عن مشكلة.',
+            'message' => 'رسالة جديدة من المشتري حول شكوى الطلب :number.',
+            'platform' => 'كتب Caba Market في شكوى الطلب :number.',
+            'settled' => 'يقول مشتري الطلب :number إن مشكلته حُلّت.',
+            'closed' => 'أغلق Caba Market شكوى الطلب :number.',
+        ],
         'market_order_received' => 'طلب Caba Market رقم :number في انتظار المعالجة: :total.',
         'market_order_cancelled' => [
             'customer' => 'ألغى المشتري طلب Caba Market رقم :number.',
@@ -161,6 +168,14 @@ return [
         'cancelled' => [
             'subject' => 'أُلغي طلبكم :number',
             'intro' => 'ألغى :store طلبكم :number.',
+        ],
+        'claim_reply' => [
+            'subject' => 'رد على شكواك، الطلب :number',
+            'intro' => 'لديك رد على شكواك حول الطلب :number لدى :store.',
+        ],
+        'claim_closed' => [
+            'subject' => 'أُغلقت شكواك حول الطلب :number',
+            'intro' => 'أغلق Caba Market شكواك حول الطلب :number لدى :store. تجد التوضيح في صفحة طلبك.',
         ],
         'expired' => [
             'subject' => 'أُلغي طلبكم :number',

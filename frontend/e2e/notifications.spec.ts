@@ -50,7 +50,7 @@ test('dépense à approuver : le comptable est prévenu, puis l’employé appre
   ).toBeVisible();
   // Un employé prépare les commandes en ligne, mais n'est pas prévenu de ce que les clients doivent
   await staff.page.getByRole('tab', { name: 'Mes choix' }).click();
-  await expect(staff.page.getByRole('row')).toHaveCount(6);
+  await expect(staff.page.getByRole('row')).toHaveCount(7);
   await expect(staff.page.getByRole('row', { name: /retard de paiement/ })).toHaveCount(0);
   await staff.page.getByRole('tab', { name: 'Reçues' }).click();
   await staff.page.getByRole('button', { name: 'Tout marquer comme lu' }).click();
@@ -68,20 +68,31 @@ test('alertes du matin du propriétaire, ses choix et la relance d’un client, 
   await loginAs(page, 'owner');
   await page.goto('/notifications');
   await ready(page);
+  // Une journée d'activité peut repousser l'alerte du matin sur une autre page
   const late = page.getByRole('link', { name: /dont l’échéance est passée/ }).first();
-  await expect(late).toBeVisible();
+  const next = page.getByRole('button', { name: 'Suivant', exact: true });
+  const findLate = async () => {
+    while (!(await late.isVisible()) && (await next.count()) && (await next.isEnabled())) {
+      await next.click();
+      await ready(page);
+    }
+    await expect(late).toBeVisible();
+  };
+  await findLate();
   await page.setViewportSize({ width: 375, height: 812 });
   await expectNoOverflow(page);
   await shot(page, '95-notifications-telephone', true);
   await page.getByRole('tab', { name: 'Mes choix' }).click();
   await ready(page);
   // Le propriétaire reçoit tout : une ligne par évènement, et l'en-tête
-  await expect(page.getByRole('row')).toHaveCount(13);
+  await expect(page.getByRole('row')).toHaveCount(14);
   await expectNoOverflow(page);
   await shot(page, '96-choix-telephone', true);
   await breathe(page);
 
   await page.getByRole('tab', { name: 'Reçues' }).click();
+  await ready(page);
+  await findLate();
   await late.click();
   await ready(page);
   await expect(page.getByRole('tab', { name: 'Créances' })).toHaveAttribute(

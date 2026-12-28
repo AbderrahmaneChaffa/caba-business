@@ -4,6 +4,7 @@ import {
   Boxes,
   CreditCard,
   LifeBuoy,
+  MessageSquareWarning,
   Receipt,
   ShoppingBag,
   ShoppingCart,
@@ -37,6 +38,7 @@ const ICONS: Record<NoticeEvent, LucideIcon> = {
   listing_status: Tag,
   market_order_received: ShoppingCart,
   market_order_cancelled: ShoppingCart,
+  market_claim: MessageSquareWarning,
 };
 
 export function NoticeList() {

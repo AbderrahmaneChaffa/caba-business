@@ -12,6 +12,7 @@ export const NOTICE_EVENTS = [
   'listing_status',
   'market_order_received',
   'market_order_cancelled',
+  'market_claim',
 ] as const;
 export type NoticeEvent = (typeof NOTICE_EVENTS)[number];
 
@@ -72,6 +73,11 @@ export interface NoticeFacts {
     number: string;
     /** L'acheteur, ou l'absence de réponse. */
     action: 'customer' | 'system';
+  };
+  market_claim: {
+    order_id: string;
+    number: string;
+    action: 'opened' | 'message' | 'platform' | 'settled' | 'closed';
   };
 }
 

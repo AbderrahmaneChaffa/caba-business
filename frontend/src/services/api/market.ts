@@ -1,5 +1,6 @@
 import type {
   Cart,
+  ClaimReason,
   Fulfilment,
   MarketHome,
   MarketInfo,
@@ -8,6 +9,7 @@ import type {
   OfferCard,
   Paginated,
   PlacedOrder,
+  ReportReason,
   SavedAddress,
   Shop,
   ShopCard,
@@ -30,6 +32,13 @@ const read = async <T>(path: string) =>
 /** La clé d'une commande voyage dans un en-tête : elle n'entre dans aucun journal d'adresses. */
 const order = (number: string, key: string) =>
   [`/market/orders/${encodeURIComponent(number)}`, { headers: { 'X-Order-Key': key } }] as const;
+
+/** Chaque écriture de l'acheteur rend sa commande à jour. */
+const changeOrder = async (number: string, key: string, action: string, payload: object = {}) => {
+  const [url, config] = order(number, key);
+  return (await apiClient.post<{ data: TrackedOrder }>(`${url}/${action}`, payload, config)).data
+    .data;
+};
 
 /** Pages publiques de Caba Market : sans compte ni espace. */
 export const marketApi = {
@@ -66,10 +75,18 @@ export const marketApi = {
     ).data.data,
   order: async (number: string, key: string) =>
     (await apiClient.get<{ data: TrackedOrder }>(...order(number, key))).data.data,
-  cancelOrder: async (number: string, key: string) => {
-    const [url, config] = order(number, key);
-    return (await apiClient.post<{ data: TrackedOrder }>(`${url}/cancel`, {}, config)).data.data;
-  },
+  cancelOrder: (number: string, key: string) => changeOrder(number, key, 'cancel'),
+  openClaim: (number: string, key: string, claim: { reason: ClaimReason; message: string }) =>
+    changeOrder(number, key, 'claim', claim),
+  answerClaim: (number: string, key: string, message: string) =>
+    changeOrder(number, key, 'claim/messages', { message }),
+  settleClaim: (number: string, key: string) => changeOrder(number, key, 'claim/settle'),
+
+  /** Annonce ou boutique, désignée par son adresse. */
+  report: (
+    target: { listing: string } | { store: string },
+    report: { reason: ReportReason; message: string | null }
+  ) => apiClient.post('/market/reports', { ...target, ...report }),
 };
 
 /** Compte d'un acheteur. La base de données ne lui montre que ses commandes et ses adresses. */
