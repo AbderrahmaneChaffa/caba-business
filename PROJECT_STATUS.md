@@ -67,7 +67,7 @@ Les anciens tests des invitations et de la double authentification passent déso
 | Rapports, exports Excel et PDF, récupération de toutes ses données | Opérationnel |
 | Docker, développement | Opérationnel |
 | Production : HTTPS, mises à jour, retour arrière, sauvegardes chiffrées, surveillance | Installée, chargée et restaurée sur une copie jetable ; pas encore sur un vrai serveur |
-| Contrôles automatiques à chaque envoi sur GitHub | Écrits ; ils tourneront au premier envoi, que vous n'avez pas encore autorisé |
+| Contrôles automatiques à chaque envoi sur GitHub | Écrits. La branche de travail est sur GitHub jusqu'à la version 1.0.0 : leur résultat se lit dans l'onglet Actions du dépôt. Les versions 1.1.0 et 1.2.0 ne sont pas envoyées |
 
 ## Avant d'ouvrir au public
 
