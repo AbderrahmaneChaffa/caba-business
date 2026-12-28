@@ -104,18 +104,9 @@ return [
         // Package Service Providers
         Laravel\Sanctum\SanctumServiceProvider::class,
         Spatie\Permission\PermissionServiceProvider::class,
-        Spatie\Activitylog\ActivitylogServiceProvider::class,
-        Spatie\LaravelData\LaravelDataServiceProvider::class,
-        Spatie\Honeypot\HoneypotServiceProvider::class,
-        L5Swagger\L5SwaggerServiceProvider::class,
-        Maatwebsite\Excel\ExcelServiceProvider::class,
-        Barryvdh\DomPDF\ServiceProvider::class,
-        Lorisleiva\Actions\ActionServiceProvider::class,
-        Spatie\Health\HealthServiceProvider::class,
 
         // Application Service Providers
         App\Providers\AppServiceProvider::class,
-        App\Providers\AuthServiceProvider::class,
         App\Providers\EventServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
     ],

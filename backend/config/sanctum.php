@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // L'interface n'utilise pas le cookie CSRF de Sanctum : voir App\Support\BrowserSession
+    'routes' => false,
+
     /*
     |--------------------------------------------------------------------------
     | Stateful Domains
