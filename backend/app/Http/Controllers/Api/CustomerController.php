@@ -49,7 +49,7 @@ class CustomerController extends Controller
 
         return response()->json([
             'data' => $page->getCollection()->map(fn ($row) => [
-                'customer' => ['id' => $row->customer_id, 'code' => $row->code, 'name' => $row->name, 'phone' => $row->phone],
+                'customer' => ['id' => $row->customer_id, 'code' => $row->code, 'name' => $row->name, 'phone' => $row->phone, 'email' => $row->email],
                 ...Receivables::amounts($row), 'sales_count' => $row->sales_count, 'oldest_on' => $row->oldest_on,
             ]),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total()],

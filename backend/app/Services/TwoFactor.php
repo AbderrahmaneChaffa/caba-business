@@ -101,8 +101,9 @@ class TwoFactor
         // L'horloge du telephone peut avoir une periode d'ecart
         foreach ([$now, $now - 1, $now + 1] as $step) {
             if (hash_equals($this->code($secret, $step), $code)) {
-                // Un code deja utilise est refuse : l'avoir vu par-dessus l'epaule ne suffit pas
-                return Cache::add("two-factor:{$user->id}:{$step}", true, self::PERIOD * 4);
+                // Un code deja utilise est refuse : l'avoir vu par-dessus l'epaule ne suffit pas. La cle en fait
+                // partie : le code d'un telephone tout juste remplace n'a jamais servi
+                return Cache::add('two-factor:' . $this->hash("{$user->id} {$secret} {$step}"), true, self::PERIOD * 4);
             }
         }
 

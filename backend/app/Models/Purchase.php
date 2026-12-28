@@ -96,6 +96,12 @@ class Purchase extends Model
         $query->whereIn($query->qualifyColumn('status'), self::COMMITTED);
     }
 
+    /** Attendus, et pas encore entierement recus a la date prevue. */
+    public function scopeLate(Builder $query, string $today): void
+    {
+        $query->whereIn($query->qualifyColumn('status'), ['ordered', 'partial'])->where($query->qualifyColumn('expected_date'), '<', $today);
+    }
+
     public function isEditable(): bool
     {
         return in_array($this->status, ['draft', 'ordered'], true);

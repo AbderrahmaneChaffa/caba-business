@@ -26,7 +26,7 @@ function demoPasswords(): array
 /** @return array<string, int> nombre de lignes par table */
 function demoCounts(): array
 {
-    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'roles', 'audit_logs', 'platform_logs', 'announcements', 'support_accesses', 'subscriptions', 'warehouses', 'purchase_receptions', 'inventory_batches', 'stock_movements', 'inventory_adjustments', 'inventory_transfers', 'customers', 'sales', 'sale_items', 'sale_payments', 'sale_returns', 'invoices', 'product_prices', 'payment_proofs'];
+    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'roles', 'audit_logs', 'platform_logs', 'announcements', 'support_accesses', 'subscriptions', 'warehouses', 'purchase_receptions', 'inventory_batches', 'stock_movements', 'inventory_adjustments', 'inventory_transfers', 'customers', 'sales', 'sale_items', 'sale_payments', 'sale_returns', 'invoices', 'product_prices', 'payment_proofs', 'notifications'];
 
     return array_combine($tables, array_map(fn (string $table) => DB::table($table)->count(), $tables));
 }
@@ -196,4 +196,19 @@ it('completes a workspace installed before the stock module', function () {
     DB::table('purchases')->where('code', 'DEMO-A2')->update(['status' => 'ordered']);
 
     expect(Artisan::call('demo:setup'))->toBe(0)->and(DB::table('inventory_batches')->sum('quantity_remaining'))->toBe('1568.000000');
+});
+
+it('tells each member what awaits them, once', function () {
+    $this->travelTo(now('Africa/Algiers')->setTime(10, 0));
+    Artisan::call('demo:setup');
+    $received = fn (string $role) => DB::table('notifications')->join('users', 'users.id', '=', 'notifications.user_id')
+        ->where('email', DemoAccounts::MEMBERS[$role][1])->orderBy('type')->pluck('type')->unique()->values()->all();
+
+    expect($received('owner'))->toBe(['expense_submitted', 'late_customers', 'low_stock'])
+        ->and($received('accountant'))->toBe(['expense_submitted', 'late_customers'])
+        ->and($received('staff'))->not->toContain('late_customers', 'expense_submitted');
+
+    $count = DB::table('notifications')->count();
+    $this->artisan('notifications:daily')->assertSuccessful();
+    expect(DB::table('notifications')->count())->toBe($count);
 });

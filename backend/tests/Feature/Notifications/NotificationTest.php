@@ -115,6 +115,9 @@ test('le matin : ventes en retard, achats attendus et stock bas, une seule fois 
         ->and($facts['late_purchases'])->toEqual(['names' => ["{$code} (Fournisseur)"], 'count' => 1, 'new' => 1])
         ->and($facts['low_stock'])->toEqual(['names' => ['Montre'], 'count' => 1, 'new' => 1]);
 
+    // La liste ouverte depuis la notification montre les memes achats
+    $this->company->get('purchases?status=late')->assertJsonPath('data.*.id', [$late]);
+
     // Selon le role : le stock et la reception pour l'employe, l'argent pour le comptable
     expect(collect(received($this->company, 'staff'))->sort()->values()->all())->toBe(['late_purchases', 'low_stock'])
         ->and(received($this->company, 'accountant'))->toBe(['late_customers']);

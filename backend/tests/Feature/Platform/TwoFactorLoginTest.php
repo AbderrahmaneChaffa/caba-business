@@ -98,3 +98,11 @@ test('la desactivation demande un code et le journal en garde la trace sans aucu
         expect($log->toJson())->not->toContain($private);
     }
 });
+
+test('un nouveau telephone enregistre aussitot apres l ancien donne un code valable', function () {
+    ['token' => $token, 'recovery' => $recovery] = activateTwoFactor();
+    bearer($token, 'DELETE', 'user/two-factor', ['code' => $recovery[0]])->assertOk();
+
+    // Dans la meme periode de 30 secondes que le code de l'ancien telephone
+    expect(activateTwoFactor()['secret'])->not->toBeEmpty();
+});

@@ -240,7 +240,7 @@ test('liste filtree, totaux, historique du fournisseur et des prix du produit', 
 
     $this->company->get("purchases?supplier_id={$supplier}")->assertOk()->assertJsonCount(2, 'data')
         ->assertJsonPath('totals', ['count' => 2, 'total_amount_dzd' => '55000.000000', 'balance_due_dzd' => '25000.000000']);
-    foreach (['payment_status=paid' => 1, 'payment_status=unpaid' => 2, 'status=draft' => 1, 'search=inv-77' => 1, 'search=yiwu' => 2, 'from=2026-12-10&to=2026-12-16' => 1] as $query => $count) {
+    foreach (['payment_status=paid' => 1, 'payment_status=unpaid' => 2, 'status=draft' => 1, 'status=late' => 0, 'search=inv-77' => 1, 'search=yiwu' => 2, 'from=2026-12-10&to=2026-12-16' => 1] as $query => $count) {
         $this->company->get("purchases?{$query}")->assertOk()->assertJsonCount($count, 'data');
     }
 

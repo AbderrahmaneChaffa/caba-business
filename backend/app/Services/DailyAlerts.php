@@ -90,7 +90,7 @@ class DailyAlerts
     /** @return array{list<string>, array<string, mixed>} */
     private function latePurchases(string $today): array
     {
-        $purchases = Purchase::with('supplier:id,name')->whereIn('status', ['ordered', 'partial'])->where('expected_date', '<', $today)
+        $purchases = Purchase::with('supplier:id,name')->late($today)
             ->orderBy('expected_date')->orderBy('id')->get(['id', 'code', 'supplier_id']);
 
         return [$purchases->modelKeys(), ['names' => $this->some($purchases->map(fn (Purchase $purchase) => "{$purchase->code} ({$purchase->supplier->name})"))]];

@@ -24,8 +24,8 @@ class Receivables
     {
         return $this->unpaid($today)
             ->join('customers', 'customers.id', '=', 'sales.customer_id')
-            ->groupBy('sales.customer_id', 'customers.code', 'customers.name', 'customers.phone')
-            ->selectRaw('sales.customer_id, customers.code, customers.name, customers.phone, count(*) as sales_count, min(coalesce(due_date, sale_date)) as oldest_on')
+            ->groupBy('sales.customer_id', 'customers.code', 'customers.name', 'customers.phone', 'customers.email')
+            ->selectRaw('sales.customer_id, customers.code, customers.name, customers.phone, customers.email, count(*) as sales_count, min(coalesce(due_date, sale_date)) as oldest_on')
             ->orderByDesc('total')->orderBy('sales.customer_id');
     }
 

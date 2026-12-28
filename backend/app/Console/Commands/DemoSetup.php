@@ -6,6 +6,7 @@ use App\Demo\DemoAccounts;
 use App\Demo\DemoClient;
 use App\Demo\DemoPlatform;
 use App\Demo\DemoScenario;
+use App\Services\DailyAlerts;
 use Illuminate\Console\Command;
 
 class DemoSetup extends Command
@@ -14,7 +15,7 @@ class DemoSetup extends Command
 
     protected $description = 'Cree ou complete les comptes et les donnees de demonstration (local et test seulement)';
 
-    public function handle(DemoAccounts $accounts, DemoPlatform $platform): int
+    public function handle(DemoAccounts $accounts, DemoPlatform $platform, DailyAlerts $alerts): int
     {
         // Liste fermee : un environnement inconnu est traite comme la production
         if (!$this->laravel->environment('local', 'testing')) {
@@ -29,6 +30,8 @@ class DemoSetup extends Command
         $this->callSilently('stock:receive-past', ['--workspace' => $workspace->id]);
         $created = (new DemoScenario($workspace, new DemoClient($workspace, $users)))->run();
         $created += $platform->run($superAdmin, $workspace);
+        // Retards et stock bas du scenario ; avant huit heures, la tache planifiee s'en chargera
+        $alerts->run($workspace->refresh());
 
         $this->info("Espace « {$workspace->name} » : {$created} element(s) ajoute(s).");
         $this->table(['Compte', 'Adresse'], [DemoAccounts::SUPER_ADMIN, ...array_values(DemoAccounts::MEMBERS)]);

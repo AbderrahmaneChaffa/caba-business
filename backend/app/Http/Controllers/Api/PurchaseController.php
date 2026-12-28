@@ -157,7 +157,7 @@ class PurchaseController extends Controller
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(array_keys(Purchase::TRANSITIONS))],
+            'status' => ['nullable', Rule::in([...array_keys(Purchase::TRANSITIONS), 'late'])],
             'payment_status' => ['nullable', 'in:unpaid,partial,paid'],
             'supplier_id' => ['nullable', ...InWorkspace::owned('suppliers')],
             'trip_id' => ['nullable', ...InWorkspace::owned('trips')],
@@ -171,7 +171,7 @@ class PurchaseController extends Controller
                 $this->search($query, $search, ['code', 'supplier_invoice_number']);
                 $query->orWhereHas('supplier', fn ($supplier) => $this->search($supplier, $search, ['name', 'trade_name']));
             }))
-            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->when($filters['status'] ?? null, fn ($query, $status) => $status === 'late' ? $query->late($this->today()) : $query->where('status', $status))
             ->when($filters['payment_status'] ?? null, fn ($query, $status) => match ($status) {
                 'paid' => $query->where('balance_due', 0),
                 'unpaid' => $query->where('balance_due', '>', 0)->where('paid_amount', 0),
