@@ -29,7 +29,7 @@ export function AdminSubscriptions() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('admin.subscriptions')} subtitle={t('admin.paymentsLater')} />
+      <PageHeader title={t('admin.subscriptions')} />
       <div className="flex flex-wrap gap-3">
         <SearchField
           label={t('admin.searchSubscriptions')}

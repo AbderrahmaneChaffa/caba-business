@@ -51,6 +51,9 @@ export const adminOverview = (overrides: Partial<AdminOverview> = {}): AdminOver
       { name: 'Starter', slug: 'starter', active: 2, trial: 4 },
     ],
     expected_monthly: '2815.00',
+    received_month: '1990.00',
+    payments_waiting: 3,
+    unpaid: 0,
     trials_ending: 2,
   },
   growth: Array.from({ length: 12 }, (_, week) => ({

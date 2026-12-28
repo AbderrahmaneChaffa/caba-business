@@ -4,7 +4,7 @@ import { useAuth } from '../../services/auth/AuthContext';
 import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { useI18n } from '../i18n/I18nProvider';
-import { OPEN_MODULES, UPCOMING_MODULES } from '../navigation';
+import { OPEN_MODULES } from '../navigation';
 import { SidebarLink, SidebarShell } from './SidebarShell';
 import { SupportContact } from './SupportContact';
 
@@ -66,17 +66,6 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           onNavigate={onNavigate}
         />
       )}
-
-      <h2 id="upcoming-modules" className="mb-1 mt-6 px-3 text-xs font-medium text-amber-200">
-        {t('common.soon')}
-      </h2>
-      <ul aria-labelledby="upcoming-modules">
-        {UPCOMING_MODULES.map(({ href, icon, label }) => (
-          <li key={href}>
-            <SidebarLink href={href} icon={icon} label={t(label)} muted onNavigate={onNavigate} />
-          </li>
-        ))}
-      </ul>
       <SupportContact className="mt-6 px-3 text-xs text-navy-300" />
     </SidebarShell>
   );

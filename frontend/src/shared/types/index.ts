@@ -40,6 +40,12 @@ export interface WorkspaceSummary {
   is_owner: boolean;
   /** Pour n'afficher que les actions possibles. L'API vérifie chaque requête. */
   permissions: string[];
+  /** « read_only » : essai fini ou période impayée, tout se lit et s'exporte. « closed » : suspendu. */
+  access: 'full' | 'read_only' | 'closed';
+  /** Période payée finie : dernier jour pour régler sans passer en lecture seule. */
+  grace_ends_at: string | null;
+  /** Fonctions comprises dans l'offre. */
+  features: string[];
   default_currency: string;
   default_locale: string;
   timezone: string;
@@ -84,3 +90,4 @@ export interface Dashboard {
     at: string;
   }[];
 }
+export * from './subscription';

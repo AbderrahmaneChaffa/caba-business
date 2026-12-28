@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { adminApi, queryKeys, type ListParams } from '../../services/api';
 import type {
+  AdminPayment,
   AdminSubscription,
   AdminUser,
   AdminWorkspace,
@@ -12,6 +13,7 @@ interface Lists {
   users: AdminUser;
   workspaces: AdminWorkspace;
   subscriptions: AdminSubscription;
+  payments: AdminPayment;
   logs: PlatformLog;
 }
 

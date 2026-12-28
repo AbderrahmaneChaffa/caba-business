@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router-dom';
 import {
+  Banknote,
   Building2,
   ChartColumn,
   CreditCard,
@@ -23,6 +24,7 @@ const LINKS = [
   { label: 'admin.users', href: '/admin/users', icon: UsersRound },
   { label: 'admin.workspaces', href: '/admin/workspaces', icon: Building2 },
   { label: 'admin.subscriptions', href: '/admin/subscriptions', icon: CreditCard },
+  { label: 'admin.payments', href: '/admin/payments', icon: Banknote },
   { label: 'admin.plans', href: '/admin/plans', icon: Tags },
   { label: 'admin.announcements', href: '/admin/announcements', icon: Megaphone },
   { label: 'admin.logs', href: '/admin/logs', icon: ScrollText },

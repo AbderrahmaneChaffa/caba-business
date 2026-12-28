@@ -18,6 +18,25 @@ import { optionalText, requiredText, textOrNull } from '../../shared/utils/forms
 import { labelFor } from './adminLabels';
 import { useAdminPlans } from './adminQueries';
 
+/**
+ * Ce qu'une offre change vraiment. Les autres valeurs enregistrées avec elle (modules ouverts à tous,
+ * fonctions pas encore développées) sont conservées telles quelles.
+ */
+const LIMITS = [
+  'max_users',
+  'max_trips',
+  'max_products',
+  'max_storage_mb',
+  'max_ai_tokens_monthly',
+] as const;
+const SWITCHES = [
+  'ai_extraction',
+  'voice_assistant',
+  'ocr',
+  'multi_currency',
+  'priority_support',
+] as const;
+
 export function AdminPlan() {
   const { t } = useI18n();
   const { id } = useParams();
@@ -144,7 +163,7 @@ function PlanForm({ plan }: { plan: Plan }) {
         <fieldset className="card p-5 sm:p-6">
           <legend className="float-start mb-4 w-full font-semibold">{t('admin.limits')}</legend>
           <div className="clear-both grid gap-5 sm:grid-cols-2">
-            {Object.keys(plan.limits).map((key) => (
+            {LIMITS.filter((key) => key in plan.limits).map((key) => (
               <DecimalField
                 key={key}
                 label={labelFor(t, 'admin.limit', key)}
@@ -160,7 +179,7 @@ function PlanForm({ plan }: { plan: Plan }) {
             {t('admin.featuresLabel')}
           </legend>
           <div className="clear-both grid sm:grid-cols-2">
-            {Object.keys(plan.features).map((key) => (
+            {SWITCHES.filter((key) => key in plan.features).map((key) => (
               <CheckboxField
                 key={key}
                 label={labelFor(t, 'admin.feature', key)}

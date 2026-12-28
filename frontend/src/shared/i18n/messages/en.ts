@@ -11,13 +11,13 @@ import { sales } from './modules/sales';
 import { admin } from './modules/admin';
 import { team } from './modules/team';
 import { platform } from './modules/platform';
+import { subscription } from './modules/subscription';
 import { trips } from './modules/trips';
 
 export const en: Messages = {
   'common.appName': 'Caba Business',
   'common.tagline': 'Management for traders who import',
   'common.dzd': 'DZD',
-  'common.soon': 'Coming soon',
   'common.loading': 'Loading…',
   'common.retry': 'Try again',
   'common.save': 'Save',
@@ -35,7 +35,7 @@ export const en: Messages = {
   'error.accountDeactivated': 'This account is suspended. Contact support.',
   'error.emailNotVerified': 'Confirm your email address first.',
   'error.accessDenied': 'Your role does not give access to this page.',
-  'error.trialExpired': 'The trial period of this workspace has ended.',
+  'error.trialExpired': 'The trial of this workspace has ended: it is read-only.',
   'error.workspaceSuspended': 'This workspace is suspended.',
   'error.validation': 'Correct the highlighted fields, then try again.',
   'error.resumesSoon':
@@ -118,7 +118,7 @@ export const en: Messages = {
 
   'pricing.title': 'Prices in dinars',
   'pricing.subtitle':
-    'Every sign-up opens a 14-day trial of the Starter plan. Online payment is not open yet.',
+    'Every sign-up opens a 14-day trial of the Starter plan. The subscription is then paid by bank transfer.',
   'pricing.monthly': 'Monthly',
   'pricing.yearly': 'Yearly, two months free',
   'pricing.perMonth': 'per month',
@@ -127,9 +127,6 @@ export const en: Messages = {
   'pricing.users': '{count, plural, one {# user} other {# users}}',
   'pricing.trips': '{count, plural, one {# trip} other {# trips}}',
   'pricing.products': '{count, plural, one {# product} other {# products}}',
-  'pricing.multi_currency': 'Multiple currencies',
-  'pricing.advanced_analytics': 'Advanced analytics',
-  'pricing.api_access': 'API access',
   'pricing.priority_support': 'Priority support',
   'pricing.trialPlan': 'Trial plan',
   'pricing.error': 'Prices could not be loaded.',
@@ -234,8 +231,6 @@ export const en: Messages = {
   'dashboard.activity.member_joined': '{label} joined the workspace',
   'dashboard.activity.trial_started': '{label} plan trial started',
   'dashboard.activity.subscription_started': '{label} subscription started',
-  'dashboard.modules': 'Upcoming modules',
-  'dashboard.modulesText': 'Not usable yet.',
   'dashboard.error': 'The dashboard could not be loaded.',
 
   'module.trips': 'Trips',
@@ -527,5 +522,6 @@ export const en: Messages = {
   ...expenses.en,
   ...team.en,
   ...platform.en,
+  ...subscription.en,
   ...admin.en,
 };

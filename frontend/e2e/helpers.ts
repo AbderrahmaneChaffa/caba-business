@@ -164,6 +164,7 @@ export async function openAccount(page: Page, request: APIRequestContext) {
   await expect(page.getByRole('heading', { name: 'Adresse confirmée' })).toBeVisible();
   await page.goto('/dashboard');
   await expect(page.getByRole('heading', { name: 'Bonjour Amina Belkacem' })).toBeVisible();
+  return email;
 }
 
 /** Fournisseur, produit en cartons de 40 et argent changé à 250 : le minimum pour acheter. */

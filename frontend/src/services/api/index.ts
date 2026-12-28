@@ -14,6 +14,7 @@ export { invoicesApi } from './invoices';
 export { profitabilityApi } from './profitability';
 export { reportsApi, type ReportFormat } from './reports';
 export { salesApi } from './sales';
+export { subscriptionApi, type PlanChoice, type ProofPayload } from './subscription';
 export { invitationApi, teamApi, type RolePayload } from './team';
 export { toApiFailure, type ApiFailure } from './errors';
 export {

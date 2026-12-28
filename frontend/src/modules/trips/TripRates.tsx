@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
+import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Button } from '../../shared/components/Button';
 import { DeleteButton } from '../../shared/components/DeleteButton';
 import { DetailSection } from '../../shared/components/Details';
@@ -20,6 +21,7 @@ export function TripRates({ trip }: { trip: Trip }) {
   const { rate, day } = useAmounts();
   const [adding, setAdding] = useState<'exchange' | 'rate' | null>(null);
   const canManage = can('manage_exchange_rates');
+  const canExchange = useWorkspace().currentWorkspace?.features.includes('multi_currency') ?? true;
   const { remove } = useMutations('exchangeRates');
   const rates = usePage('exchangeRates', { trip_id: trip.id, per_page: 100 });
   const fixed = rates.data?.items.filter(({ from_operation }) => !from_operation) ?? [];
@@ -34,10 +36,12 @@ export function TripRates({ trip }: { trip: Trip }) {
         canManage &&
         trip.status !== 'cancelled' && (
           <span className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={() => setAdding('exchange')}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('exchange.new')}
-            </Button>
+            {canExchange && (
+              <Button size="sm" variant="outline" onClick={() => setAdding('exchange')}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t('exchange.new')}
+              </Button>
+            )}
             <Button size="sm" variant="outline" onClick={() => setAdding('rate')}>
               {t('trip.fixRate')}
             </Button>

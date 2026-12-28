@@ -11,12 +11,10 @@ import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useSupportAccesses } from '../../shared/hooks/useSupportAccesses';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { MessageId } from '../../shared/i18n/messages/fr';
-import { UPCOMING_MODULES } from '../../shared/navigation';
 import type { Dashboard as DashboardData, DashboardTotal } from '../../shared/types';
+import { daysUntil } from '../../shared/utils/daysUntil';
 import { isZero } from '../../shared/utils/decimal';
 import { Insights } from './Insights';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const CARDS: {
   key: Exclude<keyof DashboardData['overview'], 'margin'>;
@@ -167,33 +165,7 @@ export function Dashboard() {
         </>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1.2fr_1fr]">
-        {!error && <Activity items={data?.recent_activity} />}
-        <section aria-labelledby="modules-title" className="card p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="modules-title" className="font-semibold">
-              {t('dashboard.modules')}
-            </h2>
-            <span className="badge-warning">{t('common.soon')}</span>
-          </div>
-          <p className="mt-1.5 text-sm text-neutral-600 dark:text-neutral-400">
-            {t('dashboard.modulesText')}
-          </p>
-          <ul className="mt-4 grid grid-cols-2 gap-x-4">
-            {UPCOMING_MODULES.map(({ href, icon: Icon, label }) => (
-              <li key={href}>
-                <Link
-                  to={href}
-                  className="flex min-h-10 items-center gap-2.5 rounded-lg text-sm text-neutral-700 hover:text-neutral-950 hover:underline dark:text-neutral-300 dark:hover:text-white"
-                >
-                  <Icon className="h-4 w-4 shrink-0 text-neutral-500" aria-hidden="true" />
-                  {t(label)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
+      {!error && <Activity items={data?.recent_activity} />}
     </div>
   );
 }
@@ -303,13 +275,20 @@ function LowStock({ count }: { count: number }) {
 
 function TrialNotice({ subscription }: { subscription: DashboardData['subscription'] }) {
   const { t } = useI18n();
+  const seesPlans = usePermissions()('view_subscription');
   if (subscription?.status !== 'trial' || !subscription.trial_ends_at) return null;
-  const days = Math.max(
-    0,
-    Math.ceil((new Date(subscription.trial_ends_at).getTime() - Date.now()) / DAY_MS)
-  );
+  const days = daysUntil(subscription.trial_ends_at);
   return (
-    <Alert tone={days <= 3 ? 'warning' : 'info'}>
+    <Alert
+      tone={days <= 3 ? 'warning' : 'info'}
+      action={
+        seesPlans && (
+          <Button asChild size="sm" variant="outline">
+            <Link to="/subscriptions">{t('subscription.seePlans')}</Link>
+          </Button>
+        )
+      }
+    >
       {t('dashboard.trial', { plan: subscription.plan, days })}
     </Alert>
   );

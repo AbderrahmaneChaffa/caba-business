@@ -11,13 +11,7 @@ import {
   makeWorkspace,
   type FakeRequest,
 } from '../../test/fakeApi';
-import {
-  currentPath,
-  openSession,
-  renderApp,
-  resetBrowser,
-  storedSession,
-} from '../../test/renderApp';
+import { openSession, renderApp, resetBrowser, storedSession } from '../../test/renderApp';
 
 describe('tableau de bord', () => {
   beforeEach(() => {
@@ -131,20 +125,24 @@ describe('tableau de bord', () => {
     });
     renderApp('/dashboard');
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'La période d’essai de cet espace est terminée.'
+      'L’essai de cet espace est terminé : il est en lecture seule.'
     );
     expect(screen.queryByText('Aucune vente enregistrée')).not.toBeInTheDocument();
   });
 
-  it('signale les modules non développés', async () => {
-    fakeApi(connectedRoutes());
-    const { user } = renderApp('/dashboard');
-    const modules = await screen.findByRole('region', { name: 'Modules à venir' });
-    expect(within(modules).getByText('Bientôt disponible')).toBeInTheDocument();
-
-    await user.click(within(modules).getByRole('link', { name: 'Abonnement' }));
-    expect(await screen.findByText(/Ce module n’est pas encore développé/)).toBeInTheDocument();
-    expect(currentPath()).toBe('/subscriptions');
+  it('mène de l’essai aux offres, pour qui peut les voir', async () => {
+    fakeApi({
+      ...connectedRoutes(),
+      'GET /workspaces': {
+        body: { workspaces: [makeWorkspace({ permissions: ['view_subscription'] })] },
+      },
+    });
+    renderApp('/dashboard');
+    expect(await screen.findByRole('link', { name: 'Voir les offres' })).toHaveAttribute(
+      'href',
+      '/subscriptions'
+    );
+    expect(screen.getByRole('link', { name: 'Abonnement' })).toBeInTheDocument();
   });
 
   it('ouvre la navigation dans un tiroir sur petit écran', async () => {

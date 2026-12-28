@@ -23,8 +23,6 @@ export const admin = translations(
 
     'admin.usersNote': '{count} actifs en 30 jours, {total} suspendus',
     'admin.workspacesNote': '{count} en essai, {total} suspendus',
-    'admin.expected': 'Attendu par mois',
-    'admin.expectedNote': 'Abonnements actifs, avant vérification des paiements',
     'admin.trialsEnding': 'Essais finis sous 7 jours',
     'admin.trialsEndingNote': 'À recontacter',
     'admin.attention': 'À surveiller',
@@ -139,8 +137,6 @@ export const admin = translations(
     'admin.editSubscriptionHint':
       'Le prix devient celui de l’offre aujourd’hui si l’offre ou la période change. L’espace suit : un abonnement actif ou en essai l’ouvre.',
     'admin.subscriptionSaved': 'Abonnement enregistré.',
-    'admin.paymentsLater':
-      'Les preuves de paiement et les demandes de changement d’offre arriveront avec le module Abonnement.',
 
     'admin.plansText':
       'Une limite modifiée vaut aussitôt pour tous les abonnés. Un prix modifié ne concerne que les prochains abonnements.',
@@ -170,7 +166,7 @@ export const admin = translations(
     'admin.feature.ai_extraction': 'Lecture de documents par IA',
     'admin.feature.voice_assistant': 'Saisie vocale',
     'admin.feature.ocr': 'Reconnaissance de texte',
-    'admin.feature.multi_currency': 'Plusieurs devises',
+    'admin.feature.multi_currency': 'Opérations de change',
     'admin.feature.advanced_analytics': 'Analyses avancées',
     'admin.feature.api_access': 'Accès API',
     'admin.feature.priority_support': 'Assistance prioritaire',
@@ -305,8 +301,6 @@ export const admin = translations(
 
     'admin.usersNote': '{count} active in 30 days, {total} suspended',
     'admin.workspacesNote': '{count} on trial, {total} suspended',
-    'admin.expected': 'Expected per month',
-    'admin.expectedNote': 'Active subscriptions, before payments are checked',
     'admin.trialsEnding': 'Trials ending within 7 days',
     'admin.trialsEndingNote': 'To follow up',
     'admin.attention': 'Needs attention',
@@ -421,8 +415,6 @@ export const admin = translations(
     'admin.editSubscriptionHint':
       'The price becomes today’s plan price if the plan or the period changes. The workspace follows: an active or trial subscription opens it.',
     'admin.subscriptionSaved': 'Subscription saved.',
-    'admin.paymentsLater':
-      'Payment proofs and plan change requests will come with the Subscription module.',
 
     'admin.plansText':
       'A changed limit applies to every subscriber at once. A changed price only applies to later subscriptions.',
@@ -453,7 +445,7 @@ export const admin = translations(
     'admin.feature.ai_extraction': 'AI document reading',
     'admin.feature.voice_assistant': 'Voice entry',
     'admin.feature.ocr': 'Text recognition',
-    'admin.feature.multi_currency': 'Several currencies',
+    'admin.feature.multi_currency': 'Currency operations',
     'admin.feature.advanced_analytics': 'Advanced analytics',
     'admin.feature.api_access': 'API access',
     'admin.feature.priority_support': 'Priority support',
@@ -586,8 +578,6 @@ export const admin = translations(
 
     'admin.usersNote': '{count} نشطة خلال 30 يومًا، {total} موقوفة',
     'admin.workspacesNote': '{count} في الفترة التجريبية، {total} موقوفة',
-    'admin.expected': 'المتوقع شهريًا',
-    'admin.expectedNote': 'الاشتراكات النشطة قبل التحقق من الدفعات',
     'admin.trialsEnding': 'فترات تجريبية تنتهي خلال 7 أيام',
     'admin.trialsEndingNote': 'للمتابعة',
     'admin.attention': 'يحتاج إلى متابعة',
@@ -694,7 +684,6 @@ export const admin = translations(
     'admin.editSubscriptionHint':
       'يصبح السعر سعر العرض اليوم إذا تغيّر العرض أو الفترة. وتتبع المساحة اشتراكها: الاشتراك النشط أو التجريبي يفتحها.',
     'admin.subscriptionSaved': 'تم حفظ الاشتراك.',
-    'admin.paymentsLater': 'ستأتي إثباتات الدفع وطلبات تغيير العرض مع وحدة الاشتراك.',
 
     'admin.plansText':
       'يسري الحد المعدَّل فورًا على كل المشتركين، ولا يخص السعر المعدَّل إلا الاشتراكات اللاحقة.',
@@ -724,7 +713,7 @@ export const admin = translations(
     'admin.feature.ai_extraction': 'قراءة المستندات بالذكاء الاصطناعي',
     'admin.feature.voice_assistant': 'الإدخال الصوتي',
     'admin.feature.ocr': 'التعرف على النص',
-    'admin.feature.multi_currency': 'عدة عملات',
+    'admin.feature.multi_currency': 'عمليات الصرف',
     'admin.feature.advanced_analytics': 'تحليلات متقدمة',
     'admin.feature.api_access': 'الوصول إلى API',
     'admin.feature.priority_support': 'دعم ذو أولوية',

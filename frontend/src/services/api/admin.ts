@@ -2,7 +2,9 @@ import type {
   AdminAnnouncement,
   AdminOverview,
   AdminPlan,
+  AdminPayment,
   AdminPlatformSettings,
+  AdminRevenue,
   AdminSubscription,
   AdminUser,
   AdminUserDetails,
@@ -85,6 +87,16 @@ export const adminApi = {
   subscriptions: list<AdminSubscription>('/admin/subscriptions'),
   updateSubscription: (id: string, payload: SubscriptionPayload) =>
     apiClient.put(`/admin/subscriptions/${id}`, payload),
+
+  payments: list<AdminPayment>('/admin/payments'),
+  revenue: () => read<AdminRevenue>('/admin/payments/revenue'),
+  proof: async (id: string) =>
+    (await apiClient.get<Blob>(`/admin/payments/${id}/proof`, { responseType: 'blob' })).data,
+  approvePayment: (id: string, received_amount: string, note: string | null) =>
+    apiClient.put(`/admin/payments/${id}/approve`, { received_amount, note }),
+  rejectPayment: (id: string, reason: string) =>
+    apiClient.put(`/admin/payments/${id}/reject`, { reason }),
+
   plans: () => read<AdminPlan[]>('/admin/plans'),
   updatePlan: (id: string, payload: PlanPayload) => apiClient.put(`/admin/plans/${id}`, payload),
 

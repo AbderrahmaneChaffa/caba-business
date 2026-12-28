@@ -30,7 +30,7 @@ const ALL = [
 ];
 const ROLES: Record<string, Access> = {
   owner: {
-    menu: [...ALL, 'Paramètres'],
+    menu: [...ALL, 'Abonnement', 'Paramètres'],
     refused: [],
     actions: {
       '/trips > Nouveau voyage': true,
@@ -77,10 +77,12 @@ const ROLES: Record<string, Access> = {
       '/reports > Produits': true,
       '/reports > Tout exporter': true,
       '/team > Inviter une personne': true,
+      '/subscriptions > Paiements': true,
+      '/subscriptions > Choisir pour la suite Pro': true,
     },
   },
   admin: {
-    menu: [...ALL, 'Paramètres'],
+    menu: [...ALL, 'Abonnement', 'Paramètres'],
     refused: [],
     actions: {
       '/trips > Nouveau voyage': true,
@@ -127,10 +129,12 @@ const ROLES: Record<string, Access> = {
       '/reports > Produits': true,
       '/reports > Tout exporter': true,
       '/team > Inviter une personne': true,
+      '/subscriptions > Paiements': true,
+      '/subscriptions > Choisir pour la suite Pro': false,
     },
   },
   manager: {
-    menu: ALL,
+    menu: [...ALL, 'Abonnement'],
     refused: ['/settings'],
     actions: {
       '/trips > Nouveau voyage': true,
@@ -177,11 +181,13 @@ const ROLES: Record<string, Access> = {
       '/reports > Produits': true,
       '/reports > Tout exporter': true,
       '/team > Inviter une personne': false,
+      '/subscriptions > Paiements': true,
+      '/subscriptions > Choisir pour la suite Pro': false,
     },
   },
   staff: {
     menu: ALL.filter((name) => name !== 'Rentabilité'),
-    refused: ['/settings', '/profitability'],
+    refused: ['/settings', '/profitability', '/subscriptions'],
     actions: {
       '/trips > Nouveau voyage': false,
       '/trips/DEMO-DXB > Modifier': false,
@@ -242,7 +248,7 @@ const ROLES: Record<string, Access> = {
       'Données de base',
       'Équipe',
     ],
-    refused: ['/assistant', '/suppliers', '/products', '/settings'],
+    refused: ['/assistant', '/suppliers', '/products', '/settings', '/subscriptions'],
     actions: {
       '/trips > Nouveau voyage': false,
       '/trips/DEMO-DXB > Modifier': false,
@@ -302,7 +308,6 @@ for (const [role, { menu, actions, refused }] of Object.entries(ROLES)) {
     await loginAs(page, role);
     const links = page.getByRole('navigation', { name: 'Navigation principale' });
     await expect(links.getByRole('link', { name: 'Données de base' })).toBeVisible();
-    // Après « Mon profil » viennent les modules à venir, les mêmes pour tous
     const shown = await links.getByRole('link').allInnerTexts();
     expect(shown.slice(0, shown.indexOf('Mon profil'))).toEqual(['Tableau de bord', ...menu]);
 

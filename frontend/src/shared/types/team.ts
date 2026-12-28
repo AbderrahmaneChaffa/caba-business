@@ -71,6 +71,8 @@ export const ACTIVITY_TYPES = [
   'invitation',
   'role',
   'workspace',
+  'subscription',
+  'subscriptionPayment',
   'report',
 ] as const;
 

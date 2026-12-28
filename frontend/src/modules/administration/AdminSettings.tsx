@@ -40,12 +40,20 @@ function SettingsForm({ settings }: { settings: AdminPlatformSettings }) {
       ai_enabled: z.boolean(),
       support_email: optionalEmail(t),
       support_phone: optionalText(t, 30),
+      transfer_holder: optionalText(t),
+      transfer_bank: optionalText(t),
+      transfer_account: optionalText(t, 60),
+      transfer_note: optionalText(t, 500),
     }),
     {
       registrations_open: settings.registrations_open,
       ai_enabled: settings.ai_enabled,
       support_email: settings.support_email ?? '',
       support_phone: settings.support_phone ?? '',
+      transfer_holder: settings.transfer_holder ?? '',
+      transfer_bank: settings.transfer_bank ?? '',
+      transfer_account: settings.transfer_account ?? '',
+      transfer_note: settings.transfer_note ?? '',
     }
   );
   const { errors, isSubmitting } = formState;
@@ -55,6 +63,10 @@ function SettingsForm({ settings }: { settings: AdminPlatformSettings }) {
       ai_enabled: values.ai_enabled,
       support_email: textOrNull(values.support_email),
       support_phone: textOrNull(values.support_phone),
+      transfer_holder: textOrNull(values.transfer_holder),
+      transfer_bank: textOrNull(values.transfer_bank),
+      transfer_account: textOrNull(values.transfer_account),
+      transfer_note: textOrNull(values.transfer_note),
     });
     queryClient.setQueryData(queryKeys.admin('settings'), next);
     queryClient.setQueryData(queryKeys.platform('settings'), next);
@@ -103,6 +115,37 @@ function SettingsForm({ settings }: { settings: AdminPlatformSettings }) {
         error={errors.support_phone?.message}
         {...register('support_phone')}
       />
+      <fieldset className="space-y-5 border-t border-neutral-200 pt-5 dark:border-neutral-800">
+        <legend className="float-start mb-1 w-full font-semibold">
+          {t('admin.transferTitle')}
+        </legend>
+        <p className="clear-both text-sm text-neutral-600 dark:text-neutral-400">
+          {t('admin.transferText')}
+        </p>
+        <Field
+          label={t('subscription.transfer.holder')}
+          error={errors.transfer_holder?.message}
+          {...register('transfer_holder')}
+        />
+        <Field
+          label={t('subscription.transfer.bank')}
+          error={errors.transfer_bank?.message}
+          {...register('transfer_bank')}
+        />
+        <Field
+          label={t('subscription.transfer.account')}
+          dir="ltr"
+          autoComplete="off"
+          error={errors.transfer_account?.message}
+          {...register('transfer_account')}
+        />
+        <Field
+          label={t('admin.transferNote')}
+          hint={t('admin.transferNoteHint')}
+          error={errors.transfer_note?.message}
+          {...register('transfer_note')}
+        />
+      </fieldset>
       {formError && <Alert tone="error">{formError}</Alert>}
       <Button type="submit" loading={isSubmitting}>
         {t('common.save')}

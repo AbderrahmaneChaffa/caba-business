@@ -1,21 +1,24 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   breathe,
   demoAccounts,
   expectNoOverflow,
   login,
   loginAs,
+  mailedLink,
+  openAccount,
   ready,
   shot,
   watchErrors,
 } from './helpers';
-import { phone } from './totp';
+import { closeAdministration, openAdministration, superAdminPassword } from './superAdmin';
 
 const DEMO = 'Caba Démo (données fictives)';
 const PAGES = {
   Comptes: '61-admin-comptes',
   Espaces: '62-admin-espaces',
   Abonnements: '63-admin-abonnements',
+  Paiements: '69b-admin-paiements',
   Offres: '64-admin-offres',
   Annonces: '65-admin-annonces',
   Journal: '66-admin-journal',
@@ -23,10 +26,9 @@ const PAGES = {
   Réglages: '68-admin-reglages',
 };
 
-/**
- * Le compte SuperAdmin Demo active la double authentification au début et la retire à la fin : le
- * parcours peut être rejoué. S'il s'arrête en route : « php artisan demo:setup --reset-passwords ».
- */
+// Les deux parcours utilisent le même compte SuperAdmin Demo : l'un après l'autre
+test.describe.configure({ mode: 'default' });
+
 test('SuperAdmin : double authentification, gestion de la plateforme et données fermées sans accord', async ({
   page,
   browser,
@@ -34,30 +36,7 @@ test('SuperAdmin : double authentification, gestion de la plateforme et données
   test.skip(!demoAccounts.has('superadmin'), 'Lancer « php artisan demo:setup »');
   test.setTimeout(420_000);
   const errors = watchErrors(page);
-  const password = demoAccounts.get('superadmin') as string;
-
-  // Rien ne s'ouvre avant la double authentification
-  await page.goto('/login');
-  await login(page, 'superadmin@demo.caba.test', password);
-  await expect(page.getByRole('heading', { name: 'Protégez d’abord ce compte' })).toBeVisible();
-  await page.goto('/admin/users');
-  await expect(page.getByRole('heading', { name: 'Protégez d’abord ce compte' })).toBeVisible();
-  await page.getByLabel('Mot de passe actuel').fill(password);
-  await page.getByRole('button', { name: 'Activer la double authentification' }).click();
-  await expect(page.getByRole('img', { name: 'QR code à scanner' })).toBeVisible();
-  const secret = (await page.locator('code').innerText()).replace(/\s/g, '');
-  const recovery = await page
-    .getByRole('region', { name: 'Codes de secours' })
-    .getByRole('listitem')
-    .first()
-    .innerText();
-  const nextCode = phone(page, secret);
-  await page.getByLabel('Code à 6 chiffres').fill('000000');
-  await page.getByRole('button', { name: 'Confirmer et activer' }).click();
-  await expect(page.getByText(/Ce code n’est pas valable/)).toBeVisible();
-  await page.getByLabel('Code à 6 chiffres').fill(await nextCode());
-  await page.getByRole('button', { name: 'Confirmer et activer' }).click();
-  await expect(page.getByText('Double authentification activée')).toBeVisible();
+  const { recovery, nextCode } = await openAdministration(page);
 
   // Vue d'ensemble et chaque page, sur ordinateur, tablette et téléphone
   await page.goto('/admin');
@@ -187,7 +166,7 @@ test('SuperAdmin : double authentification, gestion de la plateforme et données
   await page.getByRole('button', { name: /SuperAdmin Demo/ }).click();
   await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
   await expect(page).toHaveURL(/\/login/);
-  await login(page, 'superadmin@demo.caba.test', password);
+  await login(page, 'superadmin@demo.caba.test', superAdminPassword());
   await expect(page.getByRole('heading', { name: 'Code de vérification' })).toBeVisible();
   await shot(page, '73-code');
   await page.getByRole('button', { name: 'Je n’ai pas mon téléphone' }).click();
@@ -195,11 +174,172 @@ test('SuperAdmin : double authentification, gestion de la plateforme et données
   await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(page.getByRole('heading', { name: 'Vue d’ensemble' })).toBeVisible();
 
-  // Retirée, la double authentification referme l'administration
-  await menu.getByRole('link', { name: 'Mon profil' }).click();
-  await page.getByRole('button', { name: 'Désactiver la double authentification' }).click();
-  await dialog.getByLabel('Code de vérification').fill(await nextCode());
-  await dialog.getByRole('button', { name: 'Désactiver la double authentification' }).click();
-  await expect(page.getByRole('heading', { name: 'Protégez d’abord ce compte' })).toBeVisible();
+  await closeAdministration(page, nextCode);
+  expect(errors).toEqual([]);
+});
+
+/** Un justificatif : une vraie image, dessinée par le navigateur. */
+async function transferPicture(page: Page) {
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 600;
+    canvas.height = 400;
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, 600, 400);
+    context.fillStyle = '#111';
+    context.font = '28px sans-serif';
+    context.fillText('Virement de test, 19 900 DA', 60, 120);
+    return canvas.toDataURL('image/png').split(',')[1] as string;
+  });
+  return { name: 'virement.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64') };
+}
+
+test('abonnement : essai, virement vérifié par l’administration, lecture seule, offre gratuite', async ({
+  page: admin,
+  browser,
+  request,
+}) => {
+  test.skip(!demoAccounts.has('superadmin'), 'Lancer « php artisan demo:setup »');
+  test.setTimeout(420_000);
+  const errors = watchErrors(admin);
+  const { nextCode } = await openAdministration(admin);
+
+  // Le compte à créditer se saisit une fois, dans les réglages
+  await admin.goto('/admin/settings');
+  await admin.getByLabel('Titulaire').fill('Caba Business (compte fictif)');
+  await admin.getByLabel('Banque').fill('Banque de démonstration');
+  await admin.getByLabel('Numéro de compte').fill('007 99999 0000000000 00');
+  await admin.getByLabel('Consigne').fill('Compte fictif : ne rien virer.');
+  await admin.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(admin.getByText('Enregistré.')).toBeVisible();
+  await shot(admin, '160-admin-compte-a-crediter', true);
+
+  // Un commerçant à l'essai choisit Pro à l'année
+  const merchant = await browser.newContext({
+    locale: 'fr-FR',
+    baseURL: new URL(admin.url()).origin,
+    acceptDownloads: true,
+  });
+  const page = await merchant.newPage();
+  errors.push(...watchErrors(page));
+  const email = await openAccount(page, request);
+  await page.getByRole('link', { name: 'Voir les offres' }).click();
+  await expect(page.getByRole('heading', { name: 'Offre Starter' })).toBeVisible();
+  await expect(page.getByText(/^Essai gratuit jusqu’au/)).toBeVisible();
+  await ready(page);
+  await shot(page, '161-abonnement-essai', true);
+  for (const [width, height] of [
+    [820, 1180],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expectNoOverflow(page);
+  }
+  await shot(page, '161b-abonnement-essai-telephone', true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole('button', { name: 'Annuel, deux mois offerts' }).click();
+  await page.getByRole('button', { name: 'Choisir Pro' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('À payer').locator('..')).toContainText(/19\s900 DA/);
+  await shot(page, '162-abonnement-choix');
+  await dialog.getByRole('button', { name: 'Préparer le paiement' }).click();
+
+  const payment = page.getByRole('region', { name: 'Paiement de l’offre Pro' });
+  await expect(payment.getByText('007 99999 0000000000 00')).toBeVisible();
+  const number = await payment.getByText(/^CB-/).innerText();
+  await shot(page, '163-abonnement-virement', true);
+  await payment.getByLabel('Justificatif du virement').setInputFiles(await transferPicture(page));
+  await payment.getByLabel(/^Référence du virement/).fill('VIR-2026-77');
+  await payment.getByRole('button', { name: 'Envoyer le justificatif' }).click();
+  await expect(payment.getByText(/^Justificatif reçu/)).toBeVisible();
+  // Rien n'a encore changé
+  await expect(page.getByRole('heading', { name: 'Offre Starter' })).toBeVisible();
+
+  // L'administration ouvre le justificatif, puis accepte
+  await breathe(admin);
+  await admin.goto('/admin');
+  await admin.getByRole('link', { name: /paiements? à vérifier/ }).click();
+  await admin.getByLabel('Numéro, référence ou espace').fill(number);
+  await admin.getByRole('button', { name: `Vérifier ${number}` }).click();
+  const review = admin.getByRole('dialog', { name: `Paiement ${number}` });
+  await expect(review.getByText('Starter vers Pro · Annuel')).toBeVisible();
+  await expect(review.getByLabel('Montant reçu (DA)')).toHaveValue('19900');
+  await shot(admin, '164-admin-verification');
+  const opened = admin.waitForResponse((response) => response.url().endsWith('/proof'));
+  await review.getByRole('button', { name: 'Ouvrir virement.png' }).click();
+  expect((await opened).headers()['content-type']).toBe('image/png');
+  await admin.bringToFront();
+  await review.getByRole('button', { name: 'Accepter' }).click();
+  await expect(admin.getByText('Paiement accepté. L’abonnement est à jour.')).toBeVisible();
+  await admin.goto('/admin/payments');
+  await expect(admin.getByRole('region', { name: /^Encaissements/ })).toBeVisible();
+  await ready(admin);
+  await shot(admin, '165-admin-paiements', true);
+  await admin.setViewportSize({ width: 390, height: 844 });
+  await expectNoOverflow(admin);
+  await shot(admin, '165b-admin-paiements-telephone', true);
+  await admin.setViewportSize({ width: 1280, height: 800 });
+
+  // L'offre est ouverte, et un e-mail l'annonce
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Offre Pro' })).toBeVisible();
+  await expect(page.getByText(/^Payée jusqu’au/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Paiements' })).toContainText('Accepté');
+  expect(await mailedLink(request, email, /https?:\/\/\S+\/subscriptions/)).toBe('/subscriptions');
+  await shot(page, '166-abonnement-paye', true);
+
+  // Plus payé : tout se lit et s'exporte, rien ne s'enregistre
+  await breathe(admin);
+  await admin
+    .getByRole('row', { name: new RegExp(number) })
+    .getByRole('link')
+    .click();
+  await admin
+    .getByRole('button', { name: /^Modifier/ })
+    .first()
+    .click();
+  const editing = admin.getByRole('dialog');
+  await editing.getByLabel('Statut').selectOption({ label: 'Paiement en retard' });
+  await editing.getByLabel('Motif').fill('Parcours de vérification');
+  await editing.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(admin.getByText('Abonnement enregistré.')).toBeVisible();
+
+  await breathe(page);
+  await page.goto('/suppliers');
+  await expect(page.getByText(/^L’abonnement n’est plus payé/)).toBeVisible();
+  await ready(page);
+  await expect(page.getByRole('link', { name: 'Nouveau fournisseur' })).toHaveCount(0);
+  await shot(page, '167-lecture-seule');
+  await page.goto('/reports');
+  const download = page.waitForEvent('download', { timeout: 40_000 });
+  await page.getByRole('button', { name: 'Tout exporter' }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.xlsx$/);
+
+  // En arabe et sombre sur téléphone, puis retour à l'offre gratuite
+  await page.evaluate(() => {
+    localStorage.setItem('locale', 'ar');
+    localStorage.setItem('theme', 'dark');
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/subscriptions');
+  await ready(page);
+  await expectNoOverflow(page);
+  await shot(page, '168-abonnement-arabe', true);
+  await page.evaluate(() => {
+    localStorage.setItem('locale', 'fr');
+    localStorage.setItem('theme', 'light');
+  });
+  await page.reload();
+  await ready(page);
+  await page.getByRole('button', { name: /^Continuer gratuitement/ }).click();
+  await shot(page, '169-abonnement-gratuit');
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirmer' }).click();
+  await expect(page.getByRole('heading', { name: 'Offre Free' })).toBeVisible();
+  await page.goto('/suppliers');
+  await expect(page.getByRole('link', { name: 'Nouveau fournisseur' }).first()).toBeVisible();
+  await merchant.close();
+
+  await closeAdministration(admin, nextCode);
   expect(errors).toEqual([]);
 });

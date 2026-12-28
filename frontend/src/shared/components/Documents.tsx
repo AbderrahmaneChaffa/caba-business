@@ -7,10 +7,10 @@ import { useWorkspaceId } from '../hooks/useCatalog';
 import { useErrorMessage } from '../hooks/useErrorMessage';
 import { useI18n } from '../i18n/I18nProvider';
 import { DOCUMENT_TYPES, type AttachedDocument } from '../types';
-import { openBlob } from '../utils/openBlob';
 import { Button } from './Button';
 import { DeleteButton } from './DeleteButton';
 import { DetailSection } from './Details';
+import { FileLink } from './FileLink';
 import { QueryView } from './QueryView';
 
 interface DocumentsProps {
@@ -55,14 +55,6 @@ export function Documents({ owner, id, canEdit, defaultType }: DocumentsProps) {
     if (input.current) input.current.value = '';
   };
 
-  const open = async (document: AttachedDocument) => {
-    try {
-      openBlob(await documentApi.file(workspaceId, owner, id, document.id));
-    } catch {
-      toast.error(t('document.failed'));
-    }
-  };
-
   const remove = async (document: AttachedDocument) => {
     try {
       await documentApi.remove(workspaceId, owner, id, document.id);
@@ -87,14 +79,10 @@ export function Documents({ owner, id, canEdit, defaultType }: DocumentsProps) {
                   <li key={document.id} className="flex items-center gap-3 py-2">
                     <Icon className="h-5 w-5 shrink-0 text-neutral-500" aria-hidden="true" />
                     <span className="min-w-0 flex-1">
-                      <button
-                        type="button"
-                        onClick={() => void open(document)}
-                        aria-label={t('document.open', { name: document.file_name })}
-                        className="block max-w-full truncate rounded text-start font-medium hover:underline"
-                      >
-                        <bdi>{document.file_name}</bdi>
-                      </button>
+                      <FileLink
+                        name={document.file_name}
+                        load={() => documentApi.file(workspaceId, owner, id, document.id)}
+                      />
                       <span className="block text-sm text-neutral-600 dark:text-neutral-400">
                         {t(`document.type.${document.type}`)} ·{' '}
                         <bdi>{size(document.file_size)}</bdi> ·{' '}

@@ -64,8 +64,7 @@ export const team = translations(
     'role.people': '{count, plural, =0 {Aucun membre} one {# membre} other {# membres}}',
     'role.allows': 'Ce que ce rôle permet',
     'role.permissions': 'Droits',
-    'role.permissionsHint':
-      'Vous ne pouvez accorder que des droits que vous avez. Les droits des modules à venir s’ajouteront ici.',
+    'role.permissionsHint': 'Vous ne pouvez accorder que des droits que vous avez.',
     'role.nothing': 'Aucun droit',
     'role.deleteHint': 'Un rôle encore attribué ne peut pas être supprimé.',
 
@@ -77,6 +76,7 @@ export const team = translations(
     'permission.group.suppliers': 'Fournisseurs',
     'permission.group.products': 'Produits',
     'permission.group.team': 'Équipe',
+    'permission.group.subscription': 'Abonnement',
     'permission.view_dashboard': 'Voir le tableau de bord',
     'permission.manage_workspace': 'Modifier les paramètres de l’espace',
     'permission.view_audit_logs': 'Lire le journal',
@@ -114,6 +114,8 @@ export const team = translations(
     'permission.manage_users': 'Inviter, modifier et retirer des membres',
     'permission.view_roles': 'Voir les rôles',
     'permission.manage_roles': 'Créer et modifier des rôles',
+    'permission.view_subscription': 'Voir l’abonnement et les paiements',
+    'permission.manage_subscription': 'Payer et changer d’offre',
 
     'activity.hint': 'Qui a créé, modifié ou supprimé quoi. Ce journal ne peut pas être modifié.',
     'activity.who': 'Membre',
@@ -140,6 +142,8 @@ export const team = translations(
     'activity.type.invitation': 'Invitation',
     'activity.type.role': 'Rôle',
     'activity.type.workspace': 'Espace',
+    'activity.type.subscription': 'Abonnement',
+    'activity.type.subscriptionPayment': 'Paiement de l’abonnement',
 
     'settings.subtitle': 'Réglages communs à toute l’équipe de cet espace.',
     'settings.info': 'Votre entreprise',
@@ -242,8 +246,7 @@ export const team = translations(
     'role.people': '{count, plural, =0 {No members} one {# member} other {# members}}',
     'role.allows': 'What this role allows',
     'role.permissions': 'Rights',
-    'role.permissionsHint':
-      'You can only grant rights you have yourself. Rights for upcoming modules will be added here.',
+    'role.permissionsHint': 'You can only grant rights you have yourself.',
     'role.nothing': 'No rights',
     'role.deleteHint': 'A role that is still assigned cannot be deleted.',
 
@@ -255,6 +258,7 @@ export const team = translations(
     'permission.group.suppliers': 'Suppliers',
     'permission.group.products': 'Products',
     'permission.group.team': 'Team',
+    'permission.group.subscription': 'Subscription',
     'permission.view_dashboard': 'See the dashboard',
     'permission.manage_workspace': 'Change workspace settings',
     'permission.view_audit_logs': 'Read the activity log',
@@ -292,6 +296,8 @@ export const team = translations(
     'permission.manage_users': 'Invite, edit and remove members',
     'permission.view_roles': 'See roles',
     'permission.manage_roles': 'Create and edit roles',
+    'permission.view_subscription': 'See the subscription and payments',
+    'permission.manage_subscription': 'Pay and change plan',
 
     'activity.hint': 'Who created, changed or deleted what. This log cannot be altered.',
     'activity.who': 'Member',
@@ -318,6 +324,8 @@ export const team = translations(
     'activity.type.invitation': 'Invitation',
     'activity.type.role': 'Role',
     'activity.type.workspace': 'Workspace',
+    'activity.type.subscription': 'Subscription',
+    'activity.type.subscriptionPayment': 'Subscription payment',
 
     'settings.subtitle': 'Settings shared by everyone in this workspace.',
     'settings.info': 'Your company',
@@ -416,8 +424,7 @@ export const team = translations(
       '{count, plural, =0 {لا أعضاء} one {عضو واحد} two {عضوان} few {# أعضاء} other {# عضوا}}',
     'role.allows': 'ما يسمح به هذا الدور',
     'role.permissions': 'الصلاحيات',
-    'role.permissionsHint':
-      'لا يمكنك منح إلا الصلاحيات التي تملكها. ستضاف هنا صلاحيات الوحدات القادمة.',
+    'role.permissionsHint': 'لا يمكنك منح إلا الصلاحيات التي تملكها.',
     'role.nothing': 'لا صلاحيات',
     'role.deleteHint': 'لا يمكن حذف دور ما زال ممنوحا.',
 
@@ -429,6 +436,7 @@ export const team = translations(
     'permission.group.suppliers': 'الموردون',
     'permission.group.products': 'المنتجات',
     'permission.group.team': 'الفريق',
+    'permission.group.subscription': 'الاشتراك',
     'permission.view_dashboard': 'عرض لوحة التحكم',
     'permission.manage_workspace': 'تعديل إعدادات المساحة',
     'permission.view_audit_logs': 'قراءة السجل',
@@ -466,6 +474,8 @@ export const team = translations(
     'permission.manage_users': 'دعوة الأعضاء وتعديلهم وإزالتهم',
     'permission.view_roles': 'عرض الأدوار',
     'permission.manage_roles': 'إنشاء الأدوار وتعديلها',
+    'permission.view_subscription': 'عرض الاشتراك والمدفوعات',
+    'permission.manage_subscription': 'الدفع وتغيير العرض',
 
     'activity.hint': 'من أنشأ أو عدل أو حذف ماذا. لا يمكن تعديل هذا السجل.',
     'activity.who': 'العضو',
@@ -492,6 +502,8 @@ export const team = translations(
     'activity.type.invitation': 'دعوة',
     'activity.type.role': 'دور',
     'activity.type.workspace': 'المساحة',
+    'activity.type.subscription': 'الاشتراك',
+    'activity.type.subscriptionPayment': 'دفع الاشتراك',
 
     'settings.subtitle': 'إعدادات مشتركة بين كل فريق هذه المساحة.',
     'settings.info': 'شركتك',

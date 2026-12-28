@@ -5,6 +5,7 @@ import { Profile } from '../profile/Profile';
 import { AdminAnnouncements } from './AdminAnnouncements';
 import { AdminLogs } from './AdminLogs';
 import { AdminOverview } from './AdminOverview';
+import { AdminPayments } from './AdminPayments';
 import { AdminPlan } from './AdminPlan';
 import { AdminPlans } from './AdminPlans';
 import { AdminSettings } from './AdminSettings';
@@ -27,6 +28,7 @@ export default function AdminRoutes() {
         <Route path="workspaces/:id" element={<AdminWorkspace />} />
         <Route path="workspaces/:id/support" element={<AdminSupport />} />
         <Route path="subscriptions" element={<AdminSubscriptions />} />
+        <Route path="payments" element={<AdminPayments />} />
         <Route path="plans" element={<AdminPlans />} />
         <Route path="plans/:id" element={<AdminPlan />} />
         <Route path="announcements" element={<AdminAnnouncements />} />

@@ -38,6 +38,12 @@ export interface AdminOverview {
     by_plan: { name: string; slug: string; active: number; trial: number }[];
     /** Montant décimal exact. */
     expected_monthly: string;
+    /** Montant vraiment reçu depuis le début du mois. */
+    received_month: string;
+    /** Justificatifs à vérifier. */
+    payments_waiting: number;
+    /** Espaces en lecture seule, faute de paiement. */
+    unpaid: number;
     trials_ending: number;
   };
   growth: GrowthWeek[];
@@ -222,6 +228,10 @@ export interface PlatformSettings {
 /** Les mêmes, avec ceux que seule l'administration connaît. */
 export interface AdminPlatformSettings extends PlatformSettings {
   ai_enabled: boolean;
+  transfer_holder: string | null;
+  transfer_bank: string | null;
+  transfer_account: string | null;
+  transfer_note: string | null;
 }
 
 /** Annonce en cours, dans la langue de la personne. */

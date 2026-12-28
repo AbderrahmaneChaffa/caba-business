@@ -11,13 +11,13 @@ import { sales } from './modules/sales';
 import { admin } from './modules/admin';
 import { team } from './modules/team';
 import { platform } from './modules/platform';
+import { subscription } from './modules/subscription';
 import { trips } from './modules/trips';
 
 export const ar: Messages = {
   'common.appName': 'Caba Business',
   'common.tagline': 'تسيير نشاط التجار المستوردين',
   'common.dzd': 'دج',
-  'common.soon': 'متاح قريبا',
   'common.loading': 'جار التحميل…',
   'common.retry': 'إعادة المحاولة',
   'common.save': 'حفظ',
@@ -34,7 +34,7 @@ export const ar: Messages = {
   'error.accountDeactivated': 'هذا الحساب موقوف. اتصل بالدعم.',
   'error.emailNotVerified': 'أكد بريدك الإلكتروني أولا.',
   'error.accessDenied': 'دورك لا يسمح بالوصول إلى هذه الصفحة.',
-  'error.trialExpired': 'انتهت الفترة التجريبية لهذه المساحة.',
+  'error.trialExpired': 'انتهت تجربة مساحة العمل: هي للقراءة فقط.',
   'error.workspaceSuspended': 'مساحة العمل هذه موقوفة.',
   'error.validation': 'صحح الحقول المشار إليها ثم أعد المحاولة.',
   'error.resumesSoon': 'طلبات كثيرة في دقيقة واحدة. سيظهر هذا الجزء تلقائيا بعد لحظات.',
@@ -112,7 +112,7 @@ export const ar: Messages = {
   'how.step4Text': 'اختر هامش ربحك وأنت تعرف التكلفة، لا وأنت تخمنها.',
 
   'pricing.title': 'أسعار بالدينار',
-  'pricing.subtitle': 'كل تسجيل يفتح تجربة 14 يوما لعرض Starter. الدفع الإلكتروني غير متاح بعد.',
+  'pricing.subtitle': 'كل تسجيل يفتح تجربة 14 يوما لعرض Starter. يدفع الاشتراك بعدها بتحويل بنكي.',
   'pricing.monthly': 'شهري',
   'pricing.yearly': 'سنوي، شهران مجانا',
   'pricing.perMonth': 'في الشهر',
@@ -122,9 +122,6 @@ export const ar: Messages = {
     '{count, plural, one {مستخدم واحد} two {مستخدمان} few {# مستخدمين} other {# مستخدما}}',
   'pricing.trips': '{count, plural, one {سفرة واحدة} two {سفرتان} few {# سفرات} other {# سفرة}}',
   'pricing.products': '{count, plural, one {منتج واحد} two {منتجان} few {# منتجات} other {# منتج}}',
-  'pricing.multi_currency': 'عدة عملات',
-  'pricing.advanced_analytics': 'تحليلات متقدمة',
-  'pricing.api_access': 'الوصول إلى API',
   'pricing.priority_support': 'دعم ذو أولوية',
   'pricing.trialPlan': 'عرض الفترة التجريبية',
   'pricing.error': 'تعذر تحميل الأسعار.',
@@ -228,8 +225,6 @@ export const ar: Messages = {
   'dashboard.activity.member_joined': 'انضم {label} إلى المساحة',
   'dashboard.activity.trial_started': 'بدأت تجربة عرض {label}',
   'dashboard.activity.subscription_started': 'بدأ اشتراك {label}',
-  'dashboard.modules': 'الوحدات القادمة',
-  'dashboard.modulesText': 'لا يمكن استعمالها بعد.',
   'dashboard.error': 'تعذر تحميل لوحة التحكم.',
 
   'module.trips': 'السفرات',
@@ -519,5 +514,6 @@ export const ar: Messages = {
   ...expenses.ar,
   ...team.ar,
   ...platform.ar,
+  ...subscription.ar,
   ...admin.ar,
 };

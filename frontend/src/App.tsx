@@ -283,9 +283,9 @@ export function AppRoutes() {
                 <Route element={<RequireModule href="/settings" />}>
                   <Route path="settings" element={<Settings />} />
                 </Route>
-
-                {/* Modules métier non développés */}
-                <Route path="subscriptions" element={<Subscriptions />} />
+                <Route element={<RequireModule href="/subscriptions" />}>
+                  <Route path="subscriptions" element={<Subscriptions />} />
+                </Route>
               </Route>
             </Route>
           </Route>

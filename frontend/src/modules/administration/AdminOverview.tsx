@@ -56,11 +56,11 @@ function Figures({ overview }: { overview: Overview }) {
           {formatNumber(workspaces.total)}
         </Tile>
         <Tile
-          label={t('admin.expected')}
-          to="/admin/subscriptions?status=active"
-          note={t('admin.expectedNote')}
+          label={t('admin.receivedMonth')}
+          to="/admin/payments"
+          note={t('admin.receivedMonthNote', { amount: amount(subscriptions.expected_monthly) })}
         >
-          <bdi>{amount(subscriptions.expected_monthly)}</bdi>
+          <bdi>{amount(subscriptions.received_month)}</bdi>
         </Tile>
         <Tile
           label={t('admin.trialsEnding')}
@@ -71,7 +71,7 @@ function Figures({ overview }: { overview: Overview }) {
         </Tile>
       </dl>
 
-      <Attention alerts={alerts} />
+      <Attention alerts={alerts} subscriptions={subscriptions} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <WeeklyBars
@@ -138,9 +138,19 @@ function Tile({
   );
 }
 
-function Attention({ alerts }: { alerts: Overview['alerts'] }) {
+function Attention({ alerts, subscriptions }: Pick<Overview, 'alerts' | 'subscriptions'>) {
   const { t } = useI18n();
   const items = [
+    {
+      count: subscriptions.payments_waiting,
+      label: 'admin.paymentsWaiting',
+      to: '/admin/payments?status=in_review',
+    },
+    {
+      count: subscriptions.unpaid,
+      label: 'admin.unpaid',
+      to: '/admin/subscriptions?status=past_due',
+    },
     {
       count: alerts.failed_logins,
       label: 'admin.failedLogins',

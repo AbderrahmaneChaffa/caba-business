@@ -9,7 +9,6 @@ interface SidebarLinkProps {
   href: string;
   icon: LucideIcon;
   label: string;
-  muted?: boolean;
   /** Actif seulement à cette adresse exacte, pas sur les pages qu'elle contient. */
   exact?: boolean;
   onNavigate?: (() => void) | undefined;
@@ -19,7 +18,6 @@ export function SidebarLink({
   href,
   icon: Icon,
   label,
-  muted = false,
   exact = false,
   onNavigate,
 }: SidebarLinkProps) {
@@ -31,11 +29,7 @@ export function SidebarLink({
       className={({ isActive }) =>
         clsx(
           'flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
-          isActive
-            ? 'bg-white/10 text-white'
-            : muted
-              ? 'text-navy-300 hover:bg-white/5 hover:text-white'
-              : 'text-navy-100 hover:bg-white/5 hover:text-white'
+          isActive ? 'bg-white/10 text-white' : 'text-navy-100 hover:bg-white/5 hover:text-white'
         )
       }
     >

@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Ban, Plus } from 'lucide-react';
 import { catalogApi } from '../../services/api';
+import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Button } from '../../shared/components/Button';
 import { EmptyState } from '../../shared/components/EmptyState';
+import { FeatureNotice } from '../../shared/components/FeatureNotice';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { Pagination } from '../../shared/components/Pagination';
 import { QueryView } from '../../shared/components/QueryView';
@@ -23,6 +25,7 @@ export function CurrencyExchange() {
   const { t } = useI18n();
   const can = usePermissions();
   const canManage = can('manage_exchange_rates');
+  const isIncluded = useWorkspace().currentWorkspace?.features.includes('multi_currency') ?? true;
   const [adding, setAdding] = useState(false);
   const [cancelling, setCancelling] = useState<Exchange | null>(null);
   const { act } = useMutations('currencyExchanges');
@@ -39,7 +42,7 @@ export function CurrencyExchange() {
   const trips = useTripOptions();
   usePageTitle('module.currencyExchange');
 
-  const add = canManage && (
+  const add = canManage && isIncluded && (
     <Button onClick={() => setAdding(true)}>
       <Plus className="h-4 w-4" aria-hidden="true" />
       {t('exchange.new')}
@@ -53,6 +56,7 @@ export function CurrencyExchange() {
         subtitle={t('exchange.subtitle')}
         actions={add}
       />
+      {canManage && !isIncluded && <FeatureNotice feature="multi_currency" />}
       <div className="flex flex-wrap gap-3">
         <select
           aria-label={t('trip.trip')}

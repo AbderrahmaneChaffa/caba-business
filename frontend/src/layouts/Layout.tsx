@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useWorkspace } from '../services/workspace/WorkspaceContext';
+import { AccessBanner } from '../shared/components/AccessBanner';
 import { Announcements } from '../shared/components/Announcements';
 import { Header } from '../shared/components/Header';
 import { InstallPrompt } from '../shared/components/InstallPrompt';
@@ -48,6 +49,7 @@ export default function Layout() {
         </>
       }
     >
+      <AccessBanner />
       <Announcements />
       <Outlet />
     </AppFrame>

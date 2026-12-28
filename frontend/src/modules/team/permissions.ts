@@ -78,6 +78,7 @@ export const PERMISSION_GROUPS = [
   { id: 'reports', names: ['view_reports', 'export_reports', 'view_financial_reports'] },
   { id: 'assistant', names: ['use_ai_extraction', 'use_voice_assistant', 'view_ai_usage'] },
   { id: 'team', names: ['view_users', 'manage_users', 'view_roles', 'manage_roles'] },
+  { id: 'subscription', names: ['view_subscription', 'manage_subscription'] },
 ] as const;
 
 export type PermissionName = (typeof PERMISSION_GROUPS)[number]['names'][number];
@@ -113,6 +114,7 @@ for (const { names } of PERMISSION_GROUPS) {
       'view_inventory',
       'view_sales',
       'view_reports',
+      'view_subscription',
     ].includes(view)
   )
     continue;

@@ -13,6 +13,7 @@ import {
 } from '../../test/adminData';
 import { apiError, connectedRoutes, fakeApi, makePlatform, makeUser } from '../../test/fakeApi';
 import { currentPath, openSession, renderApp, resetBrowser } from '../../test/renderApp';
+import { adminPayment } from '../../test/subscriptionData';
 
 const superAdmin = makeUser({
   name: 'Nora Plateforme',
@@ -81,7 +82,12 @@ describe('vue d’ensemble', () => {
     adminApi();
     renderApp('/admin');
     expect(await screen.findByText('9 actifs en 30 jours, 1 suspendus')).toBeInTheDocument();
-    expect(screen.getByText(/2 815 DA/)).toBeInTheDocument();
+    expect(screen.getByText(/^1\s990 DA$/)).toBeInTheDocument();
+    expect(screen.getByText(/2\s815 DA attendus par mois/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '3 paiements à vérifier' })).toHaveAttribute(
+      'href',
+      '/admin/payments?status=in_review'
+    );
     expect(
       screen.getByRole('link', { name: '1 connexion refusée en 24 heures' })
     ).toBeInTheDocument();
@@ -268,6 +274,76 @@ describe('abonnements et offres', () => {
   });
 });
 
+describe('paiements', () => {
+  const revenue = {
+    months: Array.from({ length: 12 }, (_, index) => ({
+      month: `2026-${String(index + 1).padStart(2, '0')}`,
+      total: index === 11 ? '1990.00' : '0.00',
+      payments: index === 11 ? 1 : 0,
+    })),
+    by_plan: [{ name: 'Pro', total: '1990.00', payments: 1 }],
+    total: '1990.00',
+    waiting: 1,
+  };
+  const paymentRoutes = (item = adminPayment()): Routes => ({
+    'GET /admin/payments': { body: page([item]) },
+    'GET /admin/payments/revenue': { body: { data: revenue } },
+    'PUT /admin/payments/pay-1/approve': { body: { data: item } },
+    'PUT /admin/payments/pay-1/reject': { body: { data: item } },
+  });
+
+  it('accepte un virement après avoir signalé un montant différent', async () => {
+    const api = adminApi(paymentRoutes());
+    const { user } = renderApp('/admin/payments?status=in_review');
+    await user.click(await screen.findByRole('button', { name: 'Vérifier ABO-2027-0001' }));
+    expect(api.to('GET /admin/payments')[0]?.params).toMatchObject({ status: 'in_review' });
+    const dialog = within(await screen.findByRole('dialog', { name: 'Paiement ABO-2027-0001' }));
+    expect(dialog.getByText('Starter vers Pro · Mensuel')).toBeInTheDocument();
+    expect(dialog.getByRole('button', { name: 'Ouvrir virement.jpg' })).toBeInTheDocument();
+    expect(dialog.queryByText(/n’est pas celui attendu/)).not.toBeInTheDocument();
+
+    const received = dialog.getByLabelText('Montant reçu (DA)');
+    expect(received).toHaveValue('1990');
+    await user.clear(received);
+    await user.type(received, '1900,50');
+    expect(dialog.getByText(/n’est pas celui attendu/)).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'Accepter' }));
+    await waitFor(() =>
+      expect(api.to('PUT /admin/payments/pay-1/approve')[0]?.body).toEqual({
+        received_amount: '1900.50',
+        note: null,
+      })
+    );
+    const amounts = within(screen.getByRole('region', { name: /^Encaissements/ }));
+    expect(amounts.getByRole('row', { name: /Pro 1 1\s990 DA/, hidden: true })).toBeInTheDocument();
+  });
+
+  it('exige une note pour accepter sans justificatif, et un motif pour refuser', async () => {
+    const api = adminApi(
+      paymentRoutes(adminPayment({ status: 'awaiting_proof', file_name: null }))
+    );
+    const { user } = renderApp('/admin/payments');
+    await user.click(await screen.findByRole('button', { name: 'Vérifier ABO-2027-0001' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.click(dialog.getByRole('button', { name: 'Accepter' }));
+    expect(await dialog.findByText(/^Aucun justificatif n’a été envoyé/)).toBeInTheDocument();
+    expect(api.to('PUT /admin/payments/pay-1/approve')).toHaveLength(0);
+
+    await user.click(dialog.getByRole('button', { name: 'Refuser' }));
+    const refusal = within(
+      await screen.findByRole('dialog', { name: 'Refuser le paiement ABO-2027-0001' })
+    );
+    await user.type(refusal.getByLabelText('Motif'), 'Virement introuvable');
+    await user.click(refusal.getByRole('button', { name: 'Refuser' }));
+    await waitFor(() =>
+      expect(api.to('PUT /admin/payments/pay-1/reject')[0]?.body).toEqual({
+        reason: 'Virement introuvable',
+      })
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+});
+
 describe('annonces, journal et système', () => {
   it('refuse une annonce qui finit avant de commencer', async () => {
     const api = adminApi({
@@ -327,13 +403,25 @@ describe('annonces, journal et système', () => {
 
   it('enregistre les réglages publics', async () => {
     const api = adminApi({
-      'GET /admin/settings': { body: { data: { ...makePlatform(), ai_enabled: true } } },
+      'GET /admin/settings': {
+        body: {
+          data: {
+            ...makePlatform(),
+            ai_enabled: true,
+            transfer_holder: 'Caba SARL',
+            transfer_bank: null,
+            transfer_account: null,
+            transfer_note: null,
+          },
+        },
+      },
       'PUT /admin/settings': ({ body }) => ({ body: { data: body } }),
     });
     const { user } = renderApp('/admin/settings');
     await user.click(await screen.findByLabelText('Inscriptions ouvertes'));
     await user.click(screen.getByLabelText('Assistant disponible'));
     await user.type(screen.getByLabelText('E-mail du support'), 'aide@example.test');
+    await user.type(screen.getByLabelText('Numéro de compte'), '007 99999 0000000000 00');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() =>
       expect(api.to('PUT /admin/settings')[0]?.body).toEqual({
@@ -341,6 +429,10 @@ describe('annonces, journal et système', () => {
         ai_enabled: false,
         support_email: 'aide@example.test',
         support_phone: null,
+        transfer_holder: 'Caba SARL',
+        transfer_bank: null,
+        transfer_account: '007 99999 0000000000 00',
+        transfer_note: null,
       })
     );
   });

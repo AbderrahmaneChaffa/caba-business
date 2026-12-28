@@ -21,18 +21,15 @@ import {
 } from 'lucide-react';
 import type { MessageId } from './i18n/messages/fr';
 
-export interface ModuleLink {
+export interface OpenModule {
   label: MessageId;
   href: string;
   icon: LucideIcon;
-}
-
-export interface OpenModule extends ModuleLink {
   /** Une de ces permissions suffit. Absent : ouvert à tout membre. */
   permissions?: string[];
 }
 
-/** Modules utilisables, affichés selon les permissions du membre. */
+/** Modules de l'espace, affichés selon les permissions du membre. */
 export const OPEN_MODULES: OpenModule[] = [
   {
     label: 'module.assistant',
@@ -96,14 +93,15 @@ export const OPEN_MODULES: OpenModule[] = [
     permissions: ['view_users', 'view_roles', 'view_audit_logs'],
   },
   {
+    label: 'module.subscriptions',
+    href: '/subscriptions',
+    icon: CreditCard,
+    permissions: ['view_subscription'],
+  },
+  {
     label: 'module.settings',
     href: '/settings',
     icon: Settings,
     permissions: ['manage_workspace'],
   },
-];
-
-/** Modules prévus mais non développés. En retirer un d'ici quand il devient utilisable. */
-export const UPCOMING_MODULES: ModuleLink[] = [
-  { label: 'module.subscriptions', href: '/subscriptions', icon: CreditCard },
 ];

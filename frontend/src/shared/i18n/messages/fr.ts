@@ -10,6 +10,7 @@ import { sales } from './modules/sales';
 import { admin } from './modules/admin';
 import { team } from './modules/team';
 import { platform } from './modules/platform';
+import { subscription } from './modules/subscription';
 import { trips } from './modules/trips';
 
 /** Textes de référence. ar.ts et en.ts doivent couvrir les mêmes clés (vérifié à la compilation). */
@@ -17,7 +18,6 @@ export const fr = {
   'common.appName': 'Caba Business',
   'common.tagline': 'La gestion des commerçants qui importent',
   'common.dzd': 'DA',
-  'common.soon': 'Bientôt disponible',
   'common.loading': 'Chargement…',
   'common.retry': 'Réessayer',
   'common.save': 'Enregistrer',
@@ -35,7 +35,7 @@ export const fr = {
   'error.accountDeactivated': 'Ce compte est suspendu. Contactez le support.',
   'error.emailNotVerified': 'Confirmez d’abord votre adresse e-mail.',
   'error.accessDenied': 'Votre rôle ne donne pas accès à cette page.',
-  'error.trialExpired': 'La période d’essai de cet espace est terminée.',
+  'error.trialExpired': 'L’essai de cet espace est terminé : il est en lecture seule.',
   'error.workspaceSuspended': 'Cet espace de travail est suspendu.',
   'error.validation': 'Corrigez les champs signalés, puis réessayez.',
   'error.resumesSoon':
@@ -119,7 +119,7 @@ export const fr = {
 
   'pricing.title': 'Des tarifs en dinars',
   'pricing.subtitle':
-    'Chaque inscription ouvre un essai de 14 jours de l’offre Starter. Le paiement en ligne n’est pas encore ouvert.',
+    'Chaque inscription ouvre un essai de 14 jours de l’offre Starter. L’abonnement se règle ensuite par virement.',
   'pricing.monthly': 'Mensuel',
   'pricing.yearly': 'Annuel, deux mois offerts',
   'pricing.perMonth': 'par mois',
@@ -128,9 +128,6 @@ export const fr = {
   'pricing.users': '{count, plural, one {# utilisateur} other {# utilisateurs}}',
   'pricing.trips': '{count, plural, one {# voyage} other {# voyages}}',
   'pricing.products': '{count, plural, one {# produit} other {# produits}}',
-  'pricing.multi_currency': 'Plusieurs devises',
-  'pricing.advanced_analytics': 'Analyses avancées',
-  'pricing.api_access': 'Accès API',
   'pricing.priority_support': 'Assistance prioritaire',
   'pricing.trialPlan': 'Offre de l’essai',
   'pricing.error': 'Les tarifs n’ont pas pu être chargés.',
@@ -236,8 +233,6 @@ export const fr = {
   'dashboard.activity.member_joined': '{label} a rejoint l’espace',
   'dashboard.activity.trial_started': 'Essai de l’offre {label} commencé',
   'dashboard.activity.subscription_started': 'Abonnement {label} commencé',
-  'dashboard.modules': 'Modules à venir',
-  'dashboard.modulesText': 'Pas encore utilisable.',
   'dashboard.error': 'Le tableau de bord n’a pas pu être chargé.',
 
   'module.trips': 'Voyages',
@@ -538,6 +533,7 @@ export const fr = {
   ...expenses.fr,
   ...team.fr,
   ...platform.fr,
+  ...subscription.fr,
   ...admin.fr,
 } as const;
 
