@@ -1,0 +1,18 @@
+# Contexte des images de production (docker-compose.prod.yml) : seulement le code. Aucun secret, aucune donnee.
+*
+!backend
+!frontend
+!docker
+**/.env
+**/.env.*
+backend/vendor
+backend/tests
+backend/storage
+backend/bootstrap/cache/*
+backend/.phpunit*
+frontend/node_modules
+frontend/dist
+frontend/e2e
+frontend/**/*.test.ts
+frontend/**/*.test.tsx
+**/*.log

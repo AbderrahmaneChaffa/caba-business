@@ -1,0 +1,52 @@
+# Production. ${APP_DOMAIN} et ${RATE_PER_SECOND} sont remplaces au demarrage du conteneur.
+
+# Par adresse : arrete un robot, pas une equipe. En Algerie, beaucoup d'abonnes mobiles partagent une
+# meme adresse publique ; la limite par personne est tenue par l'application.
+limit_req_zone $binary_remote_addr zone=visitors:10m rate=${RATE_PER_SECOND}r/s;
+limit_req zone=visitors burst=200 nodelay;
+limit_req_status 429;
+
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+
+    # Preuve demandee par Let's Encrypt avant de donner un certificat
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+    location = /health {
+        access_log off;
+        default_type text/plain;
+        return 200 "healthy\n";
+    }
+    location / {
+        return 301 https://${APP_DOMAIN}$request_uri;
+    }
+}
+
+# Un autre nom, ou l'adresse IP du serveur : aucune reponse
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${APP_DOMAIN};
+
+    # Liens poses par certificate.sh : Let's Encrypt, sinon un certificat provisoire
+    ssl_certificate /etc/nginx/tls/fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:tls:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    include /etc/nginx/app.conf;
+}

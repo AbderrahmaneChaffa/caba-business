@@ -1,0 +1,7 @@
+# Recherche de secrets dans les fichiers (.github/workflows/ci.yml)
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Comptes et mots de passe inventes pour les tests"
+paths = ['''^(/repo/)?backend/tests/''', '''^(/repo/)?frontend/(e2e|src/test)/''', '''\.test\.tsx?$''']

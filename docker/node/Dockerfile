@@ -1,7 +1,7 @@
 # Node.js/Vite Dockerfile for Caba Business Frontend
-# Based on Node 20 Alpine for small size
+# Based on Node 24 Alpine for small size
 
-FROM node:20-alpine
+FROM node:24-alpine
 
 # Set labels
 LABEL maintainer="Caba Business Team"

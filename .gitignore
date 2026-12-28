@@ -59,6 +59,9 @@ docker-compose.override.yml
 !/docker/postgres/init/*.sql
 /backups/
 
+# Version en ligne, notee par scripts/deploy.sh
+/.deployed*
+
 # Editeurs et systeme
 .vscode/
 .idea/

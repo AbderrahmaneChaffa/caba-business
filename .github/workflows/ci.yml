@@ -1,440 +1,75 @@
-name: CI/CD Pipeline
+# Controles lances par GitHub a chaque envoi sur main et a chaque demande de fusion.
+# Aucun secret n'est necessaire, et rien n'est mis en ligne d'ici : voir docs/MISE_EN_PRODUCTION.md.
+name: Controles
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
-    branches: [main, develop]
 
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  # ========================================================================
-  # BACKEND JOBS
-  # ========================================================================
-
-  backend-lint:
-    name: Backend Lint & Static Analysis
+  backend:
+    name: API (tests sur PostgreSQL et Redis)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests
+        run: docker compose -f docker-compose.test.yml run --rm backend
+      - name: Failles connues des bibliotheques
+        run: docker compose -f docker-compose.test.yml run --rm --no-deps backend composer audit --locked --no-dev
+
+  frontend:
+    name: Interface (types, regles, tests, compilation)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
-        working-directory: ./backend
+        working-directory: frontend
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          php-version: '8.3'
-          extensions: pdo_pgsql, redis, bcmath, pcntl, gd, intl, zip, imagick
-          tools: composer:v2
-          coverage: none
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run build
+      - run: npx vitest run
 
-      - name: Cache Composer packages
-        uses: actions/cache@v4
-        with:
-          path: vendor
-          key: ${{ runner.os }}-php-${{ hashFiles('**/composer.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-php-
-
-      - name: Install dependencies
-        run: composer install --prefer-dist --no-progress --no-interaction
-
-      - name: Run Pint (Code Style)
-        run: ./vendor/bin/pint --test
-
-      - name: Run PHPStan (Static Analysis)
-        run: ./vendor/bin/phpstan analyse --memory-limit=512M
-
-      - name: Run Rector (Dry Run)
-        run: ./vendor/bin/rector process --dry-run
-
-  backend-test:
-    name: Backend Tests
+  production:
+    name: Mise en ligne a blanc, sauvegarde et restauration
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./backend
-    services:
-      postgres:
-        image: postgres:16-alpine
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reglages d'essai
+        run: |
+          scripts/init-production.sh caba.localhost ci@example.test
+          sed -i -e 's/^MAIL_HOST=$/MAIL_HOST=127.0.0.1/' -e 's/^MAIL_FROM_ADDRESS=$/MAIL_FROM_ADDRESS=ci@example.test/' .env.production
+      - run: scripts/deploy.sh
+      - name: Une sauvegarde se restaure
+        run: |
+          docker compose --env-file .env.production -f docker-compose.prod.yml exec -T backup backup list
+          scripts/restore.sh latest --yes
         env:
-          POSTGRES_DB: caba_test
-          POSTGRES_USER: caba
-          POSTGRES_PASSWORD: caba
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd="pg_isready -U caba -d caba_test"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=5
-      redis:
-        image: redis:7-alpine
-        ports: ['6379:6379']
-        options: >-
-          --health-cmd="redis-cli ping"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=5
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+          RELEASE: ci
+      - name: Journaux en cas d'echec
+        if: failure()
+        run: scripts/deploy.sh logs
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: pdo_pgsql, redis, bcmath, pcntl, gd, intl, zip, imagick
-          tools: composer:v2
-          coverage: pcov
-
-      - name: Cache Composer packages
-        uses: actions/cache@v4
-        with:
-          path: vendor
-          key: ${{ runner.os }}-php-${{ hashFiles('**/composer.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-php-
-
-      - name: Install dependencies
-        run: composer install --prefer-dist --no-progress --no-interaction
-
-      - name: Prepare Laravel
-        run: |
-          cp .env.example .env
-          php artisan key:generate
-          php artisan config:clear
-
-      - name: Run migrations
-        run: php artisan migrate --force
-        env:
-          DB_CONNECTION: pgsql
-          DB_HOST: 127.0.0.1
-          DB_PORT: 5432
-          DB_DATABASE: caba_test
-          DB_USERNAME: caba
-          DB_PASSWORD: caba
-          REDIS_HOST: 127.0.0.1
-          REDIS_PORT: 6379
-
-      - name: Run tests
-        run: php artisan test --parallel --coverage
-        env:
-          DB_CONNECTION: pgsql
-          DB_HOST: 127.0.0.1
-          DB_PORT: 5432
-          DB_DATABASE: caba_test
-          DB_USERNAME: caba
-          DB_PASSWORD: caba
-          REDIS_HOST: 127.0.0.1
-          REDIS_PORT: 6379
-
-      - name: Upload coverage
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-coverage
-          path: coverage/
-          retention-days: 7
-
-  # ========================================================================
-  # FRONTEND JOBS
-  # ========================================================================
-
-  frontend-lint:
-    name: Frontend Lint & Type Check
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./frontend
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run ESLint
-        run: npm run lint
-
-      - name: Run Prettier
-        run: npm run format:check
-
-      - name: Run TypeScript check
-        run: npx tsc --noEmit
-
-  frontend-test:
-    name: Frontend Tests
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./frontend
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run tests
-        run: npm run test:coverage
-
-      - name: Upload coverage
-        uses: actions/upload-artifact@v4
-        with:
-          name: frontend-coverage
-          path: coverage/
-          retention-days: 7
-
-  # ========================================================================
-  # E2E TESTS
-  # ========================================================================
-
-  e2e-test:
-    name: E2E Tests (Playwright)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: |
-          cd frontend && npm ci
-          cd ../backend && composer install --prefer-dist --no-progress --no-interaction
-
-      - name: Build frontend
-        run: |
-          cd frontend && npm run build
-
-      - name: Start services
-        run: |
-          docker compose -f docker-compose.yml up -d --build
-          sleep 30
-
-      - name: Run Playwright tests
-        run: |
-          cd frontend && npx playwright install --with-deps
-          npx playwright test
-
-      - name: Upload Playwright report
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: playwright-report
-          path: frontend/playwright-report/
-          retention-days: 7
-
-  # ========================================================================
-  # DOCKER BUILD
-  # ========================================================================
-
-  docker-build:
-    name: Docker Build & Push
-    runs-on: ubuntu-latest
-    needs: [backend-test, frontend-test]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Extract metadata for Backend
-        id: meta-backend
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-backend
-          tags: |
-            type=ref,event=branch
-            type=sha,prefix={{branch}}-
-            type=raw,value=latest,enable={{is_default_branch}}
-
-      - name: Build and push Backend
-        uses: docker/build-push-action@v5
-        with:
-          context: ./backend
-          file: ./docker/php/Dockerfile
-          push: true
-          tags: ${{ steps.meta-backend.outputs.tags }}
-          labels: ${{ steps.meta-backend.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Extract metadata for Frontend
-        id: meta-frontend
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-frontend
-          tags: |
-            type=ref,event=branch
-            type=sha,prefix={{branch}}-
-            type=raw,value=latest,enable={{is_default_branch}}
-
-      - name: Build and push Frontend
-        uses: docker/build-push-action@v5
-        with:
-          context: ./frontend
-          file: ./docker/node/Dockerfile
-          push: true
-          tags: ${{ steps.meta-frontend.outputs.tags }}
-          labels: ${{ steps.meta-frontend.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Extract metadata for PHP-FPM
-        id: meta-php
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-php-fpm
-          tags: |
-            type=ref,event=branch
-            type=sha,prefix={{branch}}-
-            type=raw,value=latest,enable={{is_default_branch}}
-
-      - name: Build and push PHP-FPM
-        uses: docker/build-push-action@v5
-        with:
-          context: ./backend
-          file: ./docker/php/Dockerfile
-          push: true
-          tags: ${{ steps.meta-php.outputs.tags }}
-          labels: ${{ steps.meta-php.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Extract metadata for Nginx
-        id: meta-nginx
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-nginx
-          tags: |
-            type=ref,event=branch
-            type=sha,prefix={{branch}}-
-            type=raw,value=latest,enable={{is_default_branch}}
-
-      - name: Build and push Nginx
-        uses: docker/build-push-action@v5
-        with:
-          context: ./backend
-          file: ./docker/nginx/Dockerfile
-          push: true
-          tags: ${{ steps.meta-nginx.outputs.tags }}
-          labels: ${{ steps.meta-nginx.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  # ========================================================================
-  # SECURITY SCAN
-  # ========================================================================
-
-  security-scan:
-    name: Security Scan
+  secrets:
+    name: Aucun secret dans les fichiers
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@master
-        with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          format: 'sarif'
-          output: 'trivy-results.sarif'
-          severity: 'CRITICAL,HIGH'
-
-      - name: Upload Trivy results to GitHub Security
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: 'trivy-results.sarif'
-
-      - name: Run composer audit
-        run: |
-          cd backend && composer audit --format=json --no-interaction || true
-
-      - name: Run npm audit
-        run: |
-          cd frontend && npm audit --json || true
-
-  # ========================================================================
-  # DEPLOY
-  # ========================================================================
-
-  deploy-staging:
-    name: Deploy to Staging
-    runs-on: ubuntu-latest
-    needs: [backend-test, frontend-test, e2e-test, docker-build, security-scan]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
-    environment: staging
-    steps:
-      - name: Deploy to Staging
-        run: |
-          echo "Deploying to staging environment..."
-          # Add your staging deployment commands here
-          # Example: ssh deploy@staging.caba.business ./deploy.sh
-
-  deploy-production:
-    name: Deploy to Production
-    runs-on: ubuntu-latest
-    needs: [backend-test, frontend-test, e2e-test, docker-build, security-scan]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    environment: production
-    steps:
-      - name: Deploy to Production
-        run: |
-          echo "Deploying to production environment..."
-          # Add your production deployment commands here
-          # Example: ssh deploy@caba.business ./deploy.sh
-
-  # ========================================================================
-  # NOTIFICATIONS
-  # ========================================================================
-
-  notify:
-    name: Notify
-    runs-on: ubuntu-latest
-    needs: [backend-test, frontend-test, e2e-test, security-scan]
-    if: always()
-    steps:
-      - name: Send Slack notification
-        if: env.SLACK_WEBHOOK_URL != ''
-        uses: 8398a7/action-slack@v3
-        with:
-          status: ${{ job.status }}
-          channel: '#deployments'
-          text: 'CI/CD Pipeline completed'
-        env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      - uses: actions/checkout@v4
+      - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 dir /repo --redact --no-banner
