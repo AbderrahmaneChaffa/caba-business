@@ -5,6 +5,36 @@
 
 ---
 
+## [0.18.0] - 2026-12-28 (phase 12 : abonnements)
+
+### Ajouté
+- Page « Abonnement » : offre en cours, consommation, offres avec le montant exact à payer, historique des paiements.
+- Paiement par virement : compte à créditer, motif à recopier, envoi du justificatif, suivi jusqu'à la réponse.
+- Renouvellement, passage à une offre plus grande ou plus petite, retour à l'offre gratuite. Les jours déjà payés sont déduits.
+- Administration : page « Paiements » pour vérifier un virement, montants reçus par mois et par offre, espaces non payés, compte à créditer dans les réglages.
+- Rappels par e-mail avant et après la fin d'un essai ou d'une période payée.
+- Droits « Voir l'abonnement et les paiements » et « Payer et changer d'offre » dans l'écran des rôles.
+- Comptes de démonstration : paiements fictifs dans chaque état.
+
+### Modifié
+- **Un essai fini ne ferme plus l'espace** : tout se lit et s'exporte, mais rien ne s'enregistre. Un bandeau l'explique sur chaque page.
+- Une période payée dépassée laisse 7 jours avant la lecture seule.
+- L'enregistrement d'une opération de change demande une offre qui la comprend, donc pas l'offre gratuite.
+- La page des tarifs n'annonce plus deux fonctions qui n'existent pas (analyses avancées, accès API).
+- La modification d'une offre ne montre plus que les réglages qui ont un effet.
+- La liste des modules à venir disparaît : ils sont tous ouverts.
+
+### Sécurité
+- Le montant d'un paiement est calculé par le serveur ; ce que le navigateur envoie est ignoré.
+- Les justificatifs sont hors du site public, lisibles par l'espace concerné et par l'administration seulement.
+- Le compte bancaire de la plateforme n'est montré qu'aux commerçants connectés.
+
+### Migration
+- `2026_12_28_110000_prepare_subscriptions` : ajoute des colonnes et des contraintes aux abonnements et aux paiements. Aucune donnée supprimée.
+- Le planificateur lance `subscriptions:advance` toutes les heures.
+
+---
+
 ## [0.17.0] - 2026-12-27 (phase 11 : rapports et exports)
 
 ### Ajouté

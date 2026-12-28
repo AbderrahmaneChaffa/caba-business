@@ -22,7 +22,7 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | 9 | Rentabilité, prix de vente, marges | **Terminée** (27 décembre 2026) | 5, 7 |
 | 10 | IA : voix, extraction, OCR | **Développée** (27 décembre 2026) ; lecture réelle à vérifier avec votre clé NVIDIA | 3, 4, 7 |
 | 11 | Rapports et exports | **Terminée** (27 décembre 2026) | 9 |
-| 12 | Abonnements et paiements SaaS | Partielle | 0 |
+| 12 | Abonnements et paiements SaaS | **Terminée** (28 décembre 2026) | 0 |
 | 13 | PWA, synchronisation, notifications | Partielle | 3, 4 |
 | 14 | Sécurité, performances, production | Partielle | toutes |
 
@@ -129,7 +129,6 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 - Logo et identité de l'entreprise : prévus avec les factures (phase 8), qui les utiliseront.
 - Céder un espace à une autre personne, ou le supprimer, n'est pas proposé à l'écran.
 - Le journal dit quelle fiche a changé. Les valeurs avant et après sont enregistrées mais pas affichées.
-- Les droits des modules à venir (ventes, factures, etc.) s'ajouteront à l'écran des rôles quand ces modules ouvriront.
 
 ### Phase 5 ter : administration de la plateforme
 
@@ -144,7 +143,6 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 **Résultat** : critères vérifiés par 22 tests d'API sur PostgreSQL et par un parcours complet dans un navigateur, de l'activation du téléphone au refus de lecture après l'arrêt de l'accès. [Règles](docs/REGLES_METIER.md#administration-de-la-plateforme).
 
 **Limites connues**
-- Justificatifs de paiement, demandes de changement d'offre et revenus encaissés arrivent avec la phase 12. D'ici là, seul le montant attendu est affiché.
 - Une offre se modifie ou se retire de la vente ; en créer une cinquième demande une intervention sur le serveur.
 - Les annonces s'affichent dans l'application ; elles ne partent ni par e-mail ni en notification (phase 13).
 
@@ -260,9 +258,29 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 
 ### Phase 12 : abonnements
 
-Changement d'offre demandé par le commerçant, paiement par virement avec justificatif, validation et revenus encaissés dans l'administration, limites et fonctions par offre, lecture seule à l'expiration.
+**Compris**
+- Page « Abonnement » : offre en cours, consommation, offres disponibles avec le montant exact à payer, paiements.
+- Paiement par virement avec justificatif, vérifié par l'administration. Renouvellement, changement d'offre, retour à l'offre gratuite.
+- Lecture seule quand l'essai est fini ou que la période payée est dépassée de 7 jours.
+- Administration : paiements à vérifier, montants reçus par mois et par offre, espaces non payés, compte à créditer.
+- Rappels par e-mail avant et après chaque échéance.
+- Fonctions réservées à certaines offres, vérifiées par l'API.
 
 **Validé si** : un compte expiré garde l'accès à ses données et à leur export, mais ne peut plus rien créer.
+
+**Résultat** : critère vérifié en appelant toutes les routes de l'API avec un compte expiré : chaque lecture passe, chaque écriture est refusée. Un parcours dans un navigateur va de l'inscription au paiement validé, à la lecture seule, puis à l'offre gratuite. [Règles](docs/REGLES_METIER.md#abonnement).
+
+**À faire de votre côté**
+- Saisir le compte bancaire à créditer dans Administration > Réglages. Sans lui, personne ne peut payer.
+
+**À confirmer**
+- L'offre gratuite n'enregistre pas d'opération de change, comme le prévoit sa fiche. Les achats en devise y restent possibles.
+- Les exports restent ouverts à toutes les offres.
+
+**Limites connues**
+- Pas de paiement en ligne (CIB, Edahabia) : il demande un contrat avec un prestataire. L'emplacement est prévu dans le code.
+- Pas de facture pour l'abonnement lui-même : ses mentions sont à définir avec un comptable.
+- Un paiement partiel ne se complète pas : l'administration l'accepte tel quel ou le refuse.
 
 ### Phase 13 : PWA et notifications
 

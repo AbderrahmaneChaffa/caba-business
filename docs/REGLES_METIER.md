@@ -287,6 +287,47 @@ docker compose exec php-fpm php artisan ai:check
 - Le journal enregistre les créations, modifications et suppressions, avec leur auteur. Il ne contient jamais le lien d'une invitation. Seuls le propriétaire et l'administrateur le lisent.
 - Les totaux d'un espace sont toujours en dinars. Le fuseau horaire sert à déterminer la date du jour.
 
+## Abonnement
+
+**Ce que l'accès permet**
+
+| Situation | Lire et exporter | Enregistrer |
+|---|---|---|
+| Essai en cours, offre payée, offre gratuite | Oui | Oui |
+| Période payée finie depuis 7 jours au plus | Oui | Oui, avec un avertissement |
+| Période payée finie depuis plus de 7 jours | Oui | Non |
+| Essai fini | Oui | Non |
+| Espace résilié ou suspendu par l'administration | Non | Non |
+
+- En lecture seule, il reste possible de payer, de changer d'offre, de retirer une personne de l'équipe et de fermer un accès du support. Tout le reste est refusé par l'API, pas seulement caché.
+- Rien n'est jamais supprimé, ni à l'expiration ni en passant à une offre plus petite. Ce qui dépasse la limite reste lisible ; on ne peut plus en ajouter.
+
+**Changer d'offre**
+- Offre plus chère, ou première offre payée : elle commence quand l'administration valide le paiement. Les jours d'essai restants s'ajoutent. Les jours déjà payés et non utilisés sont déduits du prix, au prorata, au dinar supérieur.
+- Si les jours déjà payés valent plus que la nouvelle offre, rien n'est à payer et la période s'allonge d'autant.
+- Offre moins chère, autre période de paiement ou arrêt : à la fin de la période payée. Le changement s'annule tant qu'il n'a pas eu lieu.
+- L'offre gratuite n'a pas de fin. Un espace en lecture seule peut y passer aussitôt.
+- L'équipe doit tenir dans la nouvelle offre. Sinon le changement est refusé et l'écran dit combien de personnes retirer.
+
+**Payer**
+- Le montant est toujours calculé par le serveur, jamais reçu du navigateur.
+- Le paiement se fait par virement : l'écran donne le compte à créditer et le motif à recopier, puis demande le justificatif (photo ou PDF).
+- Un seul paiement ouvert à la fois. Tant que rien n'est envoyé, choisir une autre offre le remplace. Un paiement en vérification bloque les autres jusqu'à la réponse.
+- Un justificatif refusé affiche son motif et peut être remplacé. Les fichiers précédents sont conservés.
+- Renouveler avant la fin ajoute une période à la suite. Payer en retard ouvre une période à la date de validation : les jours en lecture seule ne sont pas facturés.
+- Seul le propriétaire paie et change d'offre. L'administrateur et le gestionnaire voient l'abonnement et les paiements.
+
+**Vérifier un paiement (administration)**
+- Le compte à créditer se saisit dans Administration > Réglages. Tant qu'il est vide, l'écran demande au commerçant de ne rien virer.
+- Accepter demande le montant réellement reçu. Un montant différent de celui attendu est signalé, sans bloquer.
+- Accepter sans justificatif demande une note. Refuser demande un motif, envoyé au commerçant.
+- « Reçu » additionne les montants saisis à l'acceptation, au mois de l'acceptation.
+- Chaque décision est inscrite au journal de la plateforme.
+
+**Rappels par e-mail au propriétaire** : 3 jours avant la fin de l'essai, 7 jours avant la fin d'une période payée, à la fin de chacun, et à chaque décision sur un paiement. Une seule fois par échéance.
+
+**Fonctions selon l'offre** : assistant, dictée, lecture de photos et enregistrement des opérations de change. Les autres modules sont ouverts à toutes les offres, dans leurs limites de voyages, de produits, de personnes et de fichiers.
+
 ## Administration de la plateforme
 
 Le rôle `SuperAdmin` appartient à la plateforme, pas à un espace. Il se donne et se retire uniquement depuis le serveur :
@@ -307,7 +348,7 @@ docker compose exec php-fpm php artisan platform:admin list
 - Le journal de la plateforme ne s'efface pas et ne se modifie pas : la base le refuse, pas seulement l'application.
 - Suspendre un compte ou un espace ne supprime rien.
 - Limite d'une offre modifiée : effet immédiat pour tous les abonnés. Prix modifié : seulement les prochains abonnements.
-- « Attendu par mois » additionne les abonnements actifs (un abonnement annuel compte pour un douzième). Ce n'est pas un encaissement.
+- « Reçu ce mois-ci » vient des paiements acceptés. Le montant « attendu » additionne les abonnements actifs (un abonnement annuel compte pour un douzième).
 
 ## Pièces jointes
 
