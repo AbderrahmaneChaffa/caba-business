@@ -16,6 +16,7 @@ import { admin } from './modules/admin';
 import { team } from './modules/team';
 import { platform } from './modules/platform';
 import { subscription } from './modules/subscription';
+import { market } from './modules/market';
 import { store } from './modules/store';
 import { trips } from './modules/trips';
 
@@ -509,6 +510,7 @@ export const ar: Messages = {
 
   ...assistant.ar,
   ...trips.ar,
+  ...market.ar,
   ...store.ar,
   ...inventory.ar,
   ...purchases.ar,

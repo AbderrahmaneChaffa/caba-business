@@ -6,6 +6,7 @@ import { Button } from '../shared/components/Button';
 import { LanguageSwitcher } from '../shared/components/LanguageSwitcher';
 import { Logo } from '../shared/components/Logo';
 import { PWAUpdateBanner } from '../shared/components/PWAUpdateBanner';
+import { useFeatures } from '../shared/hooks/useFeatures';
 import { useI18n } from '../shared/i18n/I18nProvider';
 import type { MessageId } from '../shared/i18n/messages/fr';
 
@@ -60,6 +61,7 @@ export function PublicLayout() {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const marketIsOpen = useFeatures().online_store === 'available';
   const linkClass =
     'rounded-lg px-3 py-2.5 text-sm font-medium text-navy-100 transition-colors hover:text-white';
 
@@ -77,6 +79,11 @@ export function PublicLayout() {
                 {t(id)}
               </Link>
             ))}
+            {marketIsOpen && (
+              <Link to="/market" className={linkClass}>
+                Caba Market
+              </Link>
+            )}
           </nav>
           <LanguageSwitcher inverted />
           <div className="hidden items-center gap-2 lg:flex">
@@ -105,6 +112,11 @@ export function PublicLayout() {
                   {t(id)}
                 </Link>
               ))}
+              {marketIsOpen && (
+                <Link to="/market" onClick={close} className={linkClass}>
+                  Caba Market
+                </Link>
+              )}
             </nav>
             <div className="mt-3 flex flex-col gap-2">
               <AccountLinks onNavigate={close} stacked />

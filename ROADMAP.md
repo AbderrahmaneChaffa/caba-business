@@ -335,10 +335,10 @@ La place de marché publique, posée sur les produits, le stock et les ventes ex
 | 1 | Architecture | Terminée |
 | 2 | Boutiques | Terminée |
 | 3 | Publication des produits | Terminée |
-| 4 | Interface publique | En cours |
-| 5 | Recherche et navigation | En cours |
-| 6 | Panier et commandes | À faire |
-| 7 | Stock et ventes | À faire |
+| 4 | Interface publique | Terminée |
+| 5 | Recherche et navigation | Terminée |
+| 6 | Panier et commandes | En cours |
+| 7 | Stock et ventes | En cours |
 | 8 | Espace client | À faire |
 | 9 | Administration | À faire |
 | 10 | Livraison et paiements | À faire |

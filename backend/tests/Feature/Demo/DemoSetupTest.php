@@ -1,6 +1,7 @@
 <?php
 
 use App\Demo\DemoAccounts;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Artisan;
@@ -13,6 +14,7 @@ require_once __DIR__ . '/../Catalog/helpers.php';
 beforeEach(function () {
     Storage::fake('local');
     Storage::fake('private');
+    Storage::fake('media');
 });
 
 /** @return array<string, string> adresse => mot de passe, lus dans le fichier local */
@@ -26,7 +28,7 @@ function demoPasswords(): array
 /** @return array<string, int> nombre de lignes par table */
 function demoCounts(): array
 {
-    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'roles', 'audit_logs', 'platform_logs', 'announcements', 'support_accesses', 'subscriptions', 'warehouses', 'purchase_receptions', 'inventory_batches', 'stock_movements', 'inventory_adjustments', 'inventory_transfers', 'customers', 'sales', 'sale_items', 'sale_payments', 'sale_returns', 'invoices', 'product_prices', 'payment_proofs', 'notifications'];
+    $tables = ['users', 'workspaces', 'workspace_members', 'suppliers', 'products', 'trips', 'trip_budgets', 'exchange_rates', 'currency_exchanges', 'purchases', 'purchase_items', 'purchase_payments', 'roles', 'audit_logs', 'platform_logs', 'announcements', 'support_accesses', 'subscriptions', 'warehouses', 'purchase_receptions', 'inventory_batches', 'stock_movements', 'inventory_adjustments', 'inventory_transfers', 'customers', 'sales', 'sale_items', 'sale_payments', 'sale_returns', 'invoices', 'product_prices', 'payment_proofs', 'notifications', 'stores', 'listings', 'product_images'];
 
     return array_combine($tables, array_map(fn (string $table) => DB::table($table)->count(), $tables));
 }
@@ -204,11 +206,21 @@ it('tells each member what awaits them, once', function () {
     $received = fn (string $role) => DB::table('notifications')->join('users', 'users.id', '=', 'notifications.user_id')
         ->where('email', DemoAccounts::MEMBERS[$role][1])->orderBy('type')->pluck('type')->unique()->values()->all();
 
-    expect($received('owner'))->toBe(['expense_submitted', 'late_customers', 'low_stock'])
+    expect($received('owner'))->toBe(['expense_submitted', 'late_customers', 'low_stock', 'store_status'])
         ->and($received('accountant'))->toBe(['expense_submitted', 'late_customers'])
         ->and($received('staff'))->not->toContain('late_customers', 'expense_submitted');
 
     $count = DB::table('notifications')->count();
     $this->artisan('notifications:daily')->assertSuccessful();
     expect(DB::table('notifications')->count())->toBe($count);
+});
+
+it('opens a public store on the demo products, one of them sold out', function () {
+    SystemSetting::store(['market_open' => true]);
+    Artisan::call('demo:setup');
+
+    $home = $this->getJson('/api/v1/market/home')->assertOk();
+    expect($home->json('data.stores.*.slug'))->toBe(['caba-demo'])->and($home->json('data.promotions'))->toHaveCount(1);
+    $offers = collect($this->getJson('/api/v1/market/listings')->json('data'))->pluck('availability', 'title');
+    expect($offers)->toHaveCount(4)->and($offers['Lampe de bureau LED orientable'])->toBe('out')->and($offers['Coque de téléphone souple'])->toBe('in_stock');
 });

@@ -2,7 +2,6 @@ import type {
   ListedProduct,
   Listing,
   ListingDetails,
-  MarketInfo,
   Paginated,
   ProductPhoto,
   StoreAction,
@@ -92,6 +91,3 @@ export const photosApi = {
   remove: (workspaceId: string, productId: string, id: string) =>
     photos(apiClient.delete(url(workspaceId, `products/${productId}/images/${id}`))),
 };
-
-export const marketInfo = async () =>
-  (await apiClient.get<{ data: MarketInfo }>('/market')).data.data;

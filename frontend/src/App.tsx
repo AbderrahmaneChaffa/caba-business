@@ -148,6 +148,9 @@ const Team = lazy(() => import('./modules/team/Team').then((m) => ({ default: m.
 // Administration de la plateforme : un seul fichier, que les commerçants ne téléchargent jamais
 const Admin = lazy(() => import('./modules/administration/AdminRoutes'));
 
+// Pages publiques de Caba Market : un seul fichier, à part de l'application des commerçants
+const Market = lazy(() => import('./modules/market/MarketRoutes'));
+
 // Compte
 const Login = lazy(() => import('./modules/auth/Login').then((m) => ({ default: m.Login })));
 const Register = lazy(() =>
@@ -196,6 +199,7 @@ export function AppRoutes() {
         <Route element={<PublicLayout />}>
           <Route index element={<Home />} />
         </Route>
+        <Route path="market/*" element={<Market />} />
 
         <Route element={<AuthLayout />}>
           <Route element={<GuestOnly />}>

@@ -35,6 +35,20 @@ export default {
           900: '#134e4a',
           950: '#042f2e',
         },
+        // Caba Market : l'accent des pages publiques, à côté du bleu nuit commun
+        market: {
+          50: '#fff6ed',
+          100: '#ffead4',
+          200: '#ffd2a8',
+          300: '#ffb270',
+          400: '#ff8a3d',
+          500: '#f96a16',
+          600: '#ea510c',
+          700: '#c23c0c',
+          800: '#9a3112',
+          900: '#7c2b12',
+          950: '#431307',
+        },
         // Financial colors
         profit: {
           50: '#f0fdf4',

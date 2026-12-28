@@ -13,6 +13,9 @@ La vitrine publique reste fermée tant que l'administration ne l'ouvre pas. [Con
 - **Boutique en ligne** dans l'espace du commerçant : nom, adresse web, logo, bannière, coordonnées, livraison, retrait, et un tarif par wilaya livrée. L'écran liste ce qui manque avant de demander l'ouverture.
 - **Annonces** : un produit du catalogue se met en vente en ligne sans être ressaisi. Titre, description, caractéristiques, prix public, promotion datée, variantes, quantité maximale.
 - **Photos des produits**, redessinées par le serveur : l'original et sa position GPS ne sont pas gardés.
+- **Vitrine publique** à l'adresse `/market` : accueil, catégories, promotions, nouveautés, boutiques, fiches produit avec le tarif de livraison de la wilaya choisie. Français, arabe et anglais, téléphone, tablette et ordinateur.
+- **Recherche** qui accepte les accents oubliés et les fautes de frappe, filtres par catégorie, prix, disponibilité et promotion, tris. L'adresse d'une recherche se partage.
+- `demo:setup` crée une boutique fictive avec quatre annonces.
 - Trois droits : gérer la boutique, gérer les annonces, traiter les commandes en ligne.
 
 ### Sécurité

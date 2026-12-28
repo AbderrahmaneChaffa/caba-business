@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { marketInfo, queryKeys } from '../../services/api';
+import { marketApi, queryKeys } from '../../services/api';
 import type { Option } from '../components/ui/options';
 import { useI18n } from '../i18n/I18nProvider';
 import type { MarketCategory } from '../types';
 
 /** Wilayas, catégories publiques et ouverture de Caba Market. */
 export const useMarketInfo = () =>
-  useQuery({ queryKey: queryKeys.market('info'), queryFn: marketInfo });
+  useQuery({ queryKey: queryKeys.market('info'), queryFn: marketApi.info });
 
 export function useMarketNames() {
   const { locale } = useI18n();

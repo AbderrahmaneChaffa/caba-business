@@ -181,3 +181,87 @@ export interface ListedProduct {
   variants: Pick<ProductVariant, 'id' | 'name' | 'is_active'>[];
   images: ProductPhoto[];
 }
+
+/* ---------- Pages publiques : ce que l'API donne à tout visiteur ---------- */
+
+export type Availability = 'in_stock' | 'low' | 'out';
+
+/** Prix du jour. « regular_price » est le prix barré, quand il y a une promotion. */
+interface OfferPrice {
+  price: string;
+  regular_price: string | null;
+  availability: Availability;
+  /** Donné seulement quand il ne reste presque rien. */
+  left: number | null;
+}
+
+export interface OfferCard extends SoldBy, OfferPrice {
+  id: string;
+  slug: string;
+  title: string;
+  /** Des variantes à des prix différents : « à partir de ». */
+  has_range: boolean;
+  has_variants: boolean;
+  promo_until: string | null;
+  image: SizedPicture | null;
+  store: { slug: string; name: string };
+  category: Omit<MarketCategory, 'id'> | null;
+}
+
+export interface OfferVariant extends OfferPrice {
+  id: string;
+  name: string;
+}
+
+export interface Offer extends Omit<OfferCard, 'store'> {
+  description: string | null;
+  details: { label: string; value: string }[] | null;
+  published_at: string;
+  images: SizedPicture[];
+  variants: OfferVariant[];
+  store: Pick<ShopCard, 'slug' | 'name' | 'headline' | 'wilaya' | 'logo'> & ShopDelivery;
+  similar: OfferCard[];
+}
+
+export interface ShopCard {
+  slug: string;
+  name: string;
+  headline: string | null;
+  wilaya: number | null;
+  logo: Picture | null;
+  banner: Picture | null;
+}
+
+export interface ShopDelivery {
+  delivery_enabled: boolean;
+  pickup_enabled: boolean;
+  free_delivery_from: string | null;
+  rates: DeliveryRate[];
+}
+
+export interface Shop
+  extends
+    ShopCard,
+    ShopDelivery,
+    Pick<
+      Store,
+      | 'description'
+      | 'phone'
+      | 'whatsapp'
+      | 'email'
+      | 'commune'
+      | 'address'
+      | 'legal_name'
+      | 'registry_number'
+      | 'tax_number'
+      | 'delivery_note'
+      | 'pickup_note'
+    > {}
+
+export interface MarketHome {
+  popular: OfferCard[];
+  newest: OfferCard[];
+  promotions: OfferCard[];
+  stores: ShopCard[];
+  categories: (Omit<MarketCategory, 'id'> & { listings_count: number })[];
+}

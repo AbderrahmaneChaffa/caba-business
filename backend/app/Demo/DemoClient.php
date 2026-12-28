@@ -62,9 +62,9 @@ class DemoClient
     /**
      * @return array<string, mixed>
      */
-    public function upload(string $path, UploadedFile $file, string $type, string $as = 'owner'): array
+    public function upload(string $path, UploadedFile $file, ?string $type = null, string $as = 'owner'): array
     {
-        return $this->send('POST', $path, ['type' => $type], $as, $file);
+        return $this->send('POST', $path, $type === null ? [] : ['type' => $type], $as, $file);
     }
 
     /**

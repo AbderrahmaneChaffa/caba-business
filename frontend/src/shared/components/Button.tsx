@@ -8,6 +8,9 @@ const VARIANTS = {
   primary:
     'bg-navy-900 text-white hover:bg-navy-800 focus-visible:ring-navy-500 dark:bg-teal-400 dark:text-navy-950 dark:hover:bg-teal-300',
   accent: 'bg-teal-400 text-navy-950 hover:bg-teal-300 focus-visible:ring-teal-300',
+  /** Action principale des pages publiques de Caba Market. */
+  market:
+    'bg-market-700 text-white hover:bg-market-800 focus-visible:ring-market-500 dark:bg-market-400 dark:text-navy-950 dark:hover:bg-market-300',
   secondary:
     'bg-neutral-100 text-neutral-900 hover:bg-neutral-200 focus-visible:ring-neutral-500 dark:bg-neutral-800 dark:text-neutral-50 dark:hover:bg-neutral-700',
   outline:
