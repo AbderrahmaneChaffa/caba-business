@@ -56,7 +56,8 @@ powershell -ExecutionPolicy Bypass -File scripts\init-env.ps1
 `.env` is read by Docker Compose, `backend/.env` by Laravel. `DB_PASSWORD` and `REDIS_PASSWORD`
 must be identical in both. Neither file is ever committed.
 
-`NVIDIA_API_KEY` stays empty until the AI modules exist.
+`NVIDIA_API_KEY` stays empty until you own a real key: the AI functions then show « Bientôt disponible »
+and nothing is sent. Never write a sample value there.
 
 ### 2.3 First Start
 

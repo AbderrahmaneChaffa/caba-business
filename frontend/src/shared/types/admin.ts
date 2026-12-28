@@ -233,10 +233,21 @@ export interface PlatformSettings {
   registrations_open: boolean;
   support_email: string | null;
   support_phone: string | null;
+  features: Record<FeatureId, FeatureState>;
 }
 
+/** Fonctions annoncées dont l'ouverture dépend du serveur (backend/config/features.php). */
+export type FeatureId =
+  | 'voice_entry'
+  | 'invoice_reading'
+  | 'business_assistant'
+  | 'document_recognition'
+  | 'price_suggestions';
+/** `disabled` : coupée un moment par l'administration. `coming_soon` : prévue, pas encore ouverte. */
+export type FeatureState = 'available' | 'disabled' | 'coming_soon';
+
 /** Les mêmes, avec ceux que seule l'administration connaît. */
-export interface AdminPlatformSettings extends PlatformSettings {
+export interface AdminPlatformSettings extends Omit<PlatformSettings, 'features'> {
   ai_enabled: boolean;
   transfer_holder: string | null;
   transfer_bank: string | null;

@@ -11,8 +11,6 @@ export const assistant = translations(
 
     'assistant.subtitle':
       'Dites ou photographiez une opération : son formulaire s’ouvre déjà rempli. Rien n’est enregistré sans vous.',
-    'assistant.unavailable':
-      'L’assistant n’est pas disponible pour le moment. Tout le reste de l’application fonctionne.',
     'assistant.notInPlan': 'Votre offre ne comprend pas l’assistant.',
     'assistant.voiceNotInPlan':
       'Votre offre ne comprend pas le bouton Dicter. Le micro du clavier de votre téléphone fait le même travail dans le champ de texte.',
@@ -142,8 +140,6 @@ export const assistant = translations(
 
     'assistant.subtitle':
       'Say or photograph an operation and its form opens already filled in. Nothing is saved without you.',
-    'assistant.unavailable':
-      'The assistant is not available right now. The rest of the application works as usual.',
     'assistant.notInPlan': 'Your plan does not include the assistant.',
     'assistant.voiceNotInPlan':
       'Your plan does not include the Dictate button. Your phone keyboard’s microphone does the same job in the text field.',
@@ -271,7 +267,6 @@ export const assistant = translations(
     'error.featureNotInPlan': 'عرضك لا يشمل هذه الوظيفة.',
 
     'assistant.subtitle': 'قل العملية أو صوّرها: تُفتح استمارتها معبأة. لا يُسجَّل أي شيء بدونك.',
-    'assistant.unavailable': 'المساعد غير متاح حاليًا. بقية التطبيق تعمل كالمعتاد.',
     'assistant.notInPlan': 'عرضك لا يشمل المساعد.',
     'assistant.voiceNotInPlan':
       'عرضك لا يشمل زر الإملاء. ميكروفون لوحة مفاتيح هاتفك يقوم بالعمل نفسه في خانة النص.',

@@ -55,11 +55,11 @@ x-app: &app
     MAIL_ENCRYPTION: ${MAIL_ENCRYPTION-tls}
     MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?absent de .env.production}
     MAIL_FROM_NAME: Caba Business
+    # Facultatif : sans cle, les fonctions d'IA s'affichent « Bientot disponible »
+    AI_PROVIDER: ${AI_PROVIDER:-nvidia}
     NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
-    NVIDIA_MODEL: ${NVIDIA_MODEL:-nvidia/nemotron-3-ultra-550b-a55b}
-    NVIDIA_VISION_MODEL: ${NVIDIA_VISION_MODEL:-nvidia/nemotron-3.5-super-vl-120b-a12b}
-    AI_PRICE_INPUT: ${AI_PRICE_INPUT:-0}
-    AI_PRICE_OUTPUT: ${AI_PRICE_OUTPUT:-0}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    OPENAI_MODEL: ${OPENAI_MODEL:-}
     BACKUP_STATUS: /var/backup-status
     BACKUP_EVERY_MINUTES: ${BACKUP_EVERY_MINUTES:-30}
     ALERT_EMAIL: ${ALERT_EMAIL:-}

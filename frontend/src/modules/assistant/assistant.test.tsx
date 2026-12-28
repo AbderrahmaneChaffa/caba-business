@@ -19,7 +19,13 @@ import {
   purchase,
   supplier,
 } from '../../test/catalogData';
-import { apiError, connectedRoutes, fakeApi, makeWorkspace } from '../../test/fakeApi';
+import {
+  apiError,
+  connectedRoutes,
+  fakeApi,
+  makePlatform,
+  makeWorkspace,
+} from '../../test/fakeApi';
 import { priceAdvice, profitOverview, tripProfit } from '../../test/profitData';
 import { currentPath, openSession, renderApp, resetBrowser } from '../../test/renderApp';
 import { customer, customerOption, sale, saleHint } from '../../test/saleData';
@@ -472,10 +478,48 @@ describe('une question', () => {
 });
 
 describe('disponibilité', () => {
-  it('propose la saisie à la main quand le service est arrêté', async () => {
-    fakeApi(routes(OWNER, assistantStatus({ available: false })));
+  const SOON = {
+    voice_entry: 'coming_soon',
+    invoice_reading: 'coming_soon',
+    business_assistant: 'coming_soon',
+    document_recognition: 'coming_soon',
+    price_suggestions: 'coming_soon',
+  } as const;
+  const planned = () => screen.getByRole('region', { name: 'Ce que l’assistant fera pour vous' });
+
+  it('annonce les fonctions prévues tant qu’aucun service n’est branché', async () => {
+    const calls = fakeApi({
+      ...routes(OWNER, assistantStatus({ state: 'coming_soon' })),
+      'GET /platform': { body: { data: makePlatform({ features: SOON }) } },
+    });
     renderApp('/assistant');
-    expect(await screen.findByText(/L’assistant n’est pas disponible/)).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Ce que l’assistant fera pour vous' });
+    expect(within(planned()).getAllByText('Bientôt disponible')).toHaveLength(5);
+    // Rien ne laisse croire qu'une phrase, une dictée ou une photo sera lue
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Préparer|Dicter|photo/ })).not.toBeInTheDocument();
+    expect(calls.to(`GET ${WS}/assistant/usage`)).toHaveLength(0);
+    expect(screen.getByRole('link', { name: 'Nouvel achat' })).toHaveAttribute(
+      'href',
+      '/purchases/new'
+    );
+    expect(screen.getByRole('link', { name: /^Assistant.*Bientôt/ })).toBeInTheDocument();
+  });
+
+  it('propose la saisie à la main quand l’administration a mis l’assistant en pause', async () => {
+    fakeApi({
+      ...routes(OWNER, assistantStatus({ state: 'disabled' })),
+      'GET /platform': {
+        body: {
+          data: makePlatform({
+            features: { ...SOON, voice_entry: 'disabled', invoice_reading: 'disabled' },
+          }),
+        },
+      },
+    });
+    renderApp('/assistant');
+    await screen.findByText(/en pause le temps d’une vérification/);
+    expect(within(planned()).getAllByText('En pause')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Préparer' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Nouvel achat' })).toHaveAttribute(
       'href',

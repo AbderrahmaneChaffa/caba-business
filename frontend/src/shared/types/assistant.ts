@@ -1,11 +1,11 @@
+import type { FeatureState } from './admin';
 import type { Product } from './catalog';
 
 /** Ce que l'offre comprend : phrases écrites, dictée, photos. */
 export type AssistantUse = 'text' | 'voice' | 'document';
 
 export interface AssistantStatus {
-  /** Faux : service non configuré ou coupé par l'administration. */
-  available: boolean;
+  state: FeatureState;
   /** Entreprise qui reçoit les phrases et les photos. */
   provider: string;
   features: Record<AssistantUse, boolean>;

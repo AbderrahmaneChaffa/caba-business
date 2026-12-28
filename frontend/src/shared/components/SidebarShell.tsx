@@ -11,6 +11,8 @@ interface SidebarLinkProps {
   label: string;
   /** Actif seulement à cette adresse exacte, pas sur les pages qu'elle contient. */
   exact?: boolean;
+  /** Précision courte à côté du nom : « Bientôt », nombre en attente… */
+  note?: string | undefined;
   onNavigate?: (() => void) | undefined;
 }
 
@@ -19,6 +21,7 @@ export function SidebarLink({
   icon: Icon,
   label,
   exact = false,
+  note,
   onNavigate,
 }: SidebarLinkProps) {
   return (
@@ -35,6 +38,11 @@ export function SidebarLink({
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
       {label}
+      {note && (
+        <span className="ms-auto rounded-full bg-white/10 px-2 py-0.5 text-xs font-normal text-navy-100">
+          {note}
+        </span>
+      )}
     </NavLink>
   );
 }

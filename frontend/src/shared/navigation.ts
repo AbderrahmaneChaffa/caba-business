@@ -21,6 +21,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { MessageId } from './i18n/messages/fr';
+import type { FeatureId } from './types';
 
 export interface OpenModule {
   label: MessageId;
@@ -28,6 +29,8 @@ export interface OpenModule {
   icon: LucideIcon;
   /** Une de ces permissions suffit. Absent : ouvert à tout membre. */
   permissions?: string[];
+  /** Fonction dont l'état s'affiche à côté du nom tant qu'elle n'est pas ouverte. */
+  feature?: FeatureId;
 }
 
 /** Modules de l'espace, affichés selon les permissions du membre. */
@@ -37,6 +40,7 @@ export const OPEN_MODULES: OpenModule[] = [
     href: '/assistant',
     icon: Sparkles,
     permissions: ['use_ai_extraction', 'use_voice_assistant'],
+    feature: 'business_assistant',
   },
   { label: 'module.trips', href: '/trips', icon: MapPin, permissions: ['view_trips'] },
   {

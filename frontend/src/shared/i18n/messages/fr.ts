@@ -1,6 +1,7 @@
 import { assistant } from './modules/assistant';
 import { costs } from './modules/costs';
 import { expenses } from './modules/expenses';
+import { features } from './modules/features';
 import { inventory } from './modules/inventory';
 import { purchases } from './modules/purchases';
 import { invoices } from './modules/invoices';
@@ -536,6 +537,7 @@ export const fr = {
   ...notifications.fr,
   ...costs.fr,
   ...expenses.fr,
+  ...features.fr,
   ...team.fr,
   ...platform.fr,
   ...subscription.fr,

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ChevronsUpDown, LayoutDashboard, ShieldCheck, UserRound } from 'lucide-react';
 import { useAuth } from '../../services/auth/AuthContext';
 import { useWorkspace } from '../../services/workspace/WorkspaceContext';
+import { useFeatures } from '../hooks/useFeatures';
 import { usePermissions } from '../hooks/usePermissions';
 import { useI18n } from '../i18n/I18nProvider';
 import { OPEN_MODULES } from '../navigation';
@@ -14,6 +15,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { user } = useAuth();
   const { currentWorkspace } = useWorkspace();
   const can = usePermissions();
+  const features = useFeatures();
 
   return (
     <SidebarShell
@@ -44,12 +46,13 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         onNavigate={onNavigate}
       />
       {OPEN_MODULES.filter(({ permissions }) => !permissions || can(...permissions)).map(
-        ({ href, icon, label }) => (
+        ({ href, icon, label, feature }) => (
           <SidebarLink
             key={href}
             href={href}
             icon={icon}
             label={t(label)}
+            note={feature && features[feature] === 'coming_soon' ? t('soon.short') : undefined}
             onNavigate={onNavigate}
           />
         )

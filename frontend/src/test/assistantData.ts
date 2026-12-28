@@ -18,7 +18,7 @@ export const heard = (overrides: Partial<Heard> = {}): Heard => ({
 });
 
 export const assistantStatus = (overrides: Partial<AssistantStatus> = {}): AssistantStatus => ({
-  available: true,
+  state: 'available',
   provider: 'NVIDIA',
   features: { text: true, voice: true, document: true },
   used: 12_000,

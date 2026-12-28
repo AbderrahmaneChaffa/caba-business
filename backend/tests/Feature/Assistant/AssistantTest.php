@@ -209,7 +209,7 @@ test('l\'offre, le quota du mois et l\'administration limitent l\'assistant', fu
     subscribe($this->company, 'free');
     $refused('FEATURE_NOT_IN_PLAN', 403);
     subscribe($this->company, 'starter');
-    expect($this->company->get('assistant')->json('data'))->toBe(['available' => true, 'provider' => 'NVIDIA', 'features' => ['text' => true, 'voice' => false, 'document' => false], 'used' => 0, 'maximum' => 50000]);
+    expect($this->company->get('assistant')->json('data'))->toBe(['state' => 'available', 'provider' => 'NVIDIA', 'features' => ['text' => true, 'voice' => false, 'document' => false], 'used' => 0, 'maximum' => 50000]);
     ($this->say)(['kind' => 'other'])->assertOk();
     ($this->photo)()->assertForbidden()->assertJsonPath('error.code', 'FEATURE_NOT_IN_PLAN');
 
@@ -220,15 +220,52 @@ test('l\'offre, le quota du mois et l\'administration limitent l\'assistant', fu
     ($this->say)(['kind' => 'other'])->assertOk();
 
     SystemSetting::store(['ai_enabled' => false]);
+    expect($this->company->get('assistant')->json('data.state'))->toBe('disabled');
     $refused('AI_UNAVAILABLE', 503);
-    SystemSetting::store(['ai_enabled' => true]);
-    foreach ([null, '', 'your_api_key_here'] as $key) {
-        config(['ai.providers.nvidia.key' => $key]);
-        // Laravel garde le controleur d'une requete a l'autre du meme test, avec la cle precedente
-        collect(Route::getRoutes())->each->flushController();
-        expect($this->company->get('assistant')->json('data.available'))->toBeFalse();
-        $refused('AI_UNAVAILABLE', 503);
+});
+
+test('sans cle valable, les fonctions d\'IA sont annoncees pour plus tard et aucun appel ne part', function () {
+    $keys = [null, '', '  ', 'your_nvidia_api_key', 'your_api_key_here', 'nvapi-xxxxxxxxxxxxxxxx', 'changeme', 'fake-key', 'test', '<cle>', 'nvapi-...'];
+    // Coupees ou non par l'administration, elles ne sont pas en panne : elles ne sont pas encore la
+    foreach ([true, false] as $enabled) {
+        SystemSetting::store(['ai_enabled' => $enabled]);
+
+        foreach ($keys as $key) {
+            // Plus d'appels qu'une personne n'en fait en une minute
+            Illuminate\Support\Facades\Cache::flush();
+            config(['ai.providers.nvidia.key' => $key]);
+            // Laravel garde le controleur d'une requete a l'autre du meme test, avec la cle precedente
+            collect(Route::getRoutes())->each->flushController();
+            expect($this->company->get('assistant')->json('data.state'))->toBe('coming_soon')
+                ->and(array_unique(array_values($this->getJson('/api/v1/platform')->json('data.features'))))->toBe(['coming_soon']);
+            ($this->say)(['kind' => 'other'])->assertForbidden()->assertJsonPath('error.code', 'FEATURE_COMING_SOON');
+            Http::assertNothingSent();
+            ($this->photo)()->assertForbidden()->assertJsonPath('error.code', 'FEATURE_COMING_SOON');
+            Http::assertNothingSent();
+        }
     }
+    expect(DB::table('ai_usage_logs')->count())->toBe(0);
+    $this->artisan('ai:check')->assertFailed();
+    Http::assertNothingSent();
+});
+
+test('l\'etat des fonctions suit la cle, le reglage et ce qui est vraiment developpe', function () {
+    $states = fn () => $this->getJson('/api/v1/platform')->assertOk()->json('data.features');
+    $soon = ['document_recognition' => 'coming_soon', 'price_suggestions' => 'coming_soon'];
+
+    expect($states())->toBe(['voice_entry' => 'available', 'invoice_reading' => 'available', 'business_assistant' => 'available', ...$soon]);
+    SystemSetting::store(['ai_enabled' => false]);
+    expect($states())->toBe(['voice_entry' => 'disabled', 'invoice_reading' => 'disabled', 'business_assistant' => 'disabled', ...$soon]);
+
+    // Un autre fournisseur se branche par la configuration seule
+    SystemSetting::store(['ai_enabled' => true]);
+    config(['ai.provider' => 'openai', 'ai.providers.nvidia.key' => null, 'ai.providers.openai.key' => 'sk-proj-2f8a41', 'ai.providers.openai.model' => 'modele-choisi']);
+    expect($states()['voice_entry'])->toBe('available');
+    collect(Route::getRoutes())->each->flushController();
+    Http::swap(new Illuminate\Http\Client\Factory());
+    Http::fake(['https://api.openai.com/v1/chat/completions' => Http::response(answer(['kind' => 'other']))]);
+    $this->company->post('assistant/text', ['text' => 'une phrase'])->assertOk();
+    Http::assertSent(fn (Request $request) => $request['model'] === 'modele-choisi' && $request->hasHeader('Authorization', 'Bearer sk-proj-2f8a41'));
 });
 
 test('une panne du service est retentee, puis annoncee sans bloquer le reste', function () {

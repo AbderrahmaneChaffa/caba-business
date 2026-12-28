@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { apiError, connectedRoutes, fakeApi, PLANS } from '../../test/fakeApi';
+import { apiError, connectedRoutes, fakeApi, makePlatform, PLANS } from '../../test/fakeApi';
 import { currentPath, openSession, renderApp, resetBrowser } from '../../test/renderApp';
 
 describe('page d’accueil', () => {
   beforeEach(resetBrowser);
 
   it('présente le produit, ses modules et les offres de l’API', async () => {
-    fakeApi({ 'GET /plans': { body: { plans: PLANS } } });
+    fakeApi({
+      'GET /plans': { body: { plans: PLANS } },
+      'GET /platform': { body: { data: makePlatform() } },
+    });
     renderApp('/');
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
@@ -28,6 +31,36 @@ describe('page d’accueil', () => {
     expect(screen.queryByText('Bientôt disponible')).not.toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: /Starter/ })).toBeInTheDocument();
     expect(screen.getByText(/990 DA/)).toBeInTheDocument();
+  });
+
+  it('annonce sans les vendre les fonctions qui ne sont pas encore ouvertes', async () => {
+    const platform = makePlatform();
+    const [plan] = PLANS;
+    fakeApi({
+      'GET /platform': {
+        body: {
+          data: {
+            ...platform,
+            features: {
+              ...platform.features,
+              business_assistant: 'coming_soon',
+              voice_entry: 'coming_soon',
+            },
+          },
+        },
+      },
+      'GET /plans': {
+        body: { plans: [{ ...plan, features: { voice_assistant: true, multi_currency: true } }] },
+      },
+    });
+    renderApp('/');
+    expect(
+      await screen.findByRole('heading', { name: 'Saisie assistée Bientôt disponible' })
+    ).toBeInTheDocument();
+    expect((await screen.findByText('Saisie à la voix')).closest('li')).toHaveTextContent(
+      'Bientôt disponible'
+    );
+    expect(screen.getByText('Opérations de change').closest('li')).not.toHaveTextContent('Bientôt');
   });
 
   it('mène à l’inscription', async () => {

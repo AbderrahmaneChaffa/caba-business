@@ -21,8 +21,11 @@ final class OpenAiCompatibleModel implements LanguageModel
 
     public function isConfigured(): bool
     {
-        // Le texte d'exemple de .env n'est pas une cle
-        return !empty($this->provider['key']) && !preg_match('/^(your|change|xxx)/i', $this->provider['key']);
+        $key = trim((string) ($this->provider['key'] ?? ''));
+
+        // Un texte d'exemple laisse dans .env n'est pas une cle : rien ne doit partir avec
+        return $key !== '' && !preg_match('/^(<|your|change|replace|xxx|example|sample|fake|dummy|test|todo|placeholder|none|null)/i', $key)
+            && !preg_match('/(your[_-]|_here|xxxx|\.\.\.|…)/i', $key);
     }
 
     public function complete(string $instructions, string $text, array $schema, array $images = []): Completion

@@ -161,6 +161,13 @@ export const makePlatform = (overrides: Partial<PlatformSettings> = {}): Platfor
   registrations_open: true,
   support_email: null,
   support_phone: null,
+  features: {
+    voice_entry: 'available',
+    invoice_reading: 'available',
+    business_assistant: 'available',
+    document_recognition: 'coming_soon',
+    price_suggestions: 'coming_soon',
+  },
   ...overrides,
 });
 

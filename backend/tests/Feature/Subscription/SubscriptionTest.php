@@ -275,7 +275,7 @@ test('Starter plan enables AI extraction', function () {
         ]);
 
     // L'offre l'ouvre ; il ne manque que la cle du fournisseur, absente des tests
-    $response->assertStatus(503)->assertJsonPath('error.code', 'AI_UNAVAILABLE');
+    $response->assertStatus(403)->assertJsonPath('error.code', 'FEATURE_COMING_SOON');
 });
 
 /**
@@ -314,7 +314,7 @@ test('Pro plan enables voice assistant', function () {
             'text' => 'dix cartons', 'source' => 'voice',
         ]);
 
-    $response->assertStatus(503)->assertJsonPath('error.code', 'AI_UNAVAILABLE');
+    $response->assertStatus(403)->assertJsonPath('error.code', 'FEATURE_COMING_SOON');
 });
 
 test('Pro plan enables OCR', function () {
@@ -330,7 +330,7 @@ test('Pro plan enables OCR', function () {
             'pages' => [\Illuminate\Http\UploadedFile::fake()->image('facture.jpg', 40, 40)],
         ]);
 
-    $response->assertStatus(503)->assertJsonPath('error.code', 'AI_UNAVAILABLE');
+    $response->assertStatus(403)->assertJsonPath('error.code', 'FEATURE_COMING_SOON');
 });
 
 /**

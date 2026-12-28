@@ -2,6 +2,7 @@ import type { Messages } from './fr';
 import { assistant } from './modules/assistant';
 import { costs } from './modules/costs';
 import { expenses } from './modules/expenses';
+import { features } from './modules/features';
 import { inventory } from './modules/inventory';
 import { purchases } from './modules/purchases';
 import { invoices } from './modules/invoices';
@@ -516,6 +517,7 @@ export const ar: Messages = {
   ...notifications.ar,
   ...costs.ar,
   ...expenses.ar,
+  ...features.ar,
   ...team.ar,
   ...platform.ar,
   ...subscription.ar,

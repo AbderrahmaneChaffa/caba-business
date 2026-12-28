@@ -6,12 +6,14 @@ import { adminApi, queryKeys } from '../../services/api';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
 import { DetailSection, Details } from '../../shared/components/Details';
+import { FeatureBadge } from '../../shared/components/FeatureBadge';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { QueryView } from '../../shared/components/QueryView';
 import { useErrorMessage } from '../../shared/hooks/useErrorMessage';
+import { useFeatures } from '../../shared/hooks/useFeatures';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import { SERVICES, type SystemState } from '../../shared/types';
+import { SERVICES, type FeatureId, type FeatureState, type SystemState } from '../../shared/types';
 
 const DATE = { dateStyle: 'medium', timeStyle: 'medium' } as const;
 
@@ -35,6 +37,7 @@ export function AdminSystem() {
             <Services services={state.services} />
             <Backups backups={state.backups} isLate={state.problems.includes('backup')} />
             <AssistantState assistant={state.assistant} />
+            <AnnouncedFeatures />
             <Capacity state={state} />
             <FailedJobs jobs={state.failed_jobs} />
             <Errors errors={state.errors} />
@@ -131,6 +134,25 @@ function AssistantState({ assistant }: { assistant: SystemState['assistant'] }) 
             : []),
         ]}
       />
+    </DetailSection>
+  );
+}
+
+/** Ce que voient les commerçants : ouvert, en pause ou à venir. */
+function AnnouncedFeatures() {
+  const { t } = useI18n();
+  const features = Object.entries(useFeatures()) as [FeatureId, FeatureState][];
+  if (features.length === 0) return null;
+  return (
+    <DetailSection id="system-features" title={t('admin.features')}>
+      <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+        {features.map(([id, state]) => (
+          <li key={id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            {t(`soon.${id}`)}
+            <FeatureBadge state={state} />
+          </li>
+        ))}
+      </ul>
     </DetailSection>
   );
 }

@@ -254,7 +254,7 @@ test('une annonce parait dans la langue du commercant entre ses deux dates', fun
 test('fermer les inscriptions n empeche ni les invitations ni la connexion', function () {
     $closed = ['registrations_open' => false, 'support_email' => 'aide@example.test', 'support_phone' => null];
     ($this->as)('PUT', 'admin/settings', $closed)->assertOk()->assertJsonPath('data.registrations_open', false);
-    bearer('', 'GET', 'platform')->assertOk()->assertExactJson(['data' => $closed]);
+    bearer('', 'GET', 'platform')->assertOk()->assertExactJson(['data' => [...$closed, 'features' => App\Support\Features::all()]]);
     $account = ['name' => 'Nadia', 'email' => 'nadia@example.test', 'password' => 'Motdepasse-2026', 'password_confirmation' => 'Motdepasse-2026'];
     bearer('', 'POST', 'auth/register', $account)->assertForbidden()->assertJsonPath('error.code', 'REGISTRATION_CLOSED');
 

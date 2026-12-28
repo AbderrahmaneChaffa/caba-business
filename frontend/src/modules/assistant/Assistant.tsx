@@ -12,6 +12,7 @@ import type { AssistantAnswer, AssistantStatus, PreparedDraft } from '../../shar
 import { Answer } from './Answer';
 import { AssistantUsage } from './AssistantUsage';
 import { DocumentEntry } from './DocumentEntry';
+import { PlannedFeatures } from './PlannedFeatures';
 import { TextEntry } from './TextEntry';
 import { useAssistantStatus, useReading } from './useAssistant';
 import { FORMS, useOpenDraft, type DraftSource } from './useDraft';
@@ -52,7 +53,8 @@ function Entries({ status }: { status: AssistantStatus }) {
     void reading.read(ask);
   };
 
-  const { available, features, provider } = status;
+  const { state, features, provider } = status;
+  const available = state === 'available';
   const canWrite = can('use_ai_extraction') && features.text;
   const canDictate = can('use_voice_assistant') && features.voice;
   const mayRead = can('use_ai_extraction') && can('create_purchases', 'create_expenses');
@@ -61,9 +63,8 @@ function Entries({ status }: { status: AssistantStatus }) {
 
   return (
     <>
-      {!isUsable && (
-        <Alert tone="info">{t(available ? 'assistant.notInPlan' : 'assistant.unavailable')}</Alert>
-      )}
+      {!available && <PlannedFeatures paused={state === 'disabled'} />}
+      {available && !isUsable && <Alert tone="info">{t('assistant.notInPlan')}</Alert>}
       {isUsable && (
         <>
           {(canWrite || canDictate) && (
@@ -83,7 +84,7 @@ function Entries({ status }: { status: AssistantStatus }) {
         </>
       )}
       <ManualLinks />
-      {can('view_ai_usage') && <AssistantUsage />}
+      {state !== 'coming_soon' && can('view_ai_usage') && <AssistantUsage />}
     </>
   );
 }

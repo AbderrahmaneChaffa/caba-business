@@ -1,8 +1,12 @@
 <?php
 
 /*
- * Assistant de saisie. Le fournisseur se change ici et dans .env, sans toucher au reste de l'application :
- * tout service compatible avec l'API « chat completions » d'OpenAI convient.
+ * Services d'intelligence artificielle. Tout est facultatif : sans cle, les fonctions concernees s'affichent
+ * « Bientot disponible » et rien n'est envoye (App\Support\Features).
+ *
+ * Changer de fournisseur : ajouter une entree a « providers » et la choisir avec AI_PROVIDER. Tout service
+ * compatible avec l'API « chat completions » d'OpenAI convient ; un autre demande une classe qui implemente
+ * App\AI\LanguageModel.
  */
 return [
     'provider' => env('AI_PROVIDER', 'nvidia'),
@@ -13,6 +17,16 @@ return [
     'retries' => (int) env('AI_MAX_RETRIES', 3),
 
     'providers' => [
+        'openai' => [
+            'name' => 'OpenAI',
+            'url' => 'https://api.openai.com/v1',
+            'key' => env('OPENAI_API_KEY'),
+            // Aucun modele par defaut : a choisir et a essayer avec « php artisan ai:check »
+            'model' => env('OPENAI_MODEL'),
+            'vision_model' => env('OPENAI_VISION_MODEL', env('OPENAI_MODEL')),
+            'options' => [],
+            'price' => ['input' => env('AI_PRICE_INPUT', '0'), 'output' => env('AI_PRICE_OUTPUT', '0')],
+        ],
         'nvidia' => [
             // Nom annonce a la personne dont le texte est envoye
             'name' => 'NVIDIA',

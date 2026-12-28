@@ -12,9 +12,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../services/auth/AuthContext';
 import { Button } from '../../shared/components/Button';
+import { FeatureBadge } from '../../shared/components/FeatureBadge';
+import { useFeatures } from '../../shared/hooks/useFeatures';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { MessageId } from '../../shared/i18n/messages/fr';
+import type { FeatureId } from '../../shared/types';
 import { CostCalculator } from './CostCalculator';
 import { Pricing } from './Pricing';
 
@@ -24,14 +27,19 @@ const PROBLEMS: [MessageId, MessageId][] = [
   ['problem.notes', 'problem.notesText'],
 ];
 
-const FEATURES: { icon: LucideIcon; title: MessageId; text: MessageId }[] = [
+const FEATURES: { icon: LucideIcon; title: MessageId; text: MessageId; feature?: FeatureId }[] = [
   { icon: ShoppingBag, title: 'features.purchases', text: 'features.purchasesText' },
   { icon: Calculator, title: 'features.cost', text: 'features.costText' },
   { icon: Receipt, title: 'features.expenses', text: 'features.expensesText' },
   { icon: ArrowLeftRight, title: 'features.currency', text: 'features.currencyText' },
   { icon: TrendingUp, title: 'features.margins', text: 'features.marginsText' },
   { icon: Boxes, title: 'features.stock', text: 'features.stockText' },
-  { icon: Mic, title: 'features.assistant', text: 'features.assistantText' },
+  {
+    icon: Mic,
+    title: 'features.assistant',
+    text: 'features.assistantText',
+    feature: 'business_assistant',
+  },
 ];
 
 const STEPS: [MessageId, MessageId][] = [
@@ -50,6 +58,7 @@ const MUTED = 'text-neutral-600 dark:text-neutral-400';
 export function Home() {
   const { t } = useI18n();
   const { isAuthenticated } = useAuth();
+  const states = useFeatures();
   const { hash, key } = useLocation();
   usePageTitle();
 
@@ -111,7 +120,7 @@ export function Home() {
           <h2 className={HEADING}>{t('features.title')}</h2>
           <p className={`mt-4 max-w-2xl ${MUTED}`}>{t('features.subtitle')}</p>
           <ul className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURES.map(({ icon: Icon, title, text }) => (
+            {FEATURES.map(({ icon: Icon, title, text, feature }) => (
               <li key={title}>
                 <Icon
                   className="h-6 w-6 text-teal-700 dark:text-teal-400"
@@ -120,6 +129,9 @@ export function Home() {
                 />
                 <h3 className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg font-semibold">
                   {t(title)}
+                  {feature && states[feature] === 'coming_soon' && (
+                    <FeatureBadge state="coming_soon" />
+                  )}
                 </h3>
                 <p className={`mt-1.5 ${MUTED}`}>{t(text)}</p>
               </li>

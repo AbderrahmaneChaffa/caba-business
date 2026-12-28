@@ -10,9 +10,9 @@ use App\AI\ModelUnavailable;
 use App\Exceptions\ApiException;
 use App\Models\AiUsageLog;
 use App\Models\Document;
-use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Features;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -36,11 +36,11 @@ class Assistant
     ) {
     }
 
-    /** @return array{available: bool, provider: string, features: array<string, bool>, used: int, maximum: int|null} */
+    /** @return array{state: string, provider: string, features: array<string, bool>, used: int, maximum: int|null} */
     public function status(Workspace $workspace): array
     {
         return [
-            'available' => $this->isAvailable(),
+            'state' => Features::artificialIntelligence(),
             'provider' => config('ai.providers.' . config('ai.provider') . '.name'),
             'features' => array_map(fn (string $feature) => $this->limits->includes($workspace, $feature), self::FEATURES),
             ...$this->usage($workspace),
@@ -87,12 +87,6 @@ class Assistant
         return $record ? ['id' => $record->id, 'label' => $record->code] : null;
     }
 
-    /** L'administration peut couper l'assistant pour tous, par exemple si son cout derape. */
-    public function isAvailable(): bool
-    {
-        return $this->model->isConfigured() && SystemSetting::current()['ai_enabled'];
-    }
-
     /** @return array{used: int, maximum: int|null} */
     public function usage(Workspace $workspace): array
     {
@@ -136,9 +130,13 @@ class Assistant
         if (!$this->limits->includes($workspace, self::FEATURES[$use])) {
             throw new ApiException(403, 'FEATURE_NOT_IN_PLAN', 'Your plan does not include this feature.', ['feature' => $use]);
         }
-        if (!$this->isAvailable()) {
-            throw new ApiException(503, 'AI_UNAVAILABLE', 'The assistant is not available.');
-        }
+        match (Features::artificialIntelligence()) {
+            Features::AVAILABLE => null,
+            // Rien n'est en panne : le service n'est pas encore branche
+            Features::COMING_SOON => throw new ApiException(403, 'FEATURE_COMING_SOON', 'This feature is not available yet.'),
+            // Coupe par l'administration pour tous, par exemple si son cout derape
+            Features::DISABLED => throw new ApiException(503, 'AI_UNAVAILABLE', 'The assistant is not available.'),
+        };
         ['used' => $used, 'maximum' => $maximum] = $this->usage($workspace);
 
         // Le cout d'une lecture ne se connait qu'apres : la derniere du mois peut depasser un peu

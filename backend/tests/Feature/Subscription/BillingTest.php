@@ -48,7 +48,7 @@ beforeEach(function () {
 test('de l essai a une offre payee : montant du serveur, justificatif, validation', function () {
     ($this->as)('PUT', 'settings', ['registrations_open' => true, 'support_email' => null, 'support_phone' => null, 'transfer_holder' => 'Caba SARL', 'transfer_account' => '007 99999 0000000000 00'])->assertOk();
     // Publier les reglages ne publie pas le compte bancaire
-    expect(bearer('', 'GET', 'platform')->assertOk()->json('data'))->toHaveKeys(['registrations_open', 'support_email', 'support_phone'])->toHaveCount(3);
+    expect(bearer('', 'GET', 'platform')->assertOk()->json('data'))->toHaveKeys(['registrations_open', 'support_email', 'support_phone', 'features'])->toHaveCount(4);
 
     $state = $this->company->get('subscription')->assertOk()
         ->assertJsonPath('data.status', 'trial')->assertJsonPath('data.usage.users', ['used' => 5, 'maximum' => 3])
