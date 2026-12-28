@@ -341,7 +341,7 @@ La place de marché publique, posée sur les produits, le stock et les ventes ex
 | 7 | Stock et ventes | Terminée |
 | 8 | Espace client | Terminée |
 | 9 | Administration | Terminée |
-| 10 | Livraison et paiements | À faire |
+| 10 | Livraison et paiements | Terminée : tarifs par wilaya, retrait, espèces, remboursement ; aucun prestataire branché |
 | 11 | Sécurité, performances, ergonomie | À faire |
 
 Une étape est terminée quand ses tests passent et que son parcours a été fait dans un navigateur.

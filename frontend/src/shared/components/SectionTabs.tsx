@@ -1,6 +1,7 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { useSearchParams } from 'react-router-dom';
+import { useChoiceInView } from '../hooks/useChoiceInView';
 import { useI18n } from '../i18n/I18nProvider';
 
 export interface Section {
@@ -17,19 +18,7 @@ export function SectionTabs({ label, sections }: { label: string; sections: Sect
   const [params, setParams] = useSearchParams();
   const visible = sections.filter((section) => section.visible);
   const current = visible.find(({ id }) => id === params.get('tab')) ?? visible[0];
-
-  // Sur un téléphone, l'onglet ouvert peut être hors de la barre
-  const list = useRef<HTMLDivElement>(null);
-  const currentId = current?.id;
-  useEffect(() => {
-    const bar = list.current;
-    const tab = bar?.querySelector<HTMLElement>('[data-state=active]');
-    if (!bar || !tab) return;
-    const { left, right } = tab.getBoundingClientRect();
-    const edges = bar.getBoundingClientRect();
-    if (right > edges.right) bar.scrollLeft += right - edges.right;
-    else if (left < edges.left) bar.scrollLeft += left - edges.left;
-  }, [currentId]);
+  const bar = useChoiceInView('[data-state=active]', current?.id);
 
   return (
     <Tabs.Root
@@ -39,7 +28,7 @@ export function SectionTabs({ label, sections }: { label: string; sections: Sect
     >
       {visible.length > 1 && (
         <Tabs.List
-          ref={list}
+          ref={bar}
           aria-label={label}
           className="mb-6 flex gap-1 overflow-x-auto border-b border-neutral-200 dark:border-neutral-700"
         >

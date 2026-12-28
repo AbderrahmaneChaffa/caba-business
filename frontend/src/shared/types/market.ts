@@ -470,5 +470,6 @@ export interface MarketOrder extends OrderFacts {
   claim?: Claim | null;
 }
 
-export const ORDER_GROUPS = ['pending', 'open', 'done', 'claims'] as const;
+/** « to_collect » : remises à l'acheteur, mais pas encore payées. */
+export const ORDER_GROUPS = ['pending', 'open', 'to_collect', 'done', 'claims'] as const;
 export type OrderGroup = (typeof ORDER_GROUPS)[number];

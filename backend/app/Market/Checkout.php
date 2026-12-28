@@ -133,6 +133,7 @@ class Checkout
             'warehouse_id' => $this->stock->warehouse($basket->lines[0]['listing']),
             'phone_key' => $phone, 'fulfilment' => $basket->fulfilment, 'payment_method' => $basket->paymentMethod(),
             'subtotal' => (string) $basket->subtotal, 'delivery_fee' => (string) $basket->deliveryFee, 'total' => (string) $basket->total(),
+            'platform_fee' => (string) PlatformFee::on($basket),
             'expires_at' => now()->addHours(SystemSetting::current()['market_order_hours']),
         ]);
 

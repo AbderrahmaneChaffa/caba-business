@@ -50,7 +50,7 @@ export function Orders() {
           value,
           label: t(`orders.group.${value}`),
           count: value === 'done' || value === 'all' ? undefined : counts?.[value],
-          isUrgent: value === 'pending' || value === 'claims',
+          isUrgent: value === 'pending' || value === 'claims' || value === 'to_collect',
         }))}
         value={group}
         onChange={(value) => set({ group: value })}
@@ -121,6 +121,11 @@ function Row({ order }: { order: MarketOrder }) {
         <span className="font-medium">
           <Money value={order.total} />
         </span>
+        {order.sale && order.payment_status === 'partial' && (
+          <span className="text-sm text-neutral-600 dark:text-neutral-400">
+            {t('orders.balance')} : <Money value={order.sale.balance_due} ordinary />
+          </span>
+        )}
         <span className="flex flex-wrap justify-end gap-1.5">
           {order.has_open_claim && <span className="badge-warning">{t('orders.hasClaim')}</span>}
           <span className={ORDER_BADGES[order.status]}>

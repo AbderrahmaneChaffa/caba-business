@@ -41,7 +41,7 @@ const routes = (order = marketOrder(), permissions = SELLER): Parameters<typeof 
   [`GET ${WS}/store/orders`]: {
     body: {
       ...paginated([marketOrder({ items_count: 1 })]),
-      counts: { pending: 1, open: 2, done: 9, claims: 0 },
+      counts: { pending: 1, open: 2, to_collect: 3, done: 9, claims: 0 },
     },
   },
   [`GET ${ORDER}`]: { body: { data: order } },
@@ -73,6 +73,25 @@ describe('commandes de la boutique', () => {
     );
     expect(api.to(`GET ${WS}/store/orders`).at(-1)?.params.group).toBeUndefined();
     expect(screen.getByRole('button', { name: 'Toutes' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('retrouve les commandes livrées qui restent à encaisser, avec ce qu’il manque', async () => {
+    const counts = { pending: 1, open: 2, to_collect: 3, done: 9, claims: 0 };
+    const late = accepted({
+      status: 'delivered',
+      next_statuses: [],
+      payment_status: 'partial',
+      sale: { ...SALE, paid_amount: '1000.000000', balance_due: '1900.000000' },
+    });
+    fakeApi({
+      ...routes(),
+      [`GET ${WS}/store/orders`]: ({ params }) => ({
+        body: { ...paginated(params.group === 'to_collect' ? [late] : []), counts },
+      }),
+    });
+    const { user } = renderApp('/store/orders');
+    await user.click(await screen.findByRole('button', { name: 'À encaisser 3' }));
+    expect(await screen.findByText(/Reste à encaisser/)).toHaveTextContent(/1\s900/);
   });
 
   it('accepte une commande, puis montre l’étape suivante', async () => {
@@ -207,7 +226,7 @@ describe('commandes de la boutique', () => {
       [`GET ${WS}/store/orders`]: {
         body: {
           ...paginated([marketOrder({ items_count: 1, has_open_claim: true })]),
-          counts: { pending: 0, open: 0, done: 9, claims: 1 },
+          counts: { pending: 0, open: 0, to_collect: 0, done: 9, claims: 1 },
         },
       },
       [`POST ${ORDER}/claim/messages`]: ({ body }) => ({

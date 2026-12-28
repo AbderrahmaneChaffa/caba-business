@@ -20,7 +20,7 @@ use Illuminate\Validation\Rule;
 /** Commandes de Caba Market recues par la boutique de l'espace. */
 class MarketOrderController extends Controller
 {
-    /** Onglets de la liste : ce qui attend une reponse, ce qui est en cours, ce qui est fini. */
+    /** Onglets de la liste par etat. Deux autres croisent les etats : l'argent a encaisser, les reclamations. */
     private const GROUPS = [
         'pending' => ['pending'],
         'open' => MarketOrder::OPEN,
@@ -34,7 +34,7 @@ class MarketOrderController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $filters = $request->validate([
-            'group' => ['nullable', Rule::in([...array_keys(self::GROUPS), 'claims'])],
+            'group' => ['nullable', Rule::in([...array_keys(self::GROUPS), 'to_collect', 'claims'])],
             'status' => ['nullable', Rule::in(array_keys(MarketOrder::NEXT))],
             'search' => ['nullable', 'string', 'max:100'],
             'from' => ['nullable', 'date_format:Y-m-d'],
@@ -43,7 +43,11 @@ class MarketOrderController extends Controller
         $timezone = app('current_workspace')->timezone;
         $isOpen = fn ($claims) => $claims->where('status', 'open');
         $orders = MarketOrder::query()
-            ->when($filters['group'] ?? null, fn ($query, $group) => $group === 'claims' ? $query->whereHas('claims', $isOpen) : $query->whereIn('status', self::GROUPS[$group]))
+            ->when($filters['group'] ?? null, fn ($query, $group) => match ($group) {
+                'to_collect' => $query->toCollect(),
+                'claims' => $query->whereHas('claims', $isOpen),
+                default => $query->whereIn('status', self::GROUPS[$group]),
+            })
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->when($filters['search'] ?? null, fn ($query, $text) => $query->where(function (Builder $query) use ($text) {
                 $this->search($query, $text, ['number', 'contact_name', 'contact_phone']);
@@ -63,6 +67,7 @@ class MarketOrderController extends Controller
                 ->orderBy('id')->paginate($this->perPage($request))
         )->additional(['counts' => [
             ...array_map(fn (array $statuses) => (int) $counts->only($statuses)->sum(), self::GROUPS),
+            'to_collect' => MarketOrder::toCollect()->count(),
             'claims' => MarketOrder::whereHas('claims', $isOpen)->count(),
         ]]);
     }

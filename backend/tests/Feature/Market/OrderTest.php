@@ -374,7 +374,7 @@ test('une commande n existe que pour sa boutique, et pour les roles prevus', fun
     $theirs->get("store/orders/{$order['id']}")->assertNotFound();
     setOrder($theirs, $order['id'], 'confirmed')->assertNotFound();
     $theirs->put("store/orders/{$order['id']}/parcel", [])->assertNotFound();
-    expect($theirs->get('store/orders')->json('data'))->toBe([])->and($theirs->get('store/orders')->json('counts'))->toBe(['pending' => 0, 'open' => 0, 'done' => 0, 'claims' => 0]);
+    expect($theirs->get('store/orders')->json('data'))->toBe([])->and($theirs->get('store/orders')->json('counts'))->toBe(['pending' => 0, 'open' => 0, 'done' => 0, 'to_collect' => 0, 'claims' => 0]);
     $this->ours->get('store/orders?group=pending')->assertJsonCount(1, 'data')->assertJsonPath('counts.pending', 1);
     foreach (['0661223344', '+213661223344', 'haddad', $order['number']] as $text) {
         $this->ours->get('store/orders?search=' . urlencode($text))->assertJsonCount(1, 'data');

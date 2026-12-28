@@ -187,7 +187,7 @@ Panier : [Basket](../backend/app/Market/Basket.php). Envoi : [Checkout](../backe
 - Le navigateur envoie des articles et des quantités. Prix, frais, disponibilité et total viennent toujours du serveur.
 - Une commande par boutique. Un panier de trois boutiques en crée trois, toutes ensemble ou aucune.
 - Si le total a changé depuis l'affichage, rien n'est enregistré : la personne voit le nouveau montant et décide.
-- Livraison : tarif de la wilaya choisi par la boutique, offert à partir du montant qu'elle a fixé. Une wilaya sans tarif n'est pas livrée.
+- Livraison : tarif de la wilaya choisi par la boutique, offert à partir du montant qu'elle a fixé. Une wilaya sans tarif n'est pas livrée. Changer un tarif ne touche pas les commandes déjà passées.
 - 50 articles différents au plus par panier, 999 pièces par article, et cinq commandes sans réponse par téléphone et par boutique.
 - Un envoi répété, après une coupure par exemple, redonne la première commande.
 
@@ -204,6 +204,10 @@ Panier : [Basket](../backend/app/Market/Basket.php). Envoi : [Checkout](../backe
 - Annuler après acceptation annule la vente et rend les pièces au stock, au même coût.
 - La vente suit la commande : son état ne se change pas depuis le module Ventes. Paiements, retours et facture s'y font normalement.
 - Une acceptation est entière : on n'accepte pas une partie des articles.
+- Une commande livrée sans être payée reste dans « À encaisser », jusqu'à son dernier dinar. C'est le cas d'un livreur qui reverse l'argent plus tard.
+- Un colis non remis s'annule, et ses pièces reviennent en stock. Un acompte déjà reçu s'annule d'abord dans la vente.
+- Un retour complet rend le prix des articles. Les frais de livraison restent dus.
+- Caba Market ne prend aucune commission.
 
 ### Ce que l'acheteur peut faire
 

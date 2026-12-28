@@ -104,6 +104,79 @@ test('une commande va du panier d’un visiteur à la livraison payée', async (
   await shop.close();
 });
 
+test('livrée sans argent, encaissée plus tard, puis rendue et remboursée', async ({
+  page,
+  browser,
+}) => {
+  test.skip(!demoAccounts.size, 'E2E_DEMO_FILE absent');
+  test.setTimeout(180_000);
+  const errors = watchErrors(page);
+  await addToCart(page, /Montre classique/);
+  await page.goto('/market/cart');
+  await choose(page.getByLabel('Livraison dans la wilaya'), '16');
+  const number = await order(page, newPhone());
+  await page.getByRole('link', { name: 'Suivre la commande' }).click();
+  await expect(page.getByRole('heading', { name: `Commande ${number}` })).toBeVisible();
+
+  const shop = await browser.newContext();
+  const seller = await shop.newPage();
+  const sellerErrors = watchErrors(seller);
+  await loginAs(seller, 'owner');
+  const row = seller.getByRole('listitem').filter({ hasText: number });
+  await seller.goto(`/store?tab=orders&search=${number}`);
+  await row.getByRole('link').click();
+  await seller.getByRole('button', { name: 'Accepter' }).click();
+  await seller.getByRole('button', { name: 'Autre étape' }).click();
+  await seller.getByRole('menuitem', { name: 'Marquer livrée' }).click();
+  const dialog = seller.getByRole('dialog');
+  await dialog.getByRole('checkbox').uncheck();
+  await expect(dialog).toContainText('La commande reste dans « À encaisser » jusqu’à son paiement');
+  await dialog.getByRole('button', { name: 'Marquer livrée' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // Le livreur n'a rien reversé : la commande attend dans son groupe, sur téléphone aussi
+  await seller.goto('/store?tab=orders&group=to_collect');
+  await expect(row).toContainText('À payer');
+  await shot(seller, 'commandes-a-encaisser');
+  await seller.setViewportSize({ width: 360, height: 740 });
+  await seller.reload();
+  await expect(row).toBeVisible();
+  await expectNoOverflow(seller);
+  await expect(seller.getByRole('button', { name: /^À encaisser/ })).toBeInViewport({
+    ratio: 0.99,
+  });
+  await shot(seller, 'commandes-a-encaisser-telephone');
+  await seller.setViewportSize({ width: 1280, height: 800 });
+
+  await row.getByRole('link').click();
+  await seller.getByRole('link', { name: 'Enregistrer un paiement ou un retour' }).click();
+  const payments = seller.getByRole('region', { name: 'Paiements' });
+  await payments.getByRole('button', { name: 'Encaisser' }).click();
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(seller.getByText('Payée', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Payée', { exact: true })).toBeVisible();
+
+  // L'article revient : son prix est rendu, la livraison reste payée
+  await seller.getByRole('button', { name: 'Reprendre de la marchandise' }).click();
+  await dialog.getByLabel(/^Quantité rendue : /).fill('1');
+  await dialog.getByRole('button', { name: 'Enregistrer le retour' }).click();
+  await expect(dialog.getByLabel('Montant rendu')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText('Remboursée', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Payé, remboursement déduit')).toBeVisible();
+  await ready(page);
+  await shot(page, 'suivi-remboursee', true);
+
+  await seller.goto('/store?tab=orders&group=to_collect');
+  await ready(seller);
+  await expect(row).toHaveCount(0);
+  expect([...errors, ...sellerErrors]).toEqual([]);
+  await shop.close();
+});
+
 test('un visiteur retrouve sa commande par son téléphone, puis l’annule', async ({ page }) => {
   const errors = watchErrors(page);
   const phone = newPhone();

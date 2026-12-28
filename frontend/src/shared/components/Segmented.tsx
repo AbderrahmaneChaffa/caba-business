@@ -1,4 +1,5 @@
 import { clsx } from 'clsx';
+import { useChoiceInView } from '../hooks/useChoiceInView';
 
 interface Segment<T extends string> {
   value: T;
@@ -21,8 +22,11 @@ export function Segmented<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  const counts = segments.map(({ count }) => count ?? 0).join();
+  const bar = useChoiceInView('[aria-pressed=true]', `${value} ${counts}`);
   return (
     <div
+      ref={bar}
       role="group"
       aria-label={label}
       className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1 dark:bg-neutral-800 sm:w-fit"

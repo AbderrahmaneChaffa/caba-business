@@ -74,6 +74,12 @@ class MarketOrder extends Model
         return $this->sale_id !== null && $this->claims->where('status', 'open')->isEmpty() && $this->claims->count() < MarketCase::PER_ORDER;
     }
 
+    /** Remises a l'acheteur, mais pas encore payees : un livreur reverse souvent l'argent plus tard. */
+    public function scopeToCollect(Builder $query): void
+    {
+        $query->where($query->qualifyColumn('status'), 'delivered')->whereHas('sale', fn (Builder $sale) => $sale->where('balance_due', '>', 0));
+    }
+
     /** Commandes qui reservent encore des pieces. */
     public function scopePending(Builder $query): void
     {

@@ -180,10 +180,33 @@ Chacune s'inscrit dans le journal de la plateforme. Une boutique jamais envoyée
 
 ## Paiement, livraison, commission
 
-- **Paiement.** Disponibles : à la livraison, au retrait. Un paiement électronique s'ajoutera dans `config/market.php` avec un service qui l'encaisse ; les états « échoué » et « remboursé » sont déjà prévus.
+- **Paiement.** Disponibles : en espèces à la livraison, ou au retrait.
 - **Livraison.** Par le commerçant, avec un tarif par wilaya, ou retrait. Le commerçant peut noter le nom du transporteur et le numéro du colis. Aucun transporteur n'est branché.
-- **Commission.** Aucune. Chaque commande porte un champ de frais de plateforme, calculé en un seul endroit, qui vaut zéro.
+- **Commission.** Aucune. Chaque commande porte des frais de plateforme, calculés dans la seule classe `PlatformFee`, qui rend zéro.
 - Les wilayas sont les 69 en vigueur depuis la loi n° 26-06 du 4 avril 2026 et le décret n° 26-206 du 25 mai 2026 ([liste](https://algerie-eco.com/2026/06/05/algerie-les-noms-et-les-numeros-des-nouvelles-wilayas-fixes/)).
+
+### États du paiement
+
+L'état se lit dans la vente. Personne ne le saisit une seconde fois.
+
+| État | Quand |
+|---|---|
+| En attente | rien n'est encore reçu |
+| Payée en partie | un acompte, ou un livreur qui n'a pas tout reversé |
+| Payée | plus rien n'est dû |
+| À rembourser | des articles sont revenus, l'argent n'est pas encore rendu |
+| Remboursée | tout est revenu et l'argent est rendu ; les frais de livraison restent payés |
+
+Une commande livrée et pas entièrement payée se retrouve chez le commerçant dans « À encaisser ». Un état « échoué » n'aurait pas de sens pour des espèces : il viendra avec le paiement électronique.
+
+### Ce qu'il faudra ajouter
+
+| Pour | Ce qui existe | Ce qui manque |
+|---|---|---|
+| Un paiement électronique | la liste des moyens de `config/market.php`, le moyen noté sur chaque commande, l'enregistrement d'un paiement dans la vente, protégé contre les doubles envois | le contrat du prestataire ; un service qui ouvre le paiement et vérifie la signature de sa réponse ; l'état « échoué » ; ce qui arrive au stock d'une commande non payée |
+| Un transporteur | les champs transporteur et numéro de colis, les états « expédiée » et « livrée » | le contrat ; un service qui crée l'envoi et lit son avancement ; le choix entre son tarif et celui de la boutique |
+| Une commission par commande | `PlatformFee`, et le montant figé sur la commande | le barème ; ce qui se passe après un remboursement ; la facture au commerçant |
+| Un abonnement à part | chaque offre dit déjà si elle donne droit à une boutique | le prix des offres |
 
 ## Découpage
 

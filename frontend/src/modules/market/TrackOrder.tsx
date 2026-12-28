@@ -148,7 +148,9 @@ function Tracking({ order, orderKey }: { order: TrackedOrder; orderKey: string }
                 <strong className="text-lg">{amount(order.total)}</strong>
               </Sum>
               {!isZero(order.paid_amount) && (
-                <Sum label={t('track.paid')}>{amount(order.paid_amount)}</Sum>
+                <Sum label={t(order.status === 'refunded' ? 'track.kept' : 'track.paid')}>
+                  {amount(order.paid_amount)}
+                </Sum>
               )}
             </dl>
             <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
