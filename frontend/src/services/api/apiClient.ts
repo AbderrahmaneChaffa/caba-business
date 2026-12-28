@@ -9,6 +9,13 @@ export const apiClient: AxiosInstance = axios.create({
   timeout: 30_000,
 });
 
+/**
+ * Clé d'envoi d'une création. L'API n'enregistre qu'une fois la même : si la réponse s'est perdue, renvoyer la
+ * demande redonne la première opération au lieu d'en créer une seconde.
+ */
+export const sentOnce = (key: string | undefined) =>
+  key ? { headers: { 'Idempotency-Key': key } } : {};
+
 apiClient.interceptors.request.use((config) => {
   const { token } = useAuthStore.getState();
   if (token) config.headers.set('Authorization', `Bearer ${token}`);

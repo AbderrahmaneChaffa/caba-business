@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 import toast from 'react-hot-toast';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { z } from 'zod';
+import type { OfflineDraft } from '../../services/offline/store';
+import { usePWA } from '../../services/pwa/PWAContext';
 import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
@@ -23,6 +25,7 @@ import {
   useSupplierOptions,
   useTripOptions,
 } from '../../shared/hooks/useCatalog';
+import { useCreateOrKeep, useKeptDraft } from '../../shared/hooks/useCreateOrKeep';
 import { useErrorMessage } from '../../shared/hooks/useErrorMessage';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
@@ -67,16 +70,22 @@ export function PurchaseForm() {
   const suppliers = useSupplierOptions();
   const trips = useTripOptions();
   const prepared = useDraft('purchase');
+  const kept = useKeptDraft('purchase');
   usePageTitle('module.purchases');
 
   if (!can(id ? 'edit_purchases' : 'create_purchases'))
     return <Alert tone="warning">{t('error.accessDenied')}</Alert>;
+  if (kept.status === 'gone') return <Navigate to="/offline" replace />;
 
   // Les listes préremplissent la saisie : le formulaire les attend
   const lists = [currencies, units, suppliers, trips];
   const failed = lists.find((query) => query.error) ?? currencies;
   const data =
-    currencies.data && units.data && suppliers.data !== undefined && trips.data
+    currencies.data &&
+    units.data &&
+    suppliers.data !== undefined &&
+    trips.data &&
+    kept.status !== 'loading'
       ? {
           currencies: currencies.data,
           units: units.data,
@@ -99,7 +108,7 @@ export function PurchaseForm() {
             }
           </QueryView>
         ) : (
-          <Form prepared={prepared} {...options} />
+          <Form key={kept.draft?.id} prepared={prepared} kept={kept.draft} {...options} />
         )
       }
     </QueryView>
@@ -110,6 +119,8 @@ interface FormProps {
   purchase?: Purchase;
   /** Brouillon de l'assistant, à vérifier. */
   prepared?: Prepared<'purchase'> | undefined;
+  /** Saisie gardée sur l'appareil, à corriger ou à compléter. */
+  kept?: OfflineDraft | undefined;
   currencies: Currency[];
   units: Unit[];
   suppliers: SupplierOption[];
@@ -118,13 +129,15 @@ interface FormProps {
 
 const CHARGES = ['discount_amount', 'shipping_cost', 'tax_amount', 'other_charges'] as const;
 
-function Form({ purchase, prepared, currencies, units, suppliers, trips }: FormProps) {
+function Form({ purchase, prepared, kept, currencies, units, suppliers, trips }: FormProps) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { amount, rate: rateText } = useAmounts();
   const { currentWorkspace } = useWorkspace();
   const { save } = useMutations('purchases');
+  const createOrKeep = useCreateOrKeep('purchase', kept);
+  const { isOnline } = usePWA();
   const today = todayIn(currentWorkspace?.timezone);
   const { save: saveSupplier } = useMutations('suppliers');
   const [addingSupplier, setAddingSupplier] = useState(false);
@@ -132,7 +145,9 @@ function Form({ purchase, prepared, currencies, units, suppliers, trips }: FormP
   const errorMessage = useErrorMessage();
   const finishDraft = useFinishDraft();
   const draft = prepared?.draft;
-  const [products, setProducts] = useState(() => productsOf(purchase?.items ?? draft?.items));
+  const [products, setProducts] = useState(() =>
+    productsOf(purchase?.items ?? draft?.items ?? kept?.products.map((product) => ({ product })))
+  );
 
   /** Devise habituelle du fournisseur, sinon celle du voyage. */
   const usualCurrency = (supplierId: string, tripId: string) =>
@@ -162,7 +177,7 @@ function Form({ purchase, prepared, currencies, units, suppliers, trips }: FormP
     other_charges: money,
     notes: optionalText(t, 5000),
   });
-  const form = useApiForm(schema, {
+  const initial = {
     supplier_id: purchase?.supplier_id ?? from.supplier,
     trip_id: purchase?.trip_id ?? from.trip,
     order_date: purchase?.order_date ?? draft?.order_date ?? today,
@@ -183,14 +198,21 @@ function Form({ purchase, prepared, currencies, units, suppliers, trips }: FormP
     tax_amount: amountOrEmpty((purchase ?? draft)?.tax_amount),
     other_charges: amountOrEmpty(purchase?.other_charges),
     notes: purchase?.notes ?? '',
-  });
+  };
+  const form = useApiForm(schema, (kept?.values as z.infer<typeof schema> | undefined) ?? initial);
   const { register, watch, setValue, getValues, submit, formError, formState } = form;
   const { errors, isSubmitting } = formState;
   const values = watch();
 
   const currency = currencies.find(({ id }) => id === values.currency_id);
   const code = currency?.code ?? '';
-  const { foreign, kept, known, missing, rate } = useOperationRate(currency, {
+  const {
+    foreign,
+    kept: isRateKept,
+    known,
+    missing,
+    rate,
+  } = useOperationRate(currency, {
     date: values.order_date,
     tripId: values.trip_id,
     typed: values.exchange_rate,
@@ -215,7 +237,7 @@ function Form({ purchase, prepared, currencies, units, suppliers, trips }: FormP
 
   const saveAs = (status?: 'draft' | 'ordered') =>
     submit(async (input) => {
-      const saved = await save(purchase?.id, {
+      const payload = {
         ...(status && { status }),
         ...(input.code.trim() && { code: input.code.trim() }),
         supplier_id: input.supplier_id,
@@ -228,7 +250,21 @@ function Form({ purchase, prepared, currencies, units, suppliers, trips }: FormP
         ...Object.fromEntries(CHARGES.map((name) => [name, decimalOrNull(input[name]) ?? '0'])),
         notes: textOrNull(input.notes),
         items: input.items.map(linePayload),
-      });
+      };
+      const chosen = new Set(input.items.map(({ product_id }) => product_id));
+      const saved = purchase
+        ? await save(purchase.id, payload)
+        : await createOrKeep({
+            title: suppliers.find(({ id }) => id === input.supplier_id)?.name ?? '',
+            date: input.order_date,
+            amount: totals?.total ?? null,
+            currency: code,
+            payload,
+            values: input,
+            products: Object.values(products).filter(({ id }) => chosen.has(id)),
+            files: prepared?.files ?? kept?.files ?? [],
+          });
+      if (!saved) return;
       toast.success(t('common.saved'));
       if (prepared && !(await finishDraft(prepared, saved.id)))
         toast.error(t('assistant.notAttached'), { duration: 10_000 });
@@ -349,12 +385,14 @@ function Form({ purchase, prepared, currencies, units, suppliers, trips }: FormP
                 label={t('purchase.rate', { currency: code })}
                 hint={
                   known
-                    ? t(kept ? 'purchase.rateKept' : 'purchase.rateKnown', {
+                    ? t(isRateKept ? 'purchase.rateKept' : 'purchase.rateKnown', {
                         rate: rateText(known),
                       })
-                    : missing
-                      ? t('purchase.rateUnknown')
-                      : undefined
+                    : !isOnline
+                      ? t('offline.rate')
+                      : missing
+                        ? t('purchase.rateUnknown')
+                        : undefined
                 }
                 error={errors.exchange_rate?.message}
                 {...register('exchange_rate')}

@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { inventoryApi, queryKeys, type ListParams } from '../../services/api';
 import { useWorkspaceId } from './useCatalog';
 import { useErrorMessage } from './useErrorMessage';
+import { useSendKey } from './useSendKey';
 
 /** Toutes les lectures du stock partagent la clé « stock » : une écriture les périme ensemble. */
 function useStockQuery<T>(
@@ -64,11 +65,12 @@ export function useStockActions() {
   const workspaceId = useWorkspaceId();
   const queryClient = useQueryClient();
   const errorMessage = useErrorMessage();
+  const once = useSendKey();
 
   /** Lancée par un formulaire, qui affiche lui-même l'erreur. */
   const run = useCallback(
-    async (action: (workspaceId: string) => Promise<unknown>) => {
-      await action(workspaceId);
+    async (action: (workspaceId: string, key: string) => Promise<unknown>) => {
+      await once((key) => action(workspaceId, key));
       await Promise.all(
         [
           'stock',
@@ -84,7 +86,7 @@ export function useStockActions() {
         )
       );
     },
-    [queryClient, workspaceId]
+    [queryClient, workspaceId, once]
   );
 
   /** Lancée par un bouton. Renvoie faux, avec l'explication affichée, si l'API refuse. */

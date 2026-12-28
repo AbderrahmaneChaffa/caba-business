@@ -1,5 +1,5 @@
 import type { CustomerOption, Paginated, Sale, SaleHint, SoldLine } from '../../shared/types';
-import { apiClient } from './apiClient';
+import { apiClient, sentOnce } from './apiClient';
 import type { ListParams } from './catalog';
 
 type Payload = Record<string, unknown>;
@@ -12,13 +12,15 @@ const write = async (
   method: 'POST' | 'PUT',
   workspaceId: string,
   path: string,
-  data: Payload
+  data: Payload,
+  key?: string
 ): Promise<Sale> =>
   (
     await apiClient.request<{ data: Sale }>({
       method,
       url: url(workspaceId, `sales/${path}`),
       data,
+      ...sentOnce(key),
     })
   ).data.data;
 
@@ -36,12 +38,12 @@ export const salesApi = {
 
   setStatus: (workspaceId: string, id: string, payload: Payload) =>
     write('PUT', workspaceId, `${id}/status`, payload),
-  pay: (workspaceId: string, id: string, payload: Payload) =>
-    write('POST', workspaceId, `${id}/payments`, payload),
+  pay: (workspaceId: string, id: string, payload: Payload, key: string) =>
+    write('POST', workspaceId, `${id}/payments`, payload, key),
   cancelPayment: (workspaceId: string, id: string, paymentId: string, reason: string) =>
     write('POST', workspaceId, `${id}/payments/${paymentId}/cancel`, { reason }),
-  takeBack: (workspaceId: string, id: string, payload: Payload) =>
-    write('POST', workspaceId, `${id}/returns`, payload),
+  takeBack: (workspaceId: string, id: string, payload: Payload, key: string) =>
+    write('POST', workspaceId, `${id}/returns`, payload, key),
   cancelReturn: (workspaceId: string, id: string, returnId: string, reason: string) =>
     write('POST', workspaceId, `${id}/returns/${returnId}/cancel`, { reason }),
 };

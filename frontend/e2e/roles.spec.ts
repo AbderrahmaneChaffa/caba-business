@@ -30,7 +30,7 @@ const ALL = [
 ];
 const ROLES: Record<string, Access> = {
   owner: {
-    menu: [...ALL, 'Abonnement', 'Paramètres'],
+    menu: [...ALL, 'Abonnement', 'Hors connexion', 'Paramètres'],
     refused: [],
     actions: {
       '/trips > Nouveau voyage': true,
@@ -82,7 +82,7 @@ const ROLES: Record<string, Access> = {
     },
   },
   admin: {
-    menu: [...ALL, 'Abonnement', 'Paramètres'],
+    menu: [...ALL, 'Abonnement', 'Hors connexion', 'Paramètres'],
     refused: [],
     actions: {
       '/trips > Nouveau voyage': true,
@@ -134,7 +134,7 @@ const ROLES: Record<string, Access> = {
     },
   },
   manager: {
-    menu: [...ALL, 'Abonnement'],
+    menu: [...ALL, 'Abonnement', 'Hors connexion'],
     refused: ['/settings'],
     actions: {
       '/trips > Nouveau voyage': true,
@@ -186,7 +186,7 @@ const ROLES: Record<string, Access> = {
     },
   },
   staff: {
-    menu: ALL.filter((name) => name !== 'Rentabilité'),
+    menu: [...ALL.filter((name) => name !== 'Rentabilité'), 'Hors connexion'],
     refused: ['/settings', '/profitability', '/subscriptions'],
     actions: {
       '/trips > Nouveau voyage': false,
@@ -248,7 +248,7 @@ const ROLES: Record<string, Access> = {
       'Données de base',
       'Équipe',
     ],
-    refused: ['/assistant', '/suppliers', '/products', '/settings', '/subscriptions'],
+    refused: ['/assistant', '/suppliers', '/products', '/offline', '/settings', '/subscriptions'],
     actions: {
       '/trips > Nouveau voyage': false,
       '/trips/DEMO-DXB > Modifier': false,

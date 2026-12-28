@@ -8,29 +8,23 @@ import {
 import { useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { catalogApi, queryKeys, toApiFailure, type ListParams } from '../../services/api';
+import { readOrRecall, recall } from '../../services/offline/kept';
 import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { useI18n } from '../i18n/I18nProvider';
-import type { AllocationMethod, Currency } from '../types';
+import type { AllocationMethod, Currency, Product } from '../types';
 import { parseDecimal } from '../utils/decimal';
+import { searchProducts } from '../utils/searchProducts';
+import {
+  allQuery,
+  recentProductsQuery,
+  suppliersQuery,
+  tripsQuery,
+  type Item,
+  type Resource,
+} from './catalogQueries';
 import { useErrorMessage } from './useErrorMessage';
 import { usePermissions } from './usePermissions';
-
-type Resource =
-  | 'currencies'
-  | 'units'
-  | 'categories'
-  | 'expenseCategories'
-  | 'exchangeRates'
-  | 'suppliers'
-  | 'products'
-  | 'trips'
-  | 'currencyExchanges'
-  | 'paymentMethods'
-  | 'purchases'
-  | 'expenses'
-  | 'customers'
-  | 'sales';
-type Item<R extends Resource> = Awaited<ReturnType<(typeof catalogApi)[R]['get']>>;
+import { useSendKey } from './useSendKey';
 
 /** Ce que l'écriture d'une ressource peut changer ailleurs : noms affichés, nombre de produits… */
 const DEPENDENTS: Record<
@@ -74,33 +68,21 @@ export function useWorkspaceId() {
 /** Liste complète d'un petit référentiel (devises, unités, catégories). */
 export function useAll<R extends Resource>(name: R, enabled = true) {
   const workspaceId = useWorkspaceId();
-  return useQuery({
-    queryKey: queryKeys.business(workspaceId, name, 'all'),
-    queryFn: () => catalogApi[name].all(workspaceId) as Promise<Item<R>[]>,
-    enabled: enabled && workspaceId !== '',
-  });
+  return useQuery({ ...allQuery(workspaceId, name), enabled: enabled && workspaceId !== '' });
 }
 
 /** Tous les fournisseurs, pour une liste déroulante. Null sans la permission de les consulter. */
 export function useSupplierOptions() {
   const workspaceId = useWorkspaceId();
   const allowed = usePermissions()('view_suppliers');
-  return useQuery({
-    queryKey: queryKeys.business(workspaceId, 'suppliers', 'options', allowed),
-    queryFn: () => (allowed ? catalogApi.supplierOptions(workspaceId) : null),
-    enabled: workspaceId !== '',
-  });
+  return useQuery({ ...suppliersQuery(workspaceId, allowed), enabled: workspaceId !== '' });
 }
 
 /** Tous les voyages, pour une liste déroulante. */
 export function useTripOptions() {
   const workspaceId = useWorkspaceId();
   const allowed = usePermissions()('view_trips');
-  return useQuery({
-    queryKey: queryKeys.business(workspaceId, 'trips', 'options', allowed),
-    queryFn: () => (allowed ? catalogApi.tripOptions(workspaceId) : []),
-    enabled: workspaceId !== '',
-  });
+  return useQuery({ ...tripsQuery(workspaceId, allowed), enabled: workspaceId !== '' });
 }
 
 /** Produits actifs correspondant à une recherche, avec leurs unités et variantes. */
@@ -108,7 +90,15 @@ export function useProductOptions(search: string, enabled: boolean) {
   const workspaceId = useWorkspaceId();
   return useQuery({
     queryKey: queryKeys.business(workspaceId, 'products', 'options', search),
-    queryFn: () => catalogApi.productOptions(workspaceId, search),
+    networkMode: 'always',
+    queryFn: () =>
+      readOrRecall(
+        () => catalogApi.productOptions(workspaceId, search),
+        async () => {
+          const recent = await recall<Product[]>(recentProductsQuery(workspaceId).queryKey);
+          return recent && { data: searchProducts(recent.data, search) };
+        }
+      ),
     enabled: enabled && workspaceId !== '',
     placeholderData: keepPreviousData,
   });
@@ -242,6 +232,7 @@ export function useMutations<R extends Resource>(name: R) {
   const queryClient = useQueryClient();
   const errorMessage = useErrorMessage();
   const { t } = useI18n();
+  const once = useSendKey();
   const refresh = useCallback(
     (known?: Query['queryKey']) =>
       Promise.all(
@@ -265,8 +256,8 @@ export function useMutations<R extends Resource>(name: R) {
 
   return {
     /** Écriture lancée par un formulaire, qui affiche lui-même l'erreur. */
-    store: async (action: (workspaceId: string) => Promise<Item<R>>) =>
-      store(await action(workspaceId)),
+    store: async (action: (workspaceId: string, key: string) => Promise<Item<R>>) =>
+      store(await once((key) => action(workspaceId, key))),
     /** Changement d'état d'une fiche. Renvoie faux, avec l'explication affichée, si l'API refuse. */
     act: async (action: (workspaceId: string) => Promise<Item<R>>) => {
       try {
@@ -278,8 +269,11 @@ export function useMutations<R extends Resource>(name: R) {
         return false;
       }
     },
-    save: async (id: string | undefined, payload: Record<string, unknown>) => {
-      return store((await catalogApi[name].save(workspaceId, id, payload)) as Item<R>);
+    /** Une création envoyée deux fois n'est enregistrée qu'une fois ; « key » reprend celle d'une saisie gardée. */
+    save: async (id: string | undefined, payload: Record<string, unknown>, key?: string) => {
+      const send = (sendKey?: string) =>
+        catalogApi[name].save(workspaceId, id, payload, sendKey) as Promise<Item<R>>;
+      return store(await (id || key ? send(key) : once(send)));
     },
     /** Renvoie faux, avec l'explication affichée, si l'API refuse. */
     remove: async (id: string) => {

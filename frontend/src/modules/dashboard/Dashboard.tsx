@@ -58,7 +58,7 @@ export function Dashboard() {
   usePageTitle('nav.dashboard');
 
   const workspaceId = currentWorkspace?.id ?? '';
-  const { data, error, refetch, isFetching } = useQuery({
+  const { data, error, refetch, isFetching, isPaused } = useQuery({
     queryKey: queryKeys.workspaces.dashboard(workspaceId),
     queryFn: () => workspaceApi.dashboard(workspaceId),
     enabled: workspaceId !== '',
@@ -94,6 +94,8 @@ export function Dashboard() {
         >
           {t('dashboard.error')} {errorMessage(error)}
         </Alert>
+      ) : isPaused && !data ? (
+        <Alert tone="info">{t('offline.needsNetwork')}</Alert>
       ) : (
         <>
           {data && <TrialNotice subscription={data.subscription} />}

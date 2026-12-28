@@ -6,6 +6,8 @@ import { inventory } from './modules/inventory';
 import { purchases } from './modules/purchases';
 import { invoices } from './modules/invoices';
 import { profitability } from './modules/profitability';
+import { notifications } from './modules/notifications';
+import { offline } from './modules/offline';
 import { reports } from './modules/reports';
 import { sales } from './modules/sales';
 import { admin } from './modules/admin';
@@ -260,7 +262,6 @@ export const ar: Messages = {
   'crash.title': 'واجهت هذه الصفحة خطأ',
   'crash.text': 'أعد تحميل الصفحة. إذا استمر الخطأ، سجل الدخول من جديد.',
   'crash.reload': 'إعادة التحميل',
-  'offline.banner': 'أنت غير متصل. قد تكون البيانات المعروضة قديمة.',
   'pwa.install': 'تثبيت Caba Business على هذا الجهاز؟',
   'pwa.installAction': 'تثبيت',
   'pwa.later': 'لاحقا',
@@ -332,7 +333,7 @@ export const ar: Messages = {
   'supplier.new': 'مورّد جديد',
   'supplier.search': 'البحث عن مورّد',
   'supplier.empty': 'لا يوجد أي مورّد',
-  'supplier.emptyHint': 'سجّل مورّديك وجهات اتصالهم لتجدهم في كل رحلة.',
+  'supplier.emptyHint': 'سجّل مورّديك وجهات اتصالهم لتجدهم في كل سفرة.',
   'supplier.place': 'المكان',
   'supplier.contact': 'جهة الاتصال',
   'supplier.info': 'المعلومات',
@@ -510,6 +511,8 @@ export const ar: Messages = {
   ...invoices.ar,
   ...profitability.ar,
   ...reports.ar,
+  ...offline.ar,
+  ...notifications.ar,
   ...costs.ar,
   ...expenses.ar,
   ...team.ar,

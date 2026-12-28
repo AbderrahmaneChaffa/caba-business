@@ -7,7 +7,8 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
  * Un script injecté dans la page pourrait lire ce jeton, où qu'il soit stocké en JavaScript.
  * L'exposition est donc réduite au minimum : sessionStorage par défaut (effacé à la fermeture
  * de l'onglet, jeton de 12 h) ; localStorage seulement si l'utilisateur coche « Se souvenir de
- * moi ». Aucune donnée du compte n'est stockée : elle est relue depuis l'API.
+ * moi ». Dans ce second cas seulement, l'appareil garde aussi les listes nécessaires à une saisie sans
+ * connexion (services/offline/kept.ts), effacées dès que le jeton change.
  */
 interface AuthState {
   token: string | null;

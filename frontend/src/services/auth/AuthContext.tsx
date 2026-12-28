@@ -8,6 +8,7 @@ import {
   type LoginPayload,
   type RegisterPayload,
 } from '../api';
+import { kept, remember } from '../offline/kept';
 import { useAuthStore } from '../../store/authStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import type { User } from '../../shared/types';
@@ -35,24 +36,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const token = useAuthStore((state) => state.token);
 
   const { data, isPending, error, refetch } = useQuery({
-    queryKey: queryKeys.auth.user(),
-    queryFn: authApi.me,
+    ...kept(queryKeys.auth.user(), authApi.me),
     enabled: token !== null,
     retry: retryOutage,
   });
   const user = token ? (data ?? null) : null;
 
   const setUser = useCallback(
-    (next: User) => queryClient.setQueryData(queryKeys.auth.user(), next),
+    (next: User) => {
+      queryClient.setQueryData(queryKeys.auth.user(), next);
+      void remember(queryKeys.auth.user(), next);
+    },
     [queryClient]
   );
 
   /** Repart d'un cache vide : aucune donnée du compte précédent ne doit survivre. */
   const openSession = useCallback(
-    (nextToken: string, nextUser: User, remember: boolean) => {
+    (nextToken: string, nextUser: User, isPersonal: boolean) => {
       queryClient.clear();
+      queryClient.setQueryData(queryKeys.auth.user(), nextUser);
+      // Efface ce qu'un autre compte avait gardé sur l'appareil
+      useAuthStore.getState().setSession(nextToken, isPersonal);
       setUser(nextUser);
-      useAuthStore.getState().setSession(nextToken, remember);
     },
     [queryClient, setUser]
   );

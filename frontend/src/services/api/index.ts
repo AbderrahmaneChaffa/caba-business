@@ -8,15 +8,22 @@ export {
 export { apiClient } from './apiClient';
 export { assistantApi } from './assistant';
 export { queryClient, queryKeys, retryOutage } from './queryClient';
-export { catalogApi, documentApi, type DocumentOwner, type ListParams } from './catalog';
+export {
+  RECENT_PRODUCTS,
+  catalogApi,
+  documentApi,
+  type DocumentOwner,
+  type ListParams,
+} from './catalog';
 export { inventoryApi, type StockPage } from './inventory';
 export { invoicesApi } from './invoices';
+export { notificationsApi } from './notifications';
 export { profitabilityApi } from './profitability';
 export { reportsApi, type ReportFormat } from './reports';
 export { salesApi } from './sales';
 export { subscriptionApi, type PlanChoice, type ProofPayload } from './subscription';
 export { invitationApi, teamApi, type RolePayload } from './team';
-export { toApiFailure, type ApiFailure } from './errors';
+export { OfflineError, toApiFailure, type ApiFailure } from './errors';
 export {
   authApi,
   workspaceApi,

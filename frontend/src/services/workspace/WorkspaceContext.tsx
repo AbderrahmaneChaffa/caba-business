@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, type ReactNode } from 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, retryOutage, workspaceApi } from '../api';
 import { useAuth } from '../auth/AuthContext';
+import { kept } from '../offline/kept';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import type { WorkspaceSummary } from '../../shared/types';
 
@@ -26,8 +27,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   // L'API refuse cette liste à un compte non vérifié
   const { data, isPending, error, refetch } = useQuery({
-    queryKey: queryKeys.workspaces.all(),
-    queryFn: workspaceApi.list,
+    ...kept(queryKeys.workspaces.all(), workspaceApi.list),
     enabled: isVerified,
     // Rien d'autre à l'écran : mieux vaut dire tout de suite combien de temps attendre
     retry: retryOutage,

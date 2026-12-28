@@ -104,15 +104,20 @@ function Form({
   const dzd = value && rate ? multiply(value, rate) : null;
 
   const onSubmit = submit(async (values) => {
-    await store((workspaceId) =>
-      catalogApi.payPurchase(workspaceId, purchase.id, {
-        ...values,
-        amount: decimalOrNull(values.amount),
-        settled_amount: sameCurrency ? null : decimalOrNull(values.settled_amount),
-        exchange_rate: foreign ? decimalOrNull(values.exchange_rate) : null,
-        reference: textOrNull(values.reference),
-        notes: textOrNull(values.notes),
-      })
+    await store((workspaceId, key) =>
+      catalogApi.payPurchase(
+        workspaceId,
+        purchase.id,
+        {
+          ...values,
+          amount: decimalOrNull(values.amount),
+          settled_amount: sameCurrency ? null : decimalOrNull(values.settled_amount),
+          exchange_rate: foreign ? decimalOrNull(values.exchange_rate) : null,
+          reference: textOrNull(values.reference),
+          notes: textOrNull(values.notes),
+        },
+        key
+      )
     );
     toast.success(t('common.saved'));
     onClose();

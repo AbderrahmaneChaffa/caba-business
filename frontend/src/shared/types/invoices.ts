@@ -69,7 +69,13 @@ export type ReceivableAmounts = Record<'total' | (typeof RECEIVABLE_AGES)[number
 
 /** Ce que doit un client, selon le retard de chaque vente. */
 export interface Receivable extends ReceivableAmounts {
-  customer: { id: string; code: string; name: string; phone: string | null };
+  customer: {
+    id: string;
+    code: string;
+    name: string;
+    phone: string | null;
+    email: string | null;
+  };
   sales_count: number;
   oldest_on: string;
 }

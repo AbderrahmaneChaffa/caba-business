@@ -73,19 +73,24 @@ export function ReturnForm({ sale, onSaved, onClose }: ReturnFormProps) {
   const onSubmit = submit(async (values) => {
     // Le rang envoyé doit rester celui de la ligne à l'écran, pour y afficher une erreur
     if (!returnable.some((_, index) => isReturned(index))) return setFormError(t('return.nothing'));
-    const saved = await store((workspaceId) =>
-      salesApi.takeBack(workspaceId, sale.id, {
-        reason: values.reason,
-        return_date: values.return_date,
-        warehouse_id: textOrNull(values.warehouse_id),
-        notes: textOrNull(values.notes),
-        items: returnable.map((item, index) => ({
-          sale_item_id: item.id,
-          quantity: decimalOrNull(values.items[index]?.quantity ?? '') ?? '0',
-          unit_id: values.items[index]?.unit_id,
-          restock: values.items[index]?.restock,
-        })),
-      })
+    const saved = await store((workspaceId, key) =>
+      salesApi.takeBack(
+        workspaceId,
+        sale.id,
+        {
+          reason: values.reason,
+          return_date: values.return_date,
+          warehouse_id: textOrNull(values.warehouse_id),
+          notes: textOrNull(values.notes),
+          items: returnable.map((item, index) => ({
+            sale_item_id: item.id,
+            quantity: decimalOrNull(values.items[index]?.quantity ?? '') ?? '0',
+            unit_id: values.items[index]?.unit_id,
+            restock: values.items[index]?.restock,
+          })),
+        },
+        key
+      )
     );
     toast.success(t('return.done'));
     onClose();

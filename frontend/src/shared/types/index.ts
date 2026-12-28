@@ -5,6 +5,7 @@ export * from './assistant';
 export * from './catalog';
 export * from './inventory';
 export * from './invoices';
+export * from './notifications';
 export * from './profitability';
 export * from './reports';
 export * from './sales';

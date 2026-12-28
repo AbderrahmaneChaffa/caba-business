@@ -63,6 +63,18 @@ export default defineConfig({
         icons: [
           { src: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          // Fond jusqu'au bord : Android découpe lui-même le rond ou le carré arrondi
+          {
+            src: '/icons/icon-maskable-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+        // Appui long sur l'icône : les deux saisies qui se font aussi sans connexion
+        shortcuts: [
+          { name: 'Nouvelle dépense', short_name: 'Dépense', url: '/expenses/new' },
+          { name: 'Nouvel achat', short_name: 'Achat', url: '/purchases/new' },
         ],
       },
       workbox: {

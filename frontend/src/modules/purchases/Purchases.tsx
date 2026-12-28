@@ -49,7 +49,10 @@ export function Purchases() {
       name: 'status',
       label: t('common.status'),
       all: t('common.allStatuses'),
-      options: PURCHASE_STATUSES.map((value) => ({ value, label: t(`purchase.status.${value}`) })),
+      options: [...PURCHASE_STATUSES, 'late' as const].map((value) => ({
+        value,
+        label: t(`purchase.status.${value}`),
+      })),
     },
     {
       name: 'payment_status',

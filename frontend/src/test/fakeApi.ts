@@ -9,6 +9,8 @@ export interface FakeRequest {
   params: Record<string, unknown>;
   authorization: string | undefined;
   language: string | undefined;
+  /** Clé d'envoi d'une création. */
+  key: string | undefined;
 }
 
 export type Reply = { status?: number; body?: unknown } | 'network-error';
@@ -35,6 +37,7 @@ export function fakeApi(routes: Record<string, Handler>) {
       params: (config.params ?? {}) as Record<string, unknown>,
       authorization: config.headers.get('Authorization')?.toString(),
       language: config.headers.get('Accept-Language')?.toString(),
+      key: config.headers.get('Idempotency-Key')?.toString(),
     };
     requests.push(request);
 
@@ -160,4 +163,5 @@ export const connectedRoutes = (user = makeUser()): Record<string, Handler> => (
   'GET /user': { body: { user } },
   'GET /workspaces': { body: { workspaces: [makeWorkspace()] } },
   'GET /workspaces/ws-1/dashboard': { body: makeDashboard() },
+  'GET /workspaces/ws-1/notifications/count': { body: { data: { unread: 0 } } },
 });

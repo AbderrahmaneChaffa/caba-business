@@ -37,6 +37,18 @@ interface I18nContextType {
   formatDate: (value: string, options?: Intl.DateTimeFormatOptions) => string;
 }
 
+/**
+ * Dans une phrase arabe, un code, un nom ou un montant en caractères latins se lit de gauche à droite. Chacun
+ * est isolé : sans cela, deux valeurs voisines (« EXP-0002، 100 ») se mélangeraient à l'écran.
+ */
+const isolated = (values: Record<string, string | number>) =>
+  Object.fromEntries(
+    Object.entries(values).map(([name, value]) => [
+      name,
+      typeof value === 'string' && value ? `\u2068${value}\u2069` : value,
+    ])
+  );
+
 const I18nContext = createContext<I18nContextType | null>(null);
 const cache = createIntlCache();
 
@@ -62,8 +74,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [locale]
   );
   const t = useCallback<I18nContextType['t']>(
-    (id, values) => intl.formatMessage({ id }, values),
-    [intl]
+    (id, values) => intl.formatMessage({ id }, isRTL && values ? isolated(values) : values),
+    [intl, isRTL]
   );
 
   const value = useMemo<I18nContextType>(() => {

@@ -13,9 +13,11 @@ import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Customer } from '../../shared/types';
+import { isNegative, isZero } from '../../shared/utils/decimal';
 import { SaleTable } from '../sales/SaleTable';
 import { CustomerBalance } from './CustomerBalance';
 import { CustomerForm } from './CustomerForm';
+import { ReminderMenu } from './ReminderMenu';
 
 const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 
@@ -74,6 +76,11 @@ function CustomerDetails({ customer }: { customer: Customer }) {
           <dd className="text-xl font-semibold">
             <CustomerBalance balance={customer.balance} />
           </dd>
+          {!isZero(customer.balance) && !isNegative(customer.balance) && (
+            <dd className="mt-2">
+              <ReminderMenu customer={customer} balance={customer.balance} />
+            </dd>
+          )}
         </div>
         <div>
           <dt className={muted}>{t('customer.salesTotal')}</dt>

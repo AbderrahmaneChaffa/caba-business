@@ -5,6 +5,8 @@ import { inventory } from './modules/inventory';
 import { purchases } from './modules/purchases';
 import { invoices } from './modules/invoices';
 import { profitability } from './modules/profitability';
+import { notifications } from './modules/notifications';
+import { offline } from './modules/offline';
 import { reports } from './modules/reports';
 import { sales } from './modules/sales';
 import { admin } from './modules/admin';
@@ -269,7 +271,6 @@ export const fr = {
   'crash.title': 'Cette page a rencontré une erreur',
   'crash.text': 'Rechargez la page. Si l’erreur persiste, reconnectez-vous.',
   'crash.reload': 'Recharger',
-  'offline.banner': 'Vous êtes hors ligne. Les données affichées peuvent être anciennes.',
   'pwa.install': 'Installer Caba Business sur cet appareil ?',
   'pwa.installAction': 'Installer',
   'pwa.later': 'Plus tard',
@@ -529,6 +530,8 @@ export const fr = {
   ...invoices.fr,
   ...profitability.fr,
   ...reports.fr,
+  ...offline.fr,
+  ...notifications.fr,
   ...costs.fr,
   ...expenses.fr,
   ...team.fr,

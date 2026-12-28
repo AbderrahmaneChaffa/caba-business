@@ -66,7 +66,16 @@ const BY_CODE: Record<string, MessageId> = {
   FEATURE_NOT_IN_PLAN: 'error.featureNotInPlan',
   REPORT_TOO_LONG: 'error.reportTooLong',
   NETWORK: 'error.network',
+  OFFLINE: 'offline.neverKept',
+  STORAGE_REFUSED: 'offline.storageRefused',
+  ALREADY_RECORDED: 'error.alreadyRecorded',
 };
+
+/** Traduit un code d'erreur de l'API, gardé sans l'erreur elle-même. */
+export function useCodeMessage() {
+  const { t } = useI18n();
+  return useCallback((code: string) => t(BY_CODE[code] ?? 'error.server'), [t]);
+}
 
 /** Traduit une erreur de l'API en message affichable. */
 export function useErrorMessage() {

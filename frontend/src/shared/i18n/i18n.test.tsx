@@ -57,6 +57,14 @@ describe('traductions', () => {
     }
   });
 
+  it('sépare en arabe un code et un montant voisins, et laisse les autres langues intactes', () => {
+    const values = { name: 'Amina', code: 'EXP-0002', amount: '100' };
+    expect(useLocale('ar').t('notice.expense_submitted', values)).toContain(
+      '\u2068EXP-0002\u2069، \u2068100\u2069'
+    );
+    expect(useLocale('fr').t('notice.expense_submitted', values)).not.toMatch(/[\u2068\u2069]/);
+  });
+
   it('écrit les dates sur 24 heures', () => {
     const { formatDate } = useLocale('fr');
     const text = formatDate('2026-12-27T14:05:00', { dateStyle: 'medium', timeStyle: 'short' });

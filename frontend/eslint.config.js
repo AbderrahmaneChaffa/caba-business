@@ -44,6 +44,7 @@ export default [
           // Hooks exportés à côté de leur fournisseur de contexte
           allowExportNames: [
             'useAuth',
+            'useOffline',
             'useI18n',
             'usePWA',
             'useTheme',

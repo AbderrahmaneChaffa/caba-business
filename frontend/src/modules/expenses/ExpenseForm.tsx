@@ -1,6 +1,8 @@
 import toast from 'react-hot-toast';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
+import type { OfflineDraft } from '../../services/offline/store';
+import { usePWA } from '../../services/pwa/PWAContext';
 import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
@@ -22,6 +24,7 @@ import {
   usePage,
   useTripOptions,
 } from '../../shared/hooks/useCatalog';
+import { useCreateOrKeep, useKeptDraft } from '../../shared/hooks/useCreateOrKeep';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
@@ -63,16 +66,22 @@ export function ExpenseForm() {
   const purchaseId = params.get('purchase_id') ?? undefined;
   const purchase = useItem('purchases', purchaseId);
   const prepared = useDraft('expense');
+  const kept = useKeptDraft('expense');
   usePageTitle('module.expenses');
 
   if (!can(id ? 'edit_expenses' : 'create_expenses'))
     return <Alert tone="warning">{t('error.accessDenied')}</Alert>;
+  if (kept.status === 'gone') return <Navigate to="/offline" replace />;
 
   // Les listes préremplissent la saisie : le formulaire les attend
   const lists = [categories, currencies, trips, ...(purchaseId ? [purchase] : [])];
   const failed = lists.find((query) => query.error) ?? categories;
   const data =
-    categories.data && currencies.data && trips.data && (!purchaseId || purchase.data)
+    categories.data &&
+    currencies.data &&
+    trips.data &&
+    (!purchaseId || purchase.data) &&
+    kept.status !== 'loading'
       ? { categories: categories.data, currencies: currencies.data, trips: trips.data }
       : undefined;
 
@@ -90,7 +99,13 @@ export function ExpenseForm() {
             }
           </QueryView>
         ) : (
-          <Form purchase={purchase.data} prepared={prepared} {...options} />
+          <Form
+            key={kept.draft?.id}
+            purchase={purchase.data}
+            prepared={prepared}
+            kept={kept.draft}
+            {...options}
+          />
         )
       }
     </QueryView>
@@ -103,6 +118,8 @@ interface FormProps {
   purchase?: Purchase | undefined;
   /** Brouillon de l'assistant, à vérifier. */
   prepared?: Prepared<'expense'> | undefined;
+  /** Saisie gardée sur l'appareil, à corriger ou à compléter. */
+  kept?: OfflineDraft | undefined;
   categories: ExpenseCategory[];
   currencies: Currency[];
   trips: TripOption[];
@@ -118,7 +135,7 @@ const messageIn = (error: unknown): string | undefined => {
   return Object.values(error).map(messageIn).find(Boolean);
 };
 
-function Form({ expense, purchase, prepared, categories, currencies, trips }: FormProps) {
+function Form({ expense, purchase, prepared, kept, categories, currencies, trips }: FormProps) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const can = usePermissions();
@@ -127,6 +144,8 @@ function Form({ expense, purchase, prepared, categories, currencies, trips }: Fo
   const { amount: money, rate: rateText } = useAmounts();
   const { currentWorkspace } = useWorkspace();
   const { save } = useMutations('expenses');
+  const createOrKeep = useCreateOrKeep('expense', kept);
+  const { isOnline } = usePWA();
   const finishDraft = useFinishDraft();
   const draft = prepared?.draft;
   const today = todayIn(currentWorkspace?.timezone);
@@ -154,7 +173,7 @@ function Form({ expense, purchase, prepared, categories, currencies, trips }: Fo
   });
   const { register, watch, setValue, clearErrors, submit, formError, formState } = useApiForm(
     schema,
-    {
+    (kept?.values as z.infer<typeof schema> | undefined) ?? {
       expense_category_id: expense?.expense_category_id ?? draft?.expense_category_id ?? '',
       expense_date: expense?.expense_date ?? draft?.expense_date ?? today,
       amount: trimDecimal(expense?.amount ?? draft?.amount ?? null),
@@ -184,7 +203,13 @@ function Form({ expense, purchase, prepared, categories, currencies, trips }: Fo
 
   const currency = currencies.find(({ id }) => id === values.currency_id);
   const code = currency?.code ?? '';
-  const { foreign, kept, known, missing, rate } = useOperationRate(currency, {
+  const {
+    foreign,
+    kept: isRateKept,
+    known,
+    missing,
+    rate,
+  } = useOperationRate(currency, {
     date: values.expense_date,
     tripId: values.trip_id,
     typed: values.exchange_rate,
@@ -215,7 +240,7 @@ function Form({ expense, purchase, prepared, categories, currencies, trips }: Fo
   const approves = can('approve_expenses');
 
   const onSubmit = submit(async (input) => {
-    const saved = await save(expense?.id, {
+    const payload = {
       ...(input.code.trim() && { code: input.code.trim() }),
       expense_category_id: input.expense_category_id,
       expense_date: input.expense_date,
@@ -229,7 +254,23 @@ function Form({ expense, purchase, prepared, categories, currencies, trips }: Fo
       is_estimated: input.is_estimated,
       notes: textOrNull(input.notes),
       ...(canAllocate && !undecided && allocationPayload({ method, parts: input.parts })),
-    });
+    };
+    const category = categories.find(({ id }) => id === input.expense_category_id);
+    const saved = expense
+      ? await save(expense.id, payload)
+      : await createOrKeep({
+          title: [category && names.expenseCategory(category), input.vendor.trim()]
+            .filter(Boolean)
+            .join(' · '),
+          date: input.expense_date,
+          amount: decimalOrNull(input.amount),
+          currency: code,
+          payload,
+          values: input,
+          products: [],
+          files: prepared?.files ?? kept?.files ?? [],
+        });
+    if (!saved) return;
     toast.success(t(saved.status === 'submitted' ? 'expense.sent' : 'common.saved'));
     if (prepared && !(await finishDraft(prepared, saved.id)))
       toast.error(t('assistant.notAttached'), { duration: 10_000 });
@@ -300,10 +341,14 @@ function Form({ expense, purchase, prepared, categories, currencies, trips }: Fo
               label={t('purchase.rate', { currency: code })}
               hint={
                 known
-                  ? t(kept ? 'expense.rateKept' : 'purchase.rateKnown', { rate: rateText(known) })
-                  : missing
-                    ? t('purchase.rateUnknown')
-                    : undefined
+                  ? t(isRateKept ? 'expense.rateKept' : 'purchase.rateKnown', {
+                      rate: rateText(known),
+                    })
+                  : !isOnline
+                    ? t('offline.rate')
+                    : missing
+                      ? t('purchase.rateUnknown')
+                      : undefined
               }
               error={errors.exchange_rate?.message}
               {...register('exchange_rate')}
@@ -369,7 +414,7 @@ function Form({ expense, purchase, prepared, categories, currencies, trips }: Fo
                 }}
               />
             </div>
-            {canSeePurchases && (
+            {canSeePurchases && (isOnline || purchases.data) && (
               <SelectField
                 key={purchases.data ? 'ready' : 'loading'}
                 label={t('expense.purchase')}
@@ -392,7 +437,11 @@ function Form({ expense, purchase, prepared, categories, currencies, trips }: Fo
               </SelectField>
             )}
           </div>
-          {canAllocate ? (
+          {canAllocate && !isOnline ? (
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">
+              {t('offline.allocation')}
+            </p>
+          ) : canAllocate ? (
             <AllocationFields
               scope={scope}
               amount={amount}

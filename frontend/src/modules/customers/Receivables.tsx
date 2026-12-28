@@ -8,6 +8,7 @@ import { useListParams } from '../../shared/hooks/useListParams';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { RECEIVABLE_AGES, type ReceivableAmounts } from '../../shared/types';
 import { isZero } from '../../shared/utils/decimal';
+import { ReminderMenu } from './ReminderMenu';
 
 /** Qui doit combien, et depuis combien de temps. Le plus gros montant d'abord. */
 export function Receivables() {
@@ -95,7 +96,10 @@ export function Receivables() {
                         </td>
                       ))}
                       <td className="table-data whitespace-nowrap text-end font-semibold tabular-nums">
-                        <bdi>{amount(row.total)}</bdi>
+                        <bdi className="block">{amount(row.total)}</bdi>
+                        <span className="mt-1.5 inline-block font-normal">
+                          <ReminderMenu customer={row.customer} balance={row.total} />
+                        </span>
                       </td>
                     </tr>
                   ))}

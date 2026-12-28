@@ -1,10 +1,23 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, onlineManager } from '@tanstack/react-query';
 import { toApiFailure } from './errors';
+
+// La bibliothèque se croit connectée tant qu'elle n'a pas vu la connexion tomber. Ouverte hors connexion,
+// l'application enverrait donc des demandes perdues d'avance.
+onlineManager.setEventListener((setOnline) => {
+  const update = () => setOnline(navigator.onLine);
+  update();
+  window.addEventListener('online', update);
+  window.addEventListener('offline', update);
+  return () => {
+    window.removeEventListener('online', update);
+    window.removeEventListener('offline', update);
+  };
+});
 
 /** Panne passagère. Un refus de l'API (4xx) ne changera pas à la tentative suivante. */
 export const retryOutage = (failureCount: number, error: unknown) => {
-  const { status } = toApiFailure(error);
-  return (status === 0 || status >= 500) && failureCount < 2;
+  const { status, code } = toApiFailure(error);
+  return (status === 0 || status >= 500) && code !== 'OFFLINE' && failureCount < 2;
 };
 
 export const queryClient = new QueryClient({

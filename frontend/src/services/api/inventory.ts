@@ -9,7 +9,7 @@ import type {
   StockValuation,
   Warehouse,
 } from '../../shared/types';
-import { apiClient } from './apiClient';
+import { apiClient, sentOnce } from './apiClient';
 import type { ListParams } from './catalog';
 
 type Payload = Record<string, unknown>;
@@ -36,13 +36,13 @@ export const inventoryApi = {
     body<Paginated<StockMovement>>(workspaceId, 'inventory/movements', params),
   valuation: (workspaceId: string) => read<StockValuation>(workspaceId, 'inventory/valuation'),
 
-  adjust: (workspaceId: string, payload: Payload) =>
-    apiClient.post(url(workspaceId, 'inventory/adjustments'), payload),
+  adjust: (workspaceId: string, payload: Payload, key: string) =>
+    apiClient.post(url(workspaceId, 'inventory/adjustments'), payload, sentOnce(key)),
 
   transfers: (workspaceId: string, params: ListParams) =>
     body<Paginated<StockTransfer>>(workspaceId, 'inventory/transfers', params),
-  transfer: (workspaceId: string, payload: Payload) =>
-    apiClient.post(url(workspaceId, 'inventory/transfers'), payload),
+  transfer: (workspaceId: string, payload: Payload, key: string) =>
+    apiClient.post(url(workspaceId, 'inventory/transfers'), payload, sentOnce(key)),
   receiveTransfer: (workspaceId: string, id: string, received_date: string) =>
     apiClient.put(url(workspaceId, `inventory/transfers/${id}/receive`), { received_date }),
   cancelTransfer: (workspaceId: string, id: string) =>
@@ -60,8 +60,8 @@ export const inventoryApi = {
 
   receptions: (workspaceId: string, purchaseId: string) =>
     read<PurchaseReception[]>(workspaceId, `purchases/${purchaseId}/receptions`),
-  receive: (workspaceId: string, purchaseId: string, payload: Payload) =>
-    apiClient.post(url(workspaceId, `purchases/${purchaseId}/receptions`), payload),
+  receive: (workspaceId: string, purchaseId: string, payload: Payload, key: string) =>
+    apiClient.post(url(workspaceId, `purchases/${purchaseId}/receptions`), payload, sentOnce(key)),
   cancelReception: (workspaceId: string, purchaseId: string, id: string, reason: string) =>
     apiClient.post(url(workspaceId, `purchases/${purchaseId}/receptions/${id}/cancel`), { reason }),
 };

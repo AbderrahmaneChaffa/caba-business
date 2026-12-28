@@ -8,20 +8,29 @@ export interface ApiFailure {
   fields: Record<string, string>;
   /** Délai en secondes avant une nouvelle tentative (429). */
   retryAfter: number | null;
+  /** Opération déjà enregistrée avec la même clé d'envoi (409 ALREADY_RECORDED). */
+  record: { id: string; code: string } | null;
 }
+
+/** Donnée demandée hors connexion, et jamais gardée sur cet appareil. */
+export class OfflineError extends Error {
+  constructor(readonly code: 'OFFLINE' | 'STORAGE_REFUSED' = 'OFFLINE') {
+    super(code);
+    this.name = 'OfflineError';
+  }
+}
+
+const NOTHING = { status: 0, fields: {}, retryAfter: null, record: null };
 
 interface ErrorBody {
   errors?: Record<string, string[]>;
-  error?: { code?: string; retry_after?: number };
+  error?: { code?: string; retry_after?: number; record?: { id: string; code: string } };
 }
 
 export function toApiFailure(error: unknown): ApiFailure {
-  if (!axios.isAxiosError<ErrorBody>(error)) {
-    return { status: 0, code: 'UNKNOWN', fields: {}, retryAfter: null };
-  }
-  if (!error.response) {
-    return { status: 0, code: 'NETWORK', fields: {}, retryAfter: null };
-  }
+  if (error instanceof OfflineError) return { ...NOTHING, code: error.code };
+  if (!axios.isAxiosError<ErrorBody>(error)) return { ...NOTHING, code: 'UNKNOWN' };
+  if (!error.response) return { ...NOTHING, code: 'NETWORK' };
 
   const { status, data } = error.response;
   const fields = Object.fromEntries(
@@ -35,5 +44,6 @@ export function toApiFailure(error: unknown): ApiFailure {
     code: data?.error?.code ?? `HTTP_${status}`,
     fields,
     retryAfter: data?.error?.retry_after ?? null,
+    record: data?.error?.record ?? null,
   };
 }

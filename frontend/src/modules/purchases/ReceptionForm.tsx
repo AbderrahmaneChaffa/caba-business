@@ -64,20 +64,25 @@ export function ReceptionForm({ purchase, onClose }: { purchase: Purchase; onClo
     [product ? names.product(product) : '—', variant?.name].filter(Boolean).join(' · ');
 
   const onSubmit = submit(async (values) => {
-    await run((workspaceId) =>
-      inventoryApi.receive(workspaceId, purchase.id, {
-        received_date: values.received_date,
-        warehouse_id: textOrNull(values.warehouse_id),
-        notes: textOrNull(values.notes),
-        ...(isPart && {
-          rest: values.rest,
-          items: expected.map((item, index) => ({
-            purchase_item_id: item.id,
-            quantity: decimalOrNull(values.items[index]?.quantity ?? '') ?? '0',
-            unit_id: values.items[index]?.unit_id,
-          })),
-        }),
-      })
+    await run((workspaceId, key) =>
+      inventoryApi.receive(
+        workspaceId,
+        purchase.id,
+        {
+          received_date: values.received_date,
+          warehouse_id: textOrNull(values.warehouse_id),
+          notes: textOrNull(values.notes),
+          ...(isPart && {
+            rest: values.rest,
+            items: expected.map((item, index) => ({
+              purchase_item_id: item.id,
+              quantity: decimalOrNull(values.items[index]?.quantity ?? '') ?? '0',
+              unit_id: values.items[index]?.unit_id,
+            })),
+          }),
+        },
+        key
+      )
     );
     toast.success(t('reception.done'));
     onClose();

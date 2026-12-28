@@ -17,6 +17,7 @@ import {
 } from './routes/guards';
 import { queryClient } from './services/api';
 import { AuthProvider } from './services/auth/AuthContext';
+import { OfflineProvider } from './services/offline/OfflineContext';
 import { PWAProvider } from './services/pwa/PWAContext';
 import { UpdateOnNavigation } from './services/pwa/UpdateOnNavigation';
 import { WorkspaceProvider } from './services/workspace/WorkspaceContext';
@@ -125,6 +126,12 @@ const ReportPage = lazy(() =>
 );
 const Subscriptions = lazy(() =>
   import('./modules/subscriptions/Subscriptions').then((m) => ({ default: m.Subscriptions }))
+);
+const Notifications = lazy(() =>
+  import('./modules/notifications/Notifications').then((m) => ({ default: m.Notifications }))
+);
+const Offline = lazy(() =>
+  import('./modules/offline/Offline').then((m) => ({ default: m.Offline }))
 );
 const Settings = lazy(() =>
   import('./modules/settings/Settings').then((m) => ({ default: m.Settings }))
@@ -277,6 +284,10 @@ export function AppRoutes() {
                   <Route path="reports/:report" element={<ReportPage />} />
                 </Route>
                 <Route path="reference" element={<Reference />} />
+                <Route path="notifications" element={<Notifications />} />
+                <Route element={<RequireModule href="/offline" />}>
+                  <Route path="offline" element={<Offline />} />
+                </Route>
                 <Route element={<RequireModule href="/team" />}>
                   <Route path="team" element={<Team />} />
                 </Route>
@@ -308,7 +319,9 @@ export default function App() {
               <BrowserRouter>
                 <AuthProvider>
                   <WorkspaceProvider>
-                    <AppRoutes />
+                    <OfflineProvider>
+                      <AppRoutes />
+                    </OfflineProvider>
                   </WorkspaceProvider>
                 </AuthProvider>
               </BrowserRouter>

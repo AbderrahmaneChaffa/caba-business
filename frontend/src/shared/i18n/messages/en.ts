@@ -6,6 +6,8 @@ import { inventory } from './modules/inventory';
 import { purchases } from './modules/purchases';
 import { invoices } from './modules/invoices';
 import { profitability } from './modules/profitability';
+import { notifications } from './modules/notifications';
+import { offline } from './modules/offline';
 import { reports } from './modules/reports';
 import { sales } from './modules/sales';
 import { admin } from './modules/admin';
@@ -266,7 +268,6 @@ export const en: Messages = {
   'crash.title': 'This page ran into an error',
   'crash.text': 'Reload the page. If the error persists, log in again.',
   'crash.reload': 'Reload',
-  'offline.banner': 'You are offline. The data shown may be out of date.',
   'pwa.install': 'Install Caba Business on this device?',
   'pwa.installAction': 'Install',
   'pwa.later': 'Later',
@@ -518,6 +519,8 @@ export const en: Messages = {
   ...invoices.en,
   ...profitability.en,
   ...reports.en,
+  ...offline.en,
+  ...notifications.en,
   ...costs.en,
   ...expenses.en,
   ...team.en,

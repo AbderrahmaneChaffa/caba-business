@@ -153,21 +153,25 @@ function Form({ product, onClose }: { product: Product; onClose: () => void }) {
   });
 
   const onSubmit = submit(async (input) => {
-    await run((workspaceId) =>
-      inventoryApi.adjust(workspaceId, {
-        product_id: product.id,
-        type: input.type,
-        reason: input.reason,
-        variant_id: textOrNull(input.variant_id),
-        warehouse_id: textOrNull(input.warehouse_id),
-        unit_id: input.unit_id,
-        ...(input.type === 'correction'
-          ? { counted_quantity: decimalOrNull(input.counted_quantity) }
-          : { quantity: decimalOrNull(input.quantity) }),
-        ...(input.type === 'increase' && { unit_cost: decimalOrNull(input.unit_cost) }),
-        adjustment_date: input.adjustment_date,
-        notes: textOrNull(input.notes),
-      })
+    await run((workspaceId, key) =>
+      inventoryApi.adjust(
+        workspaceId,
+        {
+          product_id: product.id,
+          type: input.type,
+          reason: input.reason,
+          variant_id: textOrNull(input.variant_id),
+          warehouse_id: textOrNull(input.warehouse_id),
+          unit_id: input.unit_id,
+          ...(input.type === 'correction'
+            ? { counted_quantity: decimalOrNull(input.counted_quantity) }
+            : { quantity: decimalOrNull(input.quantity) }),
+          ...(input.type === 'increase' && { unit_cost: decimalOrNull(input.unit_cost) }),
+          adjustment_date: input.adjustment_date,
+          notes: textOrNull(input.notes),
+        },
+        key
+      )
     );
     toast.success(t('adjust.done'));
     onClose();

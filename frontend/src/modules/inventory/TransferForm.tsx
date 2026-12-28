@@ -91,18 +91,22 @@ export function TransferForm({ warehouses, product, from, onClose }: TransferFor
   const values = watch();
 
   const onSubmit = submit(async (input) => {
-    await run((workspaceId) =>
-      inventoryApi.transfer(workspaceId, {
-        ...input,
-        expected_date: input.in_transit ? textOrNull(input.expected_date) : null,
-        notes: textOrNull(input.notes),
-        items: input.items.map((item) => ({
-          product_id: item.product_id,
-          variant_id: textOrNull(item.variant_id),
-          unit_id: textOrNull(item.unit_id),
-          quantity: decimalOrNull(item.quantity),
-        })),
-      })
+    await run((workspaceId, key) =>
+      inventoryApi.transfer(
+        workspaceId,
+        {
+          ...input,
+          expected_date: input.in_transit ? textOrNull(input.expected_date) : null,
+          notes: textOrNull(input.notes),
+          items: input.items.map((item) => ({
+            product_id: item.product_id,
+            variant_id: textOrNull(item.variant_id),
+            unit_id: textOrNull(item.unit_id),
+            quantity: decimalOrNull(item.quantity),
+          })),
+        },
+        key
+      )
     );
     toast.success(t('transfer.done'));
     onClose();

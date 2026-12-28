@@ -80,14 +80,19 @@ function Form({
   const { errors, isSubmitting } = formState;
 
   const onSubmit = submit(async (values) => {
-    await store((workspaceId) =>
-      salesApi.pay(workspaceId, sale.id, {
-        type: isRefund ? 'refund' : 'payment',
-        ...values,
-        amount: decimalOrNull(values.amount),
-        reference: textOrNull(values.reference),
-        notes: textOrNull(values.notes),
-      })
+    await store((workspaceId, key) =>
+      salesApi.pay(
+        workspaceId,
+        sale.id,
+        {
+          type: isRefund ? 'refund' : 'payment',
+          ...values,
+          amount: decimalOrNull(values.amount),
+          reference: textOrNull(values.reference),
+          notes: textOrNull(values.notes),
+        },
+        key
+      )
     );
     toast.success(t('common.saved'));
     onClose();

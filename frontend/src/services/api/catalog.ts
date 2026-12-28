@@ -30,7 +30,7 @@ import type {
   TripSummary,
   Unit,
 } from '../../shared/types';
-import { apiClient } from './apiClient';
+import { apiClient, sentOnce } from './apiClient';
 
 type Payload = Record<string, unknown>;
 export type ListParams = Record<string, string | number | undefined>;
@@ -50,17 +50,20 @@ function resource<T>(name: string) {
       (await apiClient.get<Paginated<T>>(url(workspaceId), { params })).data,
     get: async (workspaceId: string, id: string) =>
       (await apiClient.get<{ data: T }>(url(workspaceId, id))).data.data,
-    save: async (workspaceId: string, id: string | undefined, payload: Payload) =>
+    save: async (workspaceId: string, id: string | undefined, payload: Payload, key?: string) =>
       (
         await apiClient.request<{ data: T }>({
           method: id ? 'PUT' : 'POST',
           url: url(workspaceId, id),
           data: payload,
+          ...sentOnce(key),
         })
       ).data.data,
     remove: (workspaceId: string, id: string) => apiClient.delete(url(workspaceId, id)),
   };
 }
+
+export const RECENT_PRODUCTS = 500;
 
 export const catalogApi = {
   currencies: resource<Currency>('currencies'),
@@ -86,6 +89,9 @@ export const catalogApi = {
     ).data.data,
   productOptions: (workspaceId: string, search: string) =>
     read<Product[]>(`/workspaces/${workspaceId}/products/options`, { search }),
+  /** Produits les plus récemment achetés ou ajoutés, à garder sur l'appareil. */
+  recentProducts: (workspaceId: string) =>
+    read<Product[]>(`/workspaces/${workspaceId}/products/options`, { recent: RECENT_PRODUCTS }),
   currentRates: async (workspaceId: string, date: string) =>
     (
       await apiClient.get<{ data: CurrentRate[]; meta: { date: string; base_currency: string } }>(
@@ -136,11 +142,12 @@ export const catalogApi = {
         payload
       )
     ).data.data,
-  payPurchase: async (workspaceId: string, id: string, payload: Payload) =>
+  payPurchase: async (workspaceId: string, id: string, payload: Payload, key: string) =>
     (
       await apiClient.post<{ data: Purchase }>(
         `/workspaces/${workspaceId}/purchases/${id}/payments`,
-        payload
+        payload,
+        sentOnce(key)
       )
     ).data.data,
   cancelPurchasePayment: async (

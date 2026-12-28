@@ -17,6 +17,7 @@ import {
   Truck,
   Users,
   UsersRound,
+  WifiOff,
   type LucideIcon,
 } from 'lucide-react';
 import type { MessageId } from './i18n/messages/fr';
@@ -97,6 +98,12 @@ export const OPEN_MODULES: OpenModule[] = [
     href: '/subscriptions',
     icon: CreditCard,
     permissions: ['view_subscription'],
+  },
+  {
+    label: 'module.offline',
+    href: '/offline',
+    icon: WifiOff,
+    permissions: ['create_purchases', 'create_expenses'],
   },
   {
     label: 'module.settings',

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { FetchStatus } from '@tanstack/react-query';
 import { toApiFailure } from '../../services/api';
 import { useErrorMessage } from '../hooks/useErrorMessage';
 import { useI18n } from '../i18n/I18nProvider';
@@ -12,6 +13,8 @@ interface QueryViewProps<T> {
     /** Échec de la dernière tentative, quand une autre est prévue. */
     failureReason?: unknown;
     isFetching: boolean;
+    /** « paused » : la lecture attend le retour de la connexion. */
+    fetchStatus?: FetchStatus;
     refetch: () => unknown;
   };
   children: (data: T) => ReactNode;
@@ -44,6 +47,7 @@ export function QueryView<T>({ query, children }: QueryViewProps<T>) {
       </Alert>
     );
   }
+  if (query.fetchStatus === 'paused') return <Alert tone="info">{t('offline.needsNetwork')}</Alert>;
   const limited = query.failureReason ? toApiFailure(query.failureReason).status === 429 : false;
   return (
     <div role="status" className="space-y-3">

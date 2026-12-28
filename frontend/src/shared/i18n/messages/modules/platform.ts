@@ -179,7 +179,7 @@ export const platform = translations(
     'support.text':
       'لا يرى الدعم بياناتك. وإذا احتاج إلى قراءتها لمساعدتك يطلب ذلك هنا مع ذكر السبب.',
     'support.none': 'لا توجد طلبات حاليًا.',
-    'support.request': 'يطلب {name} قراءة رحلاتك ومشترياتك ومصاريفك.',
+    'support.request': 'يطلب {name} قراءة سفراتك ومشترياتك ومصاريفك.',
     'support.readOnly': 'قراءة فقط لمدة 24 ساعة. يمكنك إيقاف الوصول في أي وقت.',
     'support.reason': 'السبب',
     'support.approve': 'السماح لمدة 24 ساعة',
