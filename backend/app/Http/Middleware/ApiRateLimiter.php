@@ -5,20 +5,24 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class ApiRateLimiter
 {
-    private const PER_MINUTE = 60;
+    /** Par personne. Une saisie rapide relit plusieurs listes a chaque enregistrement : 60 l'arretait. */
+    private const PER_MINUTE = 120;
 
     private const STRICT_PER_MINUTE = 5;
+
+    /** Connexions depuis une meme adresse IP, tous comptes confondus. */
+    private const LOGINS_PER_MINUTE = 20;
 
     /**
      * Routes exposees au bourrage d'identifiants ou a l'envoi d'e-mails en masse.
      */
     private const STRICT_ROUTES = [
         'auth.register',
-        'auth.login',
         'auth.forgot-password',
         'auth.reset-password',
         'auth.resend-verification',
@@ -28,19 +32,23 @@ class ApiRateLimiter
 
     public function handle(Request $request, Closure $next)
     {
-        [$key, $limit] = $this->bucket($request);
+        $buckets = $this->buckets($request);
 
-        if (RateLimiter::tooManyAttempts($key, $limit)) {
-            $seconds = RateLimiter::availableIn($key);
+        foreach ($buckets as $key => $limit) {
+            if (RateLimiter::tooManyAttempts($key, $limit)) {
+                $seconds = RateLimiter::availableIn($key);
 
-            throw new TooManyRequestsHttpException($seconds, 'Too many requests. Please try again later.', headers: [
-                'X-RateLimit-Limit' => $limit,
-                'X-RateLimit-Remaining' => 0,
-                'X-RateLimit-Reset' => now()->addSeconds($seconds)->timestamp,
-            ]);
+                throw new TooManyRequestsHttpException($seconds, 'Too many requests. Please try again later.', headers: [
+                    'X-RateLimit-Limit' => $limit,
+                    'X-RateLimit-Remaining' => 0,
+                    'X-RateLimit-Reset' => now()->addSeconds($seconds)->timestamp,
+                ]);
+            }
         }
-
-        RateLimiter::hit($key, 60);
+        foreach (array_keys($buckets) as $key) {
+            RateLimiter::hit($key, 60);
+        }
+        [$key, $limit] = [array_key_first($buckets), reset($buckets)];
 
         $response = $next($request);
         $response->headers->set('X-RateLimit-Limit', $limit);
@@ -54,23 +62,33 @@ class ApiRateLimiter
     private const NOTICE_ROUTES = ['platform.show', 'announcements.index'];
 
     /**
-     * Un compteur par route sensible, distinct du compteur general : sinon la navigation
-     * normale epuise la limite de connexion.
+     * Un compteur par route sensible, distinct du compteur general : sinon la navigation normale epuise la
+     * limite de connexion.
      *
-     * @return array{0: string, 1: int}
+     * @return non-empty-array<string, int> le compteur annonce dans la reponse vient en premier
      */
-    private function bucket(Request $request): array
+    private function buckets(Request $request): array
     {
         $route = (string) $request->route()?->getName();
 
+        // Les abonnes d'un operateur mobile partagent souvent une adresse IP : cinq essais par compte, et un
+        // plafond plus large pour l'adresse, contre l'essai d'un mot de passe sur beaucoup de comptes
+        if ($route === 'auth.login') {
+            $email = $request->input('email');
+            $account = sha1(is_string($email) ? Str::lower(trim($email)) : '');
+
+            return [
+                "strict:{$route}:{$request->ip()}:{$account}" => self::STRICT_PER_MINUTE,
+                "strict:{$route}:{$request->ip()}" => self::LOGINS_PER_MINUTE,
+            ];
+        }
         if (in_array($route, self::STRICT_ROUTES, true)) {
-            return ["strict:{$route}:{$request->ip()}", self::STRICT_PER_MINUTE];
+            return ["strict:{$route}:{$request->ip()}" => self::STRICT_PER_MINUTE];
         }
 
         $user = $request->user('sanctum');
-
         $scope = in_array($route, self::NOTICE_ROUTES, true) ? 'notices:' : '';
 
-        return [$scope . ($user ? "user:{$user->id}" : "ip:{$request->ip()}"), self::PER_MINUTE];
+        return [$scope . ($user ? "user:{$user->id}" : "ip:{$request->ip()}") => self::PER_MINUTE];
     }
 }

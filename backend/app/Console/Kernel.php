@@ -4,6 +4,7 @@ namespace App\Console;
 
 use App\Models\IdempotencyKey;
 use App\Models\Notice;
+use App\Services\PlatformHealth;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -15,19 +16,20 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule): void
     {
         // Preuve de vie lue par le healthcheck Docker du service scheduler
-        $schedule->call(fn () => touch('/tmp/schedule-heartbeat'))
+        $schedule->call(function (): void {
+            touch('/tmp/schedule-heartbeat');
+            PlatformHealth::beat('scheduler');
+        })
             ->name('scheduler-heartbeat')
             ->everyMinute();
 
-        $schedule->command('activitylog:clean --days=365')->weekly();
-        $schedule->command('health:check')->everyFiveMinutes();
+        $schedule->command('platform:watch')->everyFiveMinutes()->withoutOverlapping();
 
         $schedule->command('subscriptions:advance')->hourly()->withoutOverlapping();
         $schedule->command('notifications:daily')->hourlyAt(5)->withoutOverlapping();
         $schedule->command('model:prune', ['--model' => [IdempotencyKey::class, Notice::class]])->dailyAt('04:00');
 
-        // Commande prevue, a planifier ici en meme temps que sa creation, jamais avant :
-        //   backup:run   tous les jours a 03:00, production (phase 14)
+        // Les sauvegardes ne dependent pas de l'application : docker/backup/backup.sh
     }
 
     /**

@@ -17,13 +17,10 @@ use Illuminate\Support\Facades\Route;
 // ========================================================================
 // HEALTH CHECK
 // ========================================================================
-Route::get('/health', function () {
-    return response()->json([
-        'status' => 'ok',
-        'timestamp' => now()->toISOString(),
-        'version' => app()->version(),
-    ]);
-})->name('health');
+Route::controller(\App\Http\Controllers\Api\HealthController::class)->group(function () {
+    Route::get('/health', 'show')->name('health');
+    Route::get('/health/watch', 'watch')->name('health.watch');
+});
 
 // ========================================================================
 // AUTHENTICATION (Public)
@@ -181,7 +178,7 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
             Route::put('/read', 'readAll')->name('read-all');
             Route::get('/preferences', 'preferences')->name('preferences');
             Route::put('/preferences', 'updatePreferences')->name('preferences.update');
-            Route::put('/{notification}/read', 'read')->whereUuid('notification')->name('read');
+            Route::put('/{notification}/read', 'read')->name('read');
         });
     });
 

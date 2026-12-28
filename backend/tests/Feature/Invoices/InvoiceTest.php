@@ -2,6 +2,7 @@
 
 use App\Models\Invoice;
 use App\Notifications\InvoiceSent;
+use App\Support\CurrentWorkspace;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -258,6 +259,7 @@ test('une autre entreprise ne voit, n\'annule et ne facture rien', function () {
     $other->post("invoices/{$id}/cancel", ['reason' => 'x'])->assertNotFound();
     $other->post("invoices/{$id}/send", ['email' => 'a@exemple.test'])->assertNotFound();
     $other->post('invoices', ['sale_id' => $sale['id']])->assertNotFound();
+    CurrentWorkspace::leave();
     expect(Invoice::withoutGlobalScopes()->findOrFail($id)->status)->toBe('issued');
 });
 

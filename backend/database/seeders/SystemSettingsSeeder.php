@@ -55,7 +55,7 @@ class SystemSettingsSeeder extends Seeder
         ];
 
         foreach ($settings as $setting) {
-            $this->upsertReference(
+            $this->insertMissing(
                 'system_settings',
                 ['key' => $setting['key']],
                 array_merge($setting, [

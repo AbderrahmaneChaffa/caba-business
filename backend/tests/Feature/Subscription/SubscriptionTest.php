@@ -6,7 +6,6 @@ use App\Models\WorkspaceMember;
 use App\Models\Role;
 use App\Models\Plan;
 use App\Models\Subscription;
-use App\Models\UsageTracking;
 use App\Models\PaymentMethod;
 use App\Models\PaymentProof;
 use App\Models\Trip;
@@ -63,17 +62,16 @@ test('Free plan enforces max users limit (1)', function () {
     $userCount = $this->workspace->users()->wherePivot('status', 'active')->count();
     expect($userCount)->toBe(1);
 
-    // Try to add second user
-    $newUser = User::factory()->create(['email' => 'user2@test.com']);
+    // Une deuxieme personne rejoint l'equipe par une invitation
     $staffRole = \App\Models\Role::where('name', 'staff')->first();
 
     $response = $this->actingAs($this->owner)
-        ->postJson("/api/v1/workspaces/{$this->workspace->id}/members", [
-            'user_id' => $newUser->id,
+        ->postJson("/api/v1/workspaces/{$this->workspace->id}/invitations", [
+            'email' => 'user2@test.com',
             'role_id' => $staffRole->id,
         ]);
 
-    $response->assertStatus(403); // Should be blocked by limit
+    $response->assertStatus(403)->assertJsonPath('error.code', 'QUOTA_EXCEEDED');
 });
 
 test('Free plan enforces max trips limit (3)', function () {
@@ -96,9 +94,11 @@ test('Free plan enforces max trips limit (3)', function () {
         ->postJson("/api/v1/workspaces/{$this->workspace->id}/trips", [
             'name' => 'Fourth Trip',
             'code' => 'FREE-TRIP-4',
+            'destination_country' => 'TR',
+            'currency_id' => \App\Models\Currency::where('code', 'EUR')->value('id'),
         ]);
 
-    $response->assertStatus(403);
+    $response->assertStatus(403)->assertJsonPath('error.code', 'QUOTA_EXCEEDED');
 });
 
 test('Free plan enforces max products limit (50)', function () {
@@ -134,11 +134,11 @@ test('Free plan disables AI extraction', function () {
     ]);
 
     $response = $this->actingAs($this->owner)
-        ->postJson("/api/v1/workspaces/{$this->workspace->id}/ai/extract-purchase", [
-            'document_text' => 'Test invoice text',
+        ->postJson("/api/v1/workspaces/{$this->workspace->id}/assistant/text", [
+            'text' => 'Test invoice text',
         ]);
 
-    $response->assertStatus(403);
+    $response->assertStatus(403)->assertJsonPath('error.code', 'FEATURE_NOT_IN_PLAN');
 });
 
 test('Free plan disables voice assistant', function () {
@@ -149,11 +149,11 @@ test('Free plan disables voice assistant', function () {
     ]);
 
     $response = $this->actingAs($this->owner)
-        ->postJson("/api/v1/workspaces/{$this->workspace->id}/voice/process", [
-            'audio_file' => 'base64encoded',
+        ->postJson("/api/v1/workspaces/{$this->workspace->id}/assistant/text", [
+            'text' => 'dix cartons', 'source' => 'voice',
         ]);
 
-    $response->assertStatus(403);
+    $response->assertStatus(403)->assertJsonPath('error.code', 'FEATURE_NOT_IN_PLAN');
 });
 
 test('Free plan disables OCR', function () {
@@ -164,11 +164,12 @@ test('Free plan disables OCR', function () {
     ]);
 
     $response = $this->actingAs($this->owner)
-        ->postJson("/api/v1/workspaces/{$this->workspace->id}/ocr/process", [
-            'file' => 'base64encoded',
+        ->postJson("/api/v1/workspaces/{$this->workspace->id}/assistant/document", [
+            'kind' => 'purchase',
+            'pages' => [\Illuminate\Http\UploadedFile::fake()->image('facture.jpg', 40, 40)],
         ]);
 
-    $response->assertStatus(403);
+    $response->assertStatus(403)->assertJsonPath('error.code', 'FEATURE_NOT_IN_PLAN');
 });
 
 test('Free plan disables multi-currency', function () {
@@ -188,32 +189,25 @@ test('Free plan disables multi-currency', function () {
     $response->assertStatus(403);
 });
 
-test('Free plan disables advanced analytics', function () {
-    $subscription = Subscription::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'plan_id' => $this->freePlan->id,
-        'status' => 'active',
-    ]);
+test('no plan sells advanced analytics or API access, which do not exist', function () {
+    // Annoncees autrefois sur la page des tarifs. Elles ne doivent y revenir qu'avec la fonction elle-meme
+    $plans = $this->getJson('/api/v1/plans')->assertOk()->json('plans');
 
-    $response = $this->actingAs($this->owner)
-        ->getJson("/api/v1/workspaces/{$this->workspace->id}/profitability/trends");
-
-    $response->assertStatus(403);
+    expect($plans)->toHaveCount(4)
+        ->and(json_encode($plans))->not->toContain('advanced_analytics')->not->toContain('api_access');
 });
 
-test('Free plan disables API access', function () {
-    $subscription = Subscription::factory()->create([
+test('Free plan can take its data away', function () {
+    // Decision : les exports restent ouverts a toutes les offres
+    Subscription::factory()->create([
         'workspace_id' => $this->workspace->id,
         'plan_id' => $this->freePlan->id,
         'status' => 'active',
     ]);
 
-    $response = $this->actingAs($this->owner)
-        ->getJson("/api/v1/workspaces/{$this->workspace->id}/reports/export", [
-            'report_type' => 'trips',
-        ]);
-
-    $response->assertStatus(403);
+    $this->actingAs($this->owner)
+        ->get("/api/v1/workspaces/{$this->workspace->id}/reports/export")
+        ->assertOk();
 });
 
 /**
@@ -261,9 +255,11 @@ test('Starter plan allows 20 trips', function () {
         ->postJson("/api/v1/workspaces/{$this->workspace->id}/trips", [
             'name' => 'Trip 21',
             'code' => 'STARTER-TRIP-21',
+            'destination_country' => 'TR',
+            'currency_id' => \App\Models\Currency::where('code', 'EUR')->value('id'),
         ]);
 
-    $response->assertStatus(403);
+    $response->assertStatus(403)->assertJsonPath('error.code', 'QUOTA_EXCEEDED');
 });
 
 test('Starter plan enables AI extraction', function () {
@@ -274,12 +270,12 @@ test('Starter plan enables AI extraction', function () {
     ]);
 
     $response = $this->actingAs($this->owner)
-        ->postJson("/api/v1/workspaces/{$this->workspace->id}/ai/extract-purchase", [
-            'document_text' => 'Test invoice',
+        ->postJson("/api/v1/workspaces/{$this->workspace->id}/assistant/text", [
+            'text' => 'Test invoice',
         ]);
 
-    // Should not be blocked by plan (may fail for other reasons)
-    expect($response->status())->not->toBe(403);
+    // L'offre l'ouvre ; il ne manque que la cle du fournisseur, absente des tests
+    $response->assertStatus(503)->assertJsonPath('error.code', 'AI_UNAVAILABLE');
 });
 
 /**
@@ -314,11 +310,11 @@ test('Pro plan enables voice assistant', function () {
     ]);
 
     $response = $this->actingAs($this->owner)
-        ->postJson("/api/v1/workspaces/{$this->workspace->id}/voice/process", [
-            'audio_file' => 'base64encoded',
+        ->postJson("/api/v1/workspaces/{$this->workspace->id}/assistant/text", [
+            'text' => 'dix cartons', 'source' => 'voice',
         ]);
 
-    expect($response->status())->not->toBe(403);
+    $response->assertStatus(503)->assertJsonPath('error.code', 'AI_UNAVAILABLE');
 });
 
 test('Pro plan enables OCR', function () {
@@ -329,39 +325,12 @@ test('Pro plan enables OCR', function () {
     ]);
 
     $response = $this->actingAs($this->owner)
-        ->postJson("/api/v1/workspaces/{$this->workspace->id}/ocr/process", [
-            'file' => 'base64encoded',
+        ->postJson("/api/v1/workspaces/{$this->workspace->id}/assistant/document", [
+            'kind' => 'purchase',
+            'pages' => [\Illuminate\Http\UploadedFile::fake()->image('facture.jpg', 40, 40)],
         ]);
 
-    expect($response->status())->not->toBe(403);
-});
-
-test('Pro plan enables advanced analytics', function () {
-    $subscription = Subscription::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'plan_id' => $this->proPlan->id,
-        'status' => 'active',
-    ]);
-
-    $response = $this->actingAs($this->owner)
-        ->getJson("/api/v1/workspaces/{$this->workspace->id}/profitability/trends");
-
-    expect($response->status())->not->toBe(403);
-});
-
-test('Pro plan enables API access', function () {
-    $subscription = Subscription::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'plan_id' => $this->proPlan->id,
-        'status' => 'active',
-    ]);
-
-    $response = $this->actingAs($this->owner)
-        ->getJson("/api/v1/workspaces/{$this->workspace->id}/reports/export", [
-            'report_type' => 'trips',
-        ]);
-
-    expect($response->getStatusCode())->not->toBe(403);
+    $response->assertStatus(503)->assertJsonPath('error.code', 'AI_UNAVAILABLE');
 });
 
 /**
@@ -589,29 +558,27 @@ test('Cannot downgrade below current usage', function () {
 /**
  * Test 8: Usage tracking
  */
-test('Usage tracking increments on resource creation', function () {
+test('Usage increments on resource creation', function () {
     $subscription = Subscription::factory()->create([
         'workspace_id' => $this->workspace->id,
         'plan_id' => $this->freePlan->id,
         'status' => 'active',
     ]);
+    $usage = fn () => $this->actingAs($this->owner)->getJson("/api/v1/workspaces/{$this->workspace->id}/subscription")->assertOk()->json('data.usage.trips');
+    expect($usage())->toBe(['used' => 0, 'maximum' => 3]);
 
-    // Create a trip
     $this->actingAs($this->owner)
         ->postJson("/api/v1/workspaces/{$this->workspace->id}/trips", [
             'name' => 'Usage Trip',
             'code' => 'USAGE-TRIP',
-        ]);
+            'destination_country' => 'TR',
+            'currency_id' => \App\Models\Currency::where('code', 'EUR')->value('id'),
+        ])->assertStatus(201);
 
-    $usage = UsageTracking::where('workspace_id', $this->workspace->id)
-        ->where('metric', 'trips')
-        ->first();
-
-    expect($usage)->not->toBeNull();
-    expect($usage->current_value)->toBe(1);
+    expect($usage())->toBe(['used' => 1, 'maximum' => 3]);
 });
 
-test('Usage tracking decrements on resource deletion', function () {
+test('Usage decrements on resource deletion', function () {
     $subscription = Subscription::factory()->create([
         'workspace_id' => $this->workspace->id,
         'plan_id' => $this->freePlan->id,
@@ -622,16 +589,11 @@ test('Usage tracking decrements on resource deletion', function () {
         'workspace_id' => $this->workspace->id,
         'code' => 'DELETE-TRIP',
     ]);
-
-    $usage = UsageTracking::where('workspace_id', $this->workspace->id)
-        ->where('metric', 'trips')
-        ->first();
-
-    $initialValue = $usage->current_value;
+    $usage = fn () => $this->actingAs($this->owner)->getJson("/api/v1/workspaces/{$this->workspace->id}/subscription")->assertOk()->json('data.usage.trips.used');
+    expect($usage())->toBe(1);
 
     $this->actingAs($this->owner)
-        ->deleteJson("/api/v1/workspaces/{$this->workspace->id}/trips/{$trip->id}");
+        ->deleteJson("/api/v1/workspaces/{$this->workspace->id}/trips/{$trip->id}")->assertSuccessful();
 
-    $usage->refresh();
-    expect($usage->current_value)->toBe($initialValue - 1);
+    expect($usage())->toBe(0);
 });

@@ -5,6 +5,7 @@ use App\Models\Plan;
 use App\Models\PlatformLog;
 use App\Models\Subscription;
 use App\Models\SupportAccess;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Notifications\ResetPassword;
 use App\Notifications\SupportAccessRequested;
@@ -289,4 +290,25 @@ test('chiffres, etat des services, journal et pannes', function () {
     ($this->as)('GET', 'admin/logs?category=security&event=login_failed')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.details.email', $this->company->members['staff']->email);
     ($this->as)('GET', 'admin/logs?search=' . urlencode($this->company->members['staff']->email))->assertOk()->assertJsonCount(1, 'data');
     ($this->as)('GET', 'admin/logs?to=' . now()->subDays(2)->toDateString())->assertOk()->assertJsonCount(0, 'data');
+});
+
+it('garde a chaque mise en ligne les tarifs, limites et reglages decides dans l\'administration', function () {
+    $plan = Plan::where('slug', 'pro')->firstOrFail();
+    $plan->update(['price_monthly' => '2490', 'name' => 'Pro 2027', 'is_active' => false, 'limits' => [...$plan->limits, 'max_products' => 7000]]);
+    SystemSetting::store(['support_phone' => '0550 00 00 00', 'registrations_open' => false]);
+    // Une limite apparue dans une nouvelle version : absente ici, elle doit etre ajoutee
+    $limits = $plan->refresh()->limits;
+    $added = $limits['max_storage_mb'];
+    unset($limits['max_storage_mb']);
+    $plan->update(['limits' => $limits]);
+
+    $this->seed();
+
+    $plan->refresh();
+    expect($plan->price_monthly)->toBe('2490.000000')
+        ->and($plan->name)->toBe('Pro 2027')
+        ->and($plan->is_active)->toBeFalse()
+        ->and($plan->limits['max_products'])->toBe(7000)
+        ->and($plan->limits['max_storage_mb'])->toBe($added)
+        ->and(SystemSetting::current())->toMatchArray(['support_phone' => '0550 00 00 00', 'registrations_open' => false]);
 });

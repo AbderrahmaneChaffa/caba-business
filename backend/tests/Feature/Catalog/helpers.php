@@ -26,7 +26,6 @@ final class Company
     public static function create(string ...$roles): self
     {
         app()->forgetInstance('current_workspace_id');
-        config(['workspace.id' => null]);
 
         $owner = User::factory()->create(['email_verified_at' => now()]);
         $company = new self(Workspace::factory()->create(['owner_id' => $owner->id]));
@@ -54,7 +53,6 @@ final class Company
     {
         app()->forgetInstance('current_workspace_id');
         app()->forgetInstance('current_workspace');
-        config(['workspace.id' => null]);
         app('auth')->forgetGuards();
 
         return test()->actingAs($this->members[$as]->fresh())
@@ -80,6 +78,15 @@ final class Company
     {
         return $this->call('DELETE', $path, [], $as);
     }
+}
+
+/**
+ * Suspend les controles de la base (journaux inalterables, cles etrangeres), jusqu'a la fin de la transaction
+ * ou de la connexion. Seul le proprietaire des tables le peut : « do » est donc execute sous son nom.
+ */
+function withoutTriggers(bool $forTransaction = true): void
+{
+    DB::statement('do $$ begin set ' . ($forTransaction ? 'local ' : '') . 'session_replication_role = replica; end $$');
 }
 
 /** Abonnement actif a une offre, a la place du precedent. */

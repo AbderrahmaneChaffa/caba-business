@@ -133,14 +133,12 @@ test('deux entreprises peuvent utiliser les memes codes et noms', function () {
 
 test('sans espace de travail etabli, lire des donnees d\'entreprise echoue au lieu de tout renvoyer', function (string $model) {
     app()->forgetInstance('current_workspace_id');
-    config(['workspace.id' => null]);
 
     expect(fn () => $model::query()->count())->toThrow(LogicException::class);
 })->with([Supplier::class, Product::class, ProductCategory::class, ExchangeRate::class, AuditLog::class]);
 
 test('sans espace de travail etabli, seules les references communes sont visibles', function (string $model) {
     app()->forgetInstance('current_workspace_id');
-    config(['workspace.id' => null]);
 
     expect($model::query()->whereNotNull('workspace_id')->count())->toBe(0)
         ->and($model::query()->count())->toBeGreaterThan(0);
@@ -242,7 +240,7 @@ test('toute route d\'un espace exige connexion, appartenance et permission decla
 
 test('tout modele portant workspace_id est cloisonne, ou explicitement en attente de son module', function () {
     // A reduire a chaque phase : ces modeles n'ont encore aucune route
-    $pending = ['ExchangeRateNotebook', 'UsageTracking'];
+    $pending = ['ExchangeRateNotebook'];
     // Lus avant que l'espace soit etabli, ou toujours a travers l'espace lui-meme
     $throughWorkspace = ['Role', 'Subscription', 'User', 'WorkspaceInvitation', 'WorkspaceMember', 'WorkspaceSetting'];
 

@@ -11,6 +11,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceMember;
 use App\Models\WorkspaceSetting;
 use App\Notifications\DailySummary;
+use App\Support\CurrentWorkspace;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -140,8 +141,7 @@ class DailyAlerts
         try {
             return $work();
         } finally {
-            App::forgetInstance('current_workspace_id');
-            App::forgetInstance('current_workspace');
+            CurrentWorkspace::leave();
         }
     }
 }

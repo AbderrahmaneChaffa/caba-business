@@ -2,6 +2,7 @@
 
 use App\Models\Expense;
 use App\Models\ExpenseAllocation;
+use App\Support\CurrentWorkspace;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
@@ -290,7 +291,9 @@ test('une autre entreprise ne voit ni n utilise rien', function () {
         $other->get("expenses?{$filter}")->assertStatus(422);
     }
 
-    // La base refuse aussi, meme si le code se trompait
+    // La base refuse aussi, meme si le code se trompait d'espace puis de voyage
+    expect(DB::table('expenses')->where('id', $id)->update(['trip_id' => $trip]))->toBe(0);
+    CurrentWorkspace::leave();
     expect(fn () => DB::transaction(fn () => DB::table('expenses')->where('id', $id)->update(['trip_id' => $trip])))->toThrow(QueryException::class);
 });
 

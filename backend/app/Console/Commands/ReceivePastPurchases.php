@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Purchase;
 use App\Models\Workspace;
 use App\Services\ReceptionService;
+use App\Support\CurrentWorkspace;
 use Illuminate\Console\Command;
 
 /** A lancer une fois apres l'ajout du module Stock. Sans effet sur un achat qui a deja une reception. */
@@ -27,7 +28,7 @@ class ReceivePastPurchases extends Command
                     $count++;
                 });
         }
-        app()->forgetInstance('current_workspace_id');
+        CurrentWorkspace::leave();
         $this->info("{$count} achat(s) entre(s) en stock.");
 
         return self::SUCCESS;

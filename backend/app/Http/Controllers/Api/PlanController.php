@@ -5,9 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 
 class PlanController extends Controller
 {
+    /** Prevues dans les offres, pas encore developpees : elles ne s'annoncent pas. */
+    private const NOT_BUILT = ['advanced_analytics', 'api_access'];
+
     /**
      * Offres publiees, affichees sur la page d'accueil.
      */
@@ -21,7 +25,7 @@ class PlanController extends Controller
             'currency' => $plan->currency,
             'trial_days' => $plan->trial_days,
             'limits' => $plan->limits,
-            'features' => $plan->features,
+            'features' => Arr::except($plan->features, self::NOT_BUILT),
         ]);
 
         return response()->json(['plans' => $plans]);

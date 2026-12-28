@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Regles d'acces par ligne, a poser dans la migration de toute table qui porte un « workspace_id ». Un test
+ * echoue si une table l'oublie.
+ */
+final class RowSecurity
+{
+    /** Chaque ligne appartient a un espace, et n'existe que pour lui. */
+    public static function protect(string $table, string $column = 'workspace_id'): void
+    {
+        $rule = "(select app_everywhere()) or {$column} = (select app_workspace())";
+
+        DB::statement("alter table {$table} enable row level security");
+        DB::statement("create policy workspace_rows on {$table} using ({$rule}) with check ({$rule})");
+    }
+
+    /** Memes regles, avec des lignes communes (sans espace) que tous lisent et qu'aucun ne modifie. */
+    public static function protectShared(string $table): void
+    {
+        self::protect($table);
+        DB::statement("create policy common_rows on {$table} for select using (workspace_id is null)");
+    }
+
+    public static function release(string $table): void
+    {
+        DB::statement("drop policy if exists workspace_rows on {$table}");
+        DB::statement("drop policy if exists common_rows on {$table}");
+        DB::statement("alter table {$table} disable row level security");
+    }
+}

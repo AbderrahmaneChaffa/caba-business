@@ -174,11 +174,7 @@ class PlanSeeder extends Seeder
         ];
 
         foreach ($plans as $plan) {
-            $this->upsertReference(
-                'plans',
-                ['slug' => $plan['slug']],
-                $plan
-            );
+            $this->insertMissing('plans', ['slug' => $plan['slug']], $plan, ['limits', 'features']);
         }
     }
 }

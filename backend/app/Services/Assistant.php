@@ -132,11 +132,12 @@ class Assistant
 
     private function ensureUsable(Workspace $workspace, string $use): void
     {
-        if (!$this->isAvailable()) {
-            throw new ApiException(503, 'AI_UNAVAILABLE', 'The assistant is not available.');
-        }
+        // L'offre d'abord : inutile d'annoncer une panne a qui n'aurait pas la fonction
         if (!$this->limits->includes($workspace, self::FEATURES[$use])) {
             throw new ApiException(403, 'FEATURE_NOT_IN_PLAN', 'Your plan does not include this feature.', ['feature' => $use]);
+        }
+        if (!$this->isAvailable()) {
+            throw new ApiException(503, 'AI_UNAVAILABLE', 'The assistant is not available.');
         }
         ['used' => $used, 'maximum' => $maximum] = $this->usage($workspace);
 

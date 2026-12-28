@@ -2,12 +2,17 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
+use App\Services\PlatformHealth;
+use App\Support\DatabaseGuard;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Database\Events\TransactionRolledBack;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -16,10 +21,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Bind the current workspace ID to the container
-        $this->app->bind('current_workspace_id', function () {
-            return config('workspace.id');
-        });
+        // Aucun espace tant que ResolveTenant n'en a pas etabli un
+        $this->app->bind('current_workspace_id', fn () => null);
+
+        $this->app->singleton(DatabaseGuard::class);
 
         // Register repository bindings
         $this->registerRepositories();
@@ -41,6 +46,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Configure default string length for migrations
         Schema::defaultStringLength(191);
+
+        $this->guardDatabase();
 
         // Force HTTPS in production
         if ($this->app->environment('production')) {
@@ -68,7 +75,19 @@ class AppServiceProvider extends ServiceProvider
         // Preuve de vie lue par le healthcheck Docker du service queue-worker
         Queue::looping(function (): void {
             touch('/tmp/queue-heartbeat');
+            PlatformHealth::beat('queue');
         });
+    }
+
+    /** Chaque connexion a PostgreSQL connait l'espace en cours, avant sa premiere requete. */
+    private function guardDatabase(): void
+    {
+        $guard = $this->app->make(DatabaseGuard::class);
+
+        Event::listen(ConnectionEstablished::class, fn (ConnectionEstablished $event) => $guard->watch($event->connection));
+        Event::listen(TransactionRolledBack::class, fn (TransactionRolledBack $event) => $guard->forget($event->connection));
+        // Ouvertes par un autre fournisseur de services, avant celui-ci
+        array_map($guard->watch(...), DB::getConnections());
     }
 
     /**

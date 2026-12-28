@@ -131,7 +131,6 @@ test('une autre entreprise ne voit ni n\'utilise rien du stock', function () {
 
 test('sans espace de travail etabli, le stock ne se lit pas', function (string $model) {
     app()->forgetInstance('current_workspace_id');
-    config(['workspace.id' => null]);
 
     expect(fn () => $model::query()->count())->toThrow(LogicException::class);
 })->with([Warehouse::class, InventoryBatch::class, StockMovement::class]);

@@ -281,10 +281,15 @@ test('Manager cannot manage roles', function () {
 });
 
 test('Manager cannot manage subscription', function () {
-    $response = $this->actingAs($this->manager)
-        ->getJson("/api/v1/workspaces/{$this->workspace->id}/subscription");
+    // Son role le lui montre (« view_subscription ») ; payer et changer d'offre restent au proprietaire
+    $this->actingAs($this->manager)
+        ->getJson("/api/v1/workspaces/{$this->workspace->id}/subscription")->assertStatus(200);
 
-    $response->assertStatus(403);
+    foreach (['subscription/upgrade', 'subscription/downgrade', 'subscription/reactivate', 'payments'] as $path) {
+        $this->actingAs($this->manager)
+            ->postJson("/api/v1/workspaces/{$this->workspace->id}/{$path}", ['plan_id' => \App\Models\Plan::where('slug', 'free')->value('id'), 'billing_cycle' => 'monthly'])
+            ->assertStatus(403);
+    }
 });
 
 /**
@@ -395,7 +400,11 @@ test('Staff cannot manage subscription', function () {
  */
 test('Accountant can view financial reports', function () {
     $response = $this->actingAs($this->accountant)
-        ->getJson("/api/v1/workspaces/{$this->workspace->id}/reports/dashboard");
+        ->getJson("/api/v1/workspaces/{$this->workspace->id}/reports");
+
+    $response->assertStatus(200);
+    $response = $this->actingAs($this->accountant)
+        ->getJson("/api/v1/workspaces/{$this->workspace->id}/reports/result");
 
     $response->assertStatus(200);
 });
@@ -435,9 +444,11 @@ test('Accountant can manage payments', function () {
 });
 
 test('Accountant can manage invoices', function () {
+    app()->instance('current_workspace_id', $this->workspace->id);
     $sale = \App\Models\Sale::factory()->create([
         'workspace_id' => $this->workspace->id,
         'code' => 'SAL-INV',
+        'status' => 'confirmed',
     ]);
 
     $response = $this->actingAs($this->accountant)

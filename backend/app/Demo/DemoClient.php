@@ -4,6 +4,7 @@ namespace App\Demo;
 
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\CurrentWorkspace;
 use Closure;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
@@ -94,9 +95,7 @@ class DemoClient
     /** Chaque appel repart sans espace ni compte etablis, comme une nouvelle requete. */
     public static function forgetContext(): void
     {
-        app()->forgetInstance('current_workspace_id');
-        app()->forgetInstance('current_workspace');
-        config(['workspace.id' => null]);
+        CurrentWorkspace::leave();
         Auth::forgetGuards();
     }
 }

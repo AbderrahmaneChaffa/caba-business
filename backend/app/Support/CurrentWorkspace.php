@@ -22,4 +22,11 @@ final class CurrentWorkspace
     {
         return app('current_workspace_id') ?: null;
     }
+
+    /** Hors de tout espace, comme au debut d'une requete. */
+    public static function leave(): void
+    {
+        app()->forgetInstance('current_workspace_id');
+        app()->forgetInstance('current_workspace');
+    }
 }

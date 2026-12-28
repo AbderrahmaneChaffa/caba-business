@@ -314,7 +314,11 @@ test('la variante doit appartenir au produit de la ligne', function () {
 
 test('PostgreSQL refuse un total faux, un paye superieur au total et une ligne d une autre entreprise', function (Closure $write) {
     purchase($this->company)->assertCreated();
-    expect(fn () => $write(purchase(Company::create())->json('data')))->toThrow(QueryException::class);
+    $theirs = purchase(Company::create())->json('data');
+
+    // Vue de toutes les entreprises : les contraintes doivent suffire, sans le filtre par espace de la base
+    app()->forgetInstance('current_workspace_id');
+    expect(fn () => $write($theirs))->toThrow(QueryException::class);
 })->with([
     'total' => [fn () => DB::table('purchases')->update(['total_amount' => 1])],
     'reste' => [fn () => DB::table('purchases')->update(['paid_amount' => 101, 'balance_due' => -1])],

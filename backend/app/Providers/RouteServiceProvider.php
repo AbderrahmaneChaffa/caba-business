@@ -12,15 +12,6 @@ use Illuminate\Support\Str;
 class RouteServiceProvider extends ServiceProvider
 {
     /**
-     * The path to the "home" route for your application.
-     *
-     * Typically, users are redirected here after authentication.
-     *
-     * @var string
-     */
-    public const HOME = '/dashboard';
-
-    /**
      * Define your route model bindings, pattern filters, and other route configuration.
      */
     public function boot(): void
@@ -33,46 +24,29 @@ class RouteServiceProvider extends ServiceProvider
             return \App\Models\Workspace::where(Str::isUuid($value) ? 'id' : 'slug', $value)->firstOrFail();
         });
 
+        // Meme raison : un identifiant mal forme est une adresse inconnue (404), pas une erreur de la base
         foreach ([
-            'member', 'invitation', 'role',
-            'currency', 'exchangeRate', 'unit', 'category', 'expenseCategory', 'supplier', 'product',
-            'payment',
+            'announcement', 'member', 'invitation', 'role', 'user', 'plan', 'subscription', 'access', 'notification', 'document', 'record',
+            'currency', 'currencyExchange', 'exchangeRate', 'unit', 'category', 'expenseCategory', 'paymentMethod',
+            'supplier', 'product', 'customer', 'trip', 'expense', 'purchase', 'item', 'reception', 'payment',
+            'warehouse', 'transfer', 'adjustment', 'sale', 'return', 'invoice',
         ] as $parameter) {
             Route::pattern($parameter, '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}');
         }
 
+        // L'interface est servie par nginx : Laravel ne repond qu'a l'API
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api/v1')
                 ->group(base_path('routes/api.php'));
-
-            Route::middleware('web')
-                ->group(base_path('routes/web.php'));
-
-            Route::middleware('sanctum')
-                ->prefix('sanctum')
-                ->group(base_path('routes/sanctum.php'));
         });
     }
 
     /**
-     * Configure the rate limiters for the application.
+     * Limites propres a quelques routes ; la limite generale est tenue par ApiRateLimiter.
      */
     protected function configureRateLimiting(): void
     {
-        // API rate limiter
-        RateLimiter::for('api', function (Request $request) {
-            $workspace = $request->user()?->currentWorkspace;
-            $key = $workspace ? "workspace:{$workspace->id}" : $request->ip();
-
-            return Limit::perMinute(60)->by($key);
-        });
-
-        // Auth rate limiter
-        RateLimiter::for('auth', function (Request $request) {
-            return Limit::perMinute(5)->by($request->ip());
-        });
-
         // AI rate limiter
         RateLimiter::for('ai', function (Request $request) {
             $workspace = $request->user()?->currentWorkspace;

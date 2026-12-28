@@ -7,20 +7,22 @@ use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Models\PlatformLog;
 use App\Models\SystemSetting;
-use Closure;
+use App\Services\PlatformHealth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
-use Throwable;
 
 /** Etat des services, pannes, et reglages de la plateforme. Aucun secret ni adresse interne n'est renvoye. */
 class SystemController extends Controller
 {
+    public function __construct(private readonly PlatformHealth $health)
+    {
+    }
+
     public function show(): JsonResponse
     {
         $model = app(LanguageModel::class);
@@ -28,12 +30,9 @@ class SystemController extends Controller
         $applied = DB::table('migrations')->count();
 
         return response()->json(['data' => [
-            'services' => [
-                'database' => $this->check(fn () => DB::select('select 1')),
-                'redis' => $this->check(fn () => Redis::connection()->ping()),
-                'queue' => $this->check(fn () => Queue::size()),
-                'storage' => $this->check(fn () => is_writable(storage_path('app')) ?: throw new \RuntimeException('storage')),
-            ],
+            'services' => $this->health->services(),
+            'problems' => $this->health->problems(),
+            'backups' => $this->health->backups(),
             'assistant' => [
                 'configured' => $model->isConfigured(),
                 'month' => (int) $calls->clone()->where('created_at', '>=', now()->startOfMonth())->sum('total_tokens'),
@@ -51,7 +50,7 @@ class SystemController extends Controller
             'environment' => app()->environment(),
             // A desactiver en production : les messages d'erreur internes seraient visibles
             'debug' => (bool) config('app.debug'),
-            'errors' => PlatformLog::where('category', PlatformLog::SYSTEM)->latest('created_at')->limit(20)->get()
+            'errors' => PlatformLog::where('category', PlatformLog::SYSTEM)->where('event', 'exception')->latest('created_at')->limit(20)->get()
                 ->map(fn (PlatformLog $log) => ['id' => $log->id, 'label' => $log->label, 'details' => $log->details, 'at' => $log->created_at]),
             'failed_jobs' => DB::table('failed_jobs')->latest('failed_at')->limit(20)->get()->map(fn (object $job) => [
                 'id' => $job->uuid,
@@ -103,18 +102,5 @@ class SystemController extends Controller
         });
 
         return $this->settings();
-    }
-
-    /** @return array{ok: bool, ms: int|null} */
-    private function check(Closure $probe): array
-    {
-        $start = hrtime(true);
-        try {
-            $probe();
-
-            return ['ok' => true, 'ms' => intdiv(hrtime(true) - $start, 1_000_000)];
-        } catch (Throwable) {
-            return ['ok' => false, 'ms' => null];
-        }
     }
 }

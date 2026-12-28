@@ -12,6 +12,7 @@ use App\Models\WorkspaceInvitation;
 use App\Services\TeamService;
 use App\Services\TwoFactor;
 use App\Services\WorkspaceProvisioner;
+use App\Support\BrowserSession;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -111,13 +112,11 @@ class AuthController extends Controller
             $emailQueued = false;
         }
 
-        return response()->json([
+        return $this->openSession($request, $user, false, [
             'message' => 'Registration successful. Please verify your email.',
             'user' => $this->formatUser($user, $workspace),
             'workspace' => $workspace,
             'verification_email_queued' => $emailQueued,
-            'token' => $this->issueToken($user, remember: false),
-            'token_type' => 'Bearer',
         ], 201);
     }
 
@@ -203,16 +202,13 @@ class AuthController extends Controller
 
         $user->update(['last_login_at' => now()]);
 
-        $token = $this->issueToken($user, $request->boolean('remember'));
         event(new Login('sanctum', $user, $request->boolean('remember')));
 
-        return response()->json([
+        return $this->openSession($request, $user, $request->boolean('remember'), [
             'message' => 'Login successful.',
             'user' => $this->formatUser($user, $selectedWorkspace),
             'workspaces' => $workspaces,
             'selected_workspace' => $selectedWorkspace,
-            'token' => $token,
-            'token_type' => 'Bearer',
         ]);
     }
 
@@ -224,9 +220,9 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()->delete();
         event(new Logout('sanctum', $request->user()));
 
-        return response()->json([
+        return BrowserSession::close($request, response()->json([
             'message' => 'Logged out successfully.',
-        ]);
+        ]));
     }
 
     /**
@@ -381,10 +377,12 @@ class AuthController extends Controller
     /**
      * Sans « Se souvenir de moi », le jeton expire apres 12 heures. Avec, la duree est celle
      * de SANCTUM_EXPIRATION. Une session d'administration ne dure jamais plus de 4 heures.
+     *
+     * @param  array<string, mixed>  $body
      */
-    protected function issueToken(User $user, bool $remember): string
+    private function openSession(Request $request, User $user, bool $remember, array $body, int $status = 200): JsonResponse
     {
-        return $user->createToken(
+        $token = $user->createToken(
             'auth-token',
             $user->hasTwoFactor() ? ['*', EnsureSuperAdmin::ABILITY] : ['*'],
             match (true) {
@@ -392,7 +390,11 @@ class AuthController extends Controller
                 $remember => null,
                 default => now()->addHours(12),
             },
-        )->plainTextToken;
+        );
+
+        return BrowserSession::isAskedBy($request)
+            ? BrowserSession::open($request, response()->json($body, $status), $token, $remember)
+            : response()->json([...$body, 'token' => $token->plainTextToken, 'token_type' => 'Bearer'], $status);
     }
 
     /**

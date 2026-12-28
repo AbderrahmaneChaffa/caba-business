@@ -53,7 +53,6 @@ class ResolveTenant
 
         App::instance('current_workspace_id', $workspace->id);
         App::instance('current_workspace', $workspace);
-        config(['workspace.id' => $workspace->id]);
 
         $response = $next($request);
         $response->headers->set('X-Workspace-ID', $workspace->id);

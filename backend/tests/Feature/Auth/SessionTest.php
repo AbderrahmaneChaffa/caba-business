@@ -99,6 +99,22 @@ test('login attempts are limited without blocking normal navigation', function (
     $this->withToken($token)->getJson('/api/v1/user')->assertOk();
 });
 
+test('people behind one shared address do not block each other, a password tried on many accounts is stopped', function () {
+    $wrong = fn (string $email) => $this->postJson('/api/v1/auth/login', ['email' => $email, 'password' => 'faux']);
+    foreach (range(1, 5) as $ignored) {
+        $wrong('voisin@example.com')->assertUnauthorized();
+    }
+    $wrong('voisin@example.com')->assertTooManyRequests();
+    // Meme compte, ecrit autrement
+    $wrong('  VOISIN@example.com ')->assertTooManyRequests();
+    ($this->login)()->assertOk();
+
+    foreach (range(1, 14) as $i) {
+        $wrong("compte{$i}@example.com")->assertUnauthorized();
+    }
+    ($this->login)()->assertTooManyRequests();
+});
+
 test('a forged address does not give more login attempts', function () {
     $attempt = fn (int $i) => $this->withHeader('X-Forwarded-For', "203.0.113.{$i}")
         ->postJson('/api/v1/auth/login', ['email' => 'user@example.com', 'password' => 'faux']);

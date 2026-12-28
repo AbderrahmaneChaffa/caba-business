@@ -187,11 +187,11 @@ it('completes a workspace installed before the stock module', function () {
     Artisan::call('demo:setup');
     $demo = Workspace::where('name', DemoAccounts::WORKSPACE)->sole();
     // Etat d'avant le module : des achats, aucune ligne de stock
-    DB::statement('SET LOCAL session_replication_role = replica');
+    withoutTriggers();
     foreach (['invoices', 'sale_return_batches', 'sale_return_items', 'sale_returns', 'sale_item_batches', 'sale_payments', 'sale_items', 'sales', 'customers', 'stock_movements', 'inventory_batches', 'inventory_adjustments', 'inventory_transfers', 'purchase_reception_items', 'purchase_receptions', 'warehouses'] as $table) {
         DB::table($table)->where('workspace_id', $demo->id)->delete();
     }
-    DB::statement('SET LOCAL session_replication_role = DEFAULT');
+    DB::statement("do $$ begin set local session_replication_role = origin; end $$");
     DB::table('purchase_items')->where('workspace_id', $demo->id)->update(['quantity_received' => 0]);
     DB::table('purchases')->where('code', 'DEMO-A2')->update(['status' => 'ordered']);
 

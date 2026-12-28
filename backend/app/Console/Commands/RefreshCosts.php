@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Purchase;
 use App\Models\Workspace;
 use App\Services\CostUpdater;
+use App\Support\CurrentWorkspace;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -29,7 +30,7 @@ class RefreshCosts extends Command
                 DB::transaction(fn () => $costs->refresh([$purchases->first()->trip_id], $purchases->modelKeys()));
             }
         }
-        app()->forgetInstance('current_workspace_id');
+        CurrentWorkspace::leave();
         $this->info((DB::table('landed_costs')->count() - $before) . ' version(s) de cout ajoutee(s).');
 
         return self::SUCCESS;

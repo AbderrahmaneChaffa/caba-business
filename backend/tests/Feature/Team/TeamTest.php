@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\WorkspaceInvitation;
 use App\Models\WorkspaceMember;
 use App\Notifications\WorkspaceInvitation as InvitationMail;
+use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
@@ -241,8 +242,13 @@ test('l equipe d une autre entreprise reste hors d atteinte', function () {
         $this->company->call($method, $path, ['status' => 'inactive'])->assertNotFound();
     }
     $foreign = $other->post('roles', ['name' => 'Prive'])->json('role.id');
-    $this->company->post('invitations', ['email' => 'h@example.test', 'role_id' => $foreign])->assertStatus(400)->assertJsonPath('error.code', 'INVALID_ROLE');
+    // Meme reponse que pour un role qui n'existe nulle part
+    foreach ([$foreign, fake()->uuid()] as $role) {
+        $this->company->post('invitations', ['email' => 'h@example.test', 'role_id' => $role])->assertStatus(422)->assertJsonValidationErrorFor('role_id');
+    }
+    expect(WorkspaceInvitation::where('email', 'h@example.test')->exists())->toBeFalse();
     $this->company->put("roles/{$foreign}", ['name' => 'Vole'])->assertNotFound();
+    CurrentWorkspace::leave();
     expect(WorkspaceMember::find($member)->status)->toBe('active');
 });
 

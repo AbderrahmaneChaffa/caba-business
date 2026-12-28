@@ -367,6 +367,8 @@ test('User C cannot access Workspace B data', function () {
  * Test 5: Global scope cannot be bypassed
  */
 test('Global scope applies to all query types', function () {
+    app()->instance('current_workspace_id', $this->workspaceA->id);
+
     // Test all query builder methods
     expect(Workspace::all()->count())->toBe(1); // Only workspaceA for userA
     expect(Workspace::get()->count())->toBe(1);
