@@ -5,6 +5,21 @@
 
 ---
 
+## [1.1.0] - 2026-12-28 (sélections, fonctions d'IA annoncées)
+
+### Modifié
+- **Listes et dates.** Toutes les listes déroulantes et tous les calendriers sont remplacés : recherche dans les longues listes, drapeaux et symboles, clavier, ouverture en bas de l'écran sur téléphone, arabe et thème sombre. Les règles de validation, l'API et les données n'ont pas changé. [Guide des composants](docs/COMPOSANTS.md).
+- Une date se tape (`28/12/2026`, `28122026`, `28/12`) ou se choisit dans le calendrier.
+- **Les fonctions d'IA sont annoncées « Bientôt disponible »** tant qu'aucune clé valable n'est fournie. Aucun appel ne part, aucune saisie n'est bloquée. Elles s'ouvrent seules quand une clé est renseignée.
+
+### Ajouté
+- Bibliothèque de composants de sélection, réutilisée par les nouveaux modules.
+- Essai de chaque liste de douze pages sur ordinateur, tablette et téléphone.
+
+### Bibliothèques
+- Ajoutées : Radix Select et Popover, `cmdk`, `react-day-picker`, et les drapeaux en SVG. Les autres paquets Radix passent à la même famille de versions, pour n'en garder qu'une copie.
+- En développement : `docker compose exec vite npm ci`.
+
 ## [1.0.0] - 2026-12-28 (phase 14 : production)
 
 ### Ajouté

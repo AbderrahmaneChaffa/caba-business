@@ -18,6 +18,7 @@ import {
   type FakeRequest,
 } from '../../test/fakeApi';
 import { currentPath, openSession, renderApp, resetBrowser } from '../../test/renderApp';
+import { choose } from '../../test/choose';
 
 const WS = '/workspaces/ws-1';
 const VIEW = ['view_trips', 'view_purchases', 'view_products', 'view_expenses'];
@@ -123,8 +124,8 @@ describe('dépenses', () => {
     });
     const { user } = renderApp('/expenses/new?trip_id=trip-1');
 
-    await user.selectOptions(await screen.findByLabelText('Catégorie'), 'cat-travel');
-    expect(screen.getByLabelText('Devise')).toHaveValue('cur-EUR');
+    await choose(user, await screen.findByLabelText('Catégorie'), 'cat-travel');
+    expect(screen.getByLabelText('Devise')).toHaveAttribute('data-value', 'cur-EUR');
     await user.type(screen.getByLabelText('Montant'), '120,50');
     expect(await screen.findByText(/30\s125 DA/)).toBeInTheDocument();
     const shares = screen.getByRole('table', { name: 'Part de chaque produit' });
@@ -154,11 +155,11 @@ describe('dépenses', () => {
     const { user } = renderApp('/expenses/new?trip_id=trip-1');
 
     // Le transport se répartit d'habitude au poids ; inconnu ici, la valeur est proposée à la place
-    await user.selectOptions(await screen.findByLabelText('Catégorie'), 'cat-freight');
+    await choose(user, await screen.findByLabelText('Catégorie'), 'cat-freight');
     await waitFor(() =>
-      expect(screen.getByLabelText('Répartir')).toHaveValue('proportional_value')
+      expect(screen.getByLabelText('Répartir')).toHaveAttribute('data-value', 'proportional_value')
     );
-    await user.selectOptions(screen.getByLabelText('Répartir'), 'proportional_weight');
+    await choose(user, screen.getByLabelText('Répartir'), 'proportional_weight');
     expect(await screen.findByText('Bracelet', { selector: 'strong' })).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Compléter les fiches des produits' })
@@ -187,7 +188,7 @@ describe('dépenses', () => {
     });
     const { user } = renderApp('/expenses/new?trip_id=trip-1');
 
-    await user.selectOptions(await screen.findByLabelText('Catégorie'), 'cat-freight');
+    await choose(user, await screen.findByLabelText('Catégorie'), 'cat-freight');
     await user.type(screen.getByLabelText('Montant'), '10');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(currentPath()).toBe('/expenses/exp-1'));
@@ -204,7 +205,7 @@ describe('dépenses', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Modifier la répartition' }));
     const dialog = within(screen.getByRole('dialog'));
-    await user.selectOptions(dialog.getByLabelText('Répartir'), 'manual');
+    await choose(user, dialog.getByLabelText('Répartir'), 'manual');
     await user.type(await dialog.findByLabelText('Part de Montre'), '100');
     expect(dialog.getByText('Reste à répartir')).toHaveTextContent('20 EUR');
     await user.type(dialog.getByLabelText('Part de Bracelet'), '30');
@@ -230,14 +231,16 @@ describe('dépenses', () => {
     const { user } = renderApp('/expenses/new?purchase_id=pur-1');
 
     // Depuis un achat, la dépense en reprend le voyage et la devise
-    await screen.findByRole('option', { name: 'PUR-0001 · Yiwu Trading' });
-    expect(screen.getByLabelText('Achat concerné')).toHaveValue('pur-1');
-    expect(screen.getByLabelText('Voyage')).toHaveValue('trip-1');
-    expect(screen.getByLabelText('Devise')).toHaveValue('cur-EUR');
+    await waitFor(() =>
+      expect(screen.getByLabelText('Achat concerné')).toHaveTextContent('Yiwu TradingPUR-0001')
+    );
+    expect(screen.getByLabelText('Achat concerné')).toHaveAttribute('data-value', 'pur-1');
+    expect(screen.getByLabelText('Voyage')).toHaveAttribute('data-value', 'trip-1');
+    expect(screen.getByLabelText('Devise')).toHaveAttribute('data-value', 'cur-EUR');
     expect(screen.queryByLabelText('Répartir')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Envoyer pour approbation' }));
     expect(await screen.findAllByText('Ce champ est obligatoire.')).toHaveLength(2);
-    await user.selectOptions(screen.getByLabelText('Catégorie'), 'cat-travel');
+    await choose(user, screen.getByLabelText('Catégorie'), 'cat-travel');
     await user.type(screen.getByLabelText('Montant'), '15');
     await user.click(screen.getByRole('button', { name: 'Envoyer pour approbation' }));
     await waitFor(() => expect(currentPath()).toBe('/expenses/exp-1'));

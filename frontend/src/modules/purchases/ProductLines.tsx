@@ -4,7 +4,7 @@ import { Plus, X } from 'lucide-react';
 import { Button } from '../../shared/components/Button';
 import { DecimalField, Field } from '../../shared/components/Field';
 import { ProductPicker } from '../../shared/components/ProductPicker';
-import { SelectField } from '../../shared/components/SelectField';
+import { ComboboxField, SelectField } from '../../shared/components/SelectField';
 import { useAmounts } from '../../shared/hooks/useAmounts';
 import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
@@ -150,17 +150,10 @@ export function ProductLines({
                     />
                     <SelectField
                       label={t('purchase.unit')}
-                      key={`unit-${product.id}`}
                       error={lineErrors?.unit_id?.message}
+                      options={allowed.map((item) => ({ value: item.id, label: names.unit(item) }))}
                       {...register(`items.${index}.unit_id`)}
-                    >
-                      {!line.unit_id && <option value="">{t('common.choose')}</option>}
-                      {allowed.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {names.unit(item)}
-                        </option>
-                      ))}
-                    </SelectField>
+                    />
                     <DecimalField
                       label={
                         currency
@@ -173,14 +166,13 @@ export function ProductLines({
                     <SelectField
                       label={t('purchase.basis')}
                       error={lineErrors?.price_basis?.message}
-                      {...register(`items.${index}.price_basis`)}
-                    >
-                      {PRICE_BASES.filter(
-                        // Acheté à la pièce, « par pièce » et « par unité » disent la même chose
+                      // Acheté à la pièce, « par pièce » et « par unité » disent la même chose
+                      options={PRICE_BASES.filter(
                         (basis) => basis !== 'base' || !isBase || line.price_basis === 'base'
-                      ).map((basis) => (
-                        <option key={basis} value={basis}>
-                          {basis === 'total'
+                      ).map((basis) => ({
+                        value: basis,
+                        label:
+                          basis === 'total'
                             ? t('purchase.basisTotal')
                             : t('purchase.basisPer', {
                                 unit: names
@@ -190,25 +182,21 @@ export function ProductLines({
                                       : (unit ?? product.base_unit)
                                   )
                                   .toLocaleLowerCase(),
-                              })}
-                        </option>
-                      ))}
-                    </SelectField>
+                              }),
+                      }))}
+                      {...register(`items.${index}.price_basis`)}
+                    />
                     {variants && variants.length > 0 && (
-                      <SelectField
+                      <ComboboxField
                         label={t('purchase.variant')}
-                        key={`variant-${product.id}`}
                         className="col-span-2"
                         error={lineErrors?.variant_id?.message}
+                        options={[
+                          { value: '', label: t('purchase.noVariant') },
+                          ...variants.map(({ id, name }) => ({ value: id, label: name })),
+                        ]}
                         {...register(`items.${index}.variant_id`)}
-                      >
-                        <option value="">{t('purchase.noVariant')}</option>
-                        {variants.map(({ id, name }) => (
-                          <option key={id} value={id}>
-                            {name}
-                          </option>
-                        ))}
-                      </SelectField>
+                      />
                     )}
                   </div>
                   <LineOptions
@@ -223,13 +211,12 @@ export function ProductLines({
                       />
                       <SelectField
                         label={t('purchase.discountType')}
+                        options={[
+                          { value: 'percent', label: t('purchase.discountPercent') },
+                          { value: 'amount', label: currencyName || t('purchase.discountAmount') },
+                        ]}
                         {...register(`items.${index}.discount_type`)}
-                      >
-                        <option value="percent">{t('purchase.discountPercent')}</option>
-                        <option value="amount">
-                          {currencyName || t('purchase.discountAmount')}
-                        </option>
-                      </SelectField>
+                      />
                       <Field
                         label={t('purchase.lineNotes')}
                         className="col-span-2"

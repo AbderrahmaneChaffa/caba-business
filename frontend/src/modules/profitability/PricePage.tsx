@@ -10,7 +10,7 @@ import { DetailSection } from '../../shared/components/Details';
 import { DecimalField } from '../../shared/components/Field';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { QueryView } from '../../shared/components/QueryView';
-import { SelectField } from '../../shared/components/SelectField';
+import { ComboboxField, SelectField } from '../../shared/components/SelectField';
 import { useAmounts } from '../../shared/hooks/useAmounts';
 import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useAll } from '../../shared/hooks/useCatalog';
@@ -164,21 +164,18 @@ function Desk({ advice, variantId, units, trial, onTrial, isStale }: DeskProps) 
         back={{ to: '/profitability?tab=prices', label: t('price.title') }}
       />
       {variants.length > 0 && (
-        <SelectField
+        <ComboboxField
           label={t('price.article')}
           className="max-w-sm"
           value={variantId}
-          onChange={(event) =>
-            setParams(event.target.value ? { variant: event.target.value } : {}, { replace: true })
+          options={[
+            { value: '', label: t('price.allVariants') },
+            ...variants.map(({ id, name }) => ({ value: id, label: name })),
+          ]}
+          onChange={({ target }) =>
+            setParams(target.value ? { variant: target.value } : {}, { replace: true })
           }
-        >
-          <option value="">{t('price.allVariants')}</option>
-          {variants.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </SelectField>
+        />
       )}
 
       <CostChoice advice={advice} basis={basis} typed={trial.cost} onTrial={onTrial} />
@@ -194,14 +191,12 @@ function Desk({ advice, variantId, units, trial, onTrial, isStale }: DeskProps) 
           <SelectField
             label={t('price.rounding')}
             value={rounding}
-            onChange={(event) => onTrial({ rounding: event.target.value as PriceRounding })}
-          >
-            {PRICE_ROUNDINGS.map((value) => (
-              <option key={value} value={value}>
-                {t(`price.rounding.${value}`)}
-              </option>
-            ))}
-          </SelectField>
+            options={PRICE_ROUNDINGS.map((value) => ({
+              value,
+              label: t(`price.rounding.${value}`),
+            }))}
+            onChange={({ target }) => onTrial({ rounding: target.value as PriceRounding })}
+          />
         </div>
         {cost === null ? (
           <p className={muted}>{t('price.typeCost')}</p>

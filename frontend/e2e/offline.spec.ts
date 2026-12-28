@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  choose,
   PASSWORD,
   breathe,
   expectNoOverflow,
@@ -16,7 +17,7 @@ const OFFLINE = 'Hors connexion.';
 const card = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name });
 
 async function fillExpense(page: Page, amount: string, vendor: string) {
-  await page.getByLabel('Catégorie').selectOption({ label: 'Transport et expédition' });
+  await choose(page.getByLabel('Catégorie'), 'Transport et expédition');
   await page.getByLabel('Montant', { exact: true }).fill(amount);
   await page.getByLabel('Payé à').fill(vendor);
   await page.getByRole('button', { name: 'Enregistrer' }).click();
@@ -53,17 +54,15 @@ test('application rouverte sans connexion : un achat et une dépense, chacun enr
 
   await page.goto('/expenses/new');
   await expect(page.getByText(/la répartition habituelle/)).toHaveCount(0);
-  await page.getByLabel('Voyage').selectOption({ label: 'Istanbul (TRP-0001)' });
+  await choose(page.getByLabel('Voyage'), 'Istanbul');
   await expect(page.getByText(/la répartition habituelle/)).toBeVisible();
   await fillExpense(page, '40', 'Taxi aéroport');
   await expect(page.getByRole('heading', { name: 'Hors connexion', level: 1 })).toBeVisible();
   await expect(card(page, 'Taxi aéroport')).toContainText('En attente');
 
   await page.getByRole('link', { name: 'Nouvel achat' }).click();
-  await page
-    .getByLabel('Fournisseur', { exact: true })
-    .selectOption({ label: 'Saatçi Toptan (SUP-0001)' });
-  await page.getByLabel('Voyage').selectOption({ label: 'Istanbul (TRP-0001)' });
+  await choose(page.getByLabel('Fournisseur', { exact: true }), 'Saatçi Toptan');
+  await choose(page.getByLabel('Voyage'), 'Istanbul');
   await page.getByRole('combobox', { name: 'Produit 1' }).fill('montre');
   await page.getByRole('option', { name: /Montre classique/ }).click();
   await page.getByLabel('Quantité').fill('10');

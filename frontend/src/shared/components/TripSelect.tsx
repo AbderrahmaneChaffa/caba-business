@@ -1,9 +1,11 @@
-import { forwardRef, type SelectHTMLAttributes } from 'react';
+import { forwardRef } from 'react';
 import { useTripOptions } from '../hooks/useCatalog';
+import { useOptionBuilders } from '../hooks/useOptionBuilders';
 import { useI18n } from '../i18n/I18nProvider';
-import { SelectField } from './SelectField';
+import { ComboboxField } from './SelectField';
+import type { ControlHandle, ControlProps } from './ui/useControl';
 
-type TripSelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
+type TripSelectProps = ControlProps & {
   error?: string | undefined;
   hint?: string;
   className?: string;
@@ -12,28 +14,25 @@ type TripSelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
 };
 
 /** Voyage auquel rattacher une opération. Les voyages annulés n'en acceptent plus. */
-export const TripSelect = forwardRef<HTMLSelectElement, TripSelectProps>(function TripSelect(
+export const TripSelect = forwardRef<ControlHandle, TripSelectProps>(function TripSelect(
   { current, ...props },
   ref
 ) {
   const { t } = useI18n();
+  const option = useOptionBuilders();
   const trips = useTripOptions();
   return (
-    <SelectField
+    <ComboboxField
       ref={ref}
       label={t('trip.trip')}
-      // La liste arrive après le formulaire : sans clé, la valeur initiale serait perdue
-      key={trips.data ? 'ready' : 'loading'}
+      source={trips}
+      options={[
+        { value: '', label: t('trip.none') },
+        ...(trips.data ?? [])
+          .filter(({ id, status }) => status !== 'cancelled' || id === current)
+          .map(option.trip),
+      ]}
       {...props}
-    >
-      <option value="">{t('trip.none')}</option>
-      {trips.data
-        ?.filter(({ id, status }) => status !== 'cancelled' || id === current)
-        .map(({ id, code, name }) => (
-          <option key={id} value={id}>
-            {name} ({code})
-          </option>
-        ))}
-    </SelectField>
+    />
   );
 });

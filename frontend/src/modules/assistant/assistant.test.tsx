@@ -31,6 +31,7 @@ import { currentPath, openSession, renderApp, resetBrowser } from '../../test/re
 import { customer, customerOption, sale, saleHint } from '../../test/saleData';
 import { productStock, warehouse } from '../../test/stockData';
 import * as pages from './pages';
+import { choose } from '../../test/choose';
 
 vi.mock('./pages', async (original) => ({
   ...(await original<typeof pages>()),
@@ -163,10 +164,10 @@ describe('une phrase', () => {
       '/purchases/pur-9'
     );
 
-    expect(screen.getByLabelText('Fournisseur')).toHaveValue('sup-1');
+    expect(screen.getByLabelText('Fournisseur')).toHaveAttribute('data-value', 'sup-1');
     expect(screen.getByText('Indiqué : « yiwu »')).toBeInTheDocument();
-    expect(screen.getByLabelText('Date de commande')).toHaveValue('2026-12-20');
-    expect(screen.getByLabelText('Devise')).toHaveValue('cur-EUR');
+    expect(screen.getByLabelText('Date de commande')).toHaveValue('20/12/2026');
+    expect(screen.getByLabelText('Devise')).toHaveAttribute('data-value', 'cur-EUR');
     expect(screen.getByRole('combobox', { name: 'Produit 1' })).toHaveValue('Montre (PRD-0001)');
     expect(screen.getByText('400 pcs')).toBeInTheDocument();
     // 400 pièces à 2,50 €, plus 12 € de transport
@@ -231,14 +232,16 @@ describe('une phrase', () => {
     await say(user, 'Achat chez Saatçi');
 
     await user.click(await screen.findByRole('button', { name: 'Créer « Saatçi »' }));
-    await waitFor(() => expect(screen.getByLabelText('Fournisseur')).toHaveValue('sup-9'));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Fournisseur')).toHaveAttribute('data-value', 'sup-9')
+    );
     expect(api.to(`POST ${WS}/suppliers`)[0]?.body).toEqual({ name: 'Saatçi' });
     await user.click(screen.getByRole('button', { name: 'Istanbul été' }));
-    expect(screen.getByLabelText('Voyage')).toHaveValue('trip-2');
+    expect(screen.getByLabelText('Voyage')).toHaveAttribute('data-value', 'trip-2');
 
     // Le sac ne se vend pas en cartons : l'unité entendue n'est pas remplacée en silence
     await user.click(screen.getByRole('button', { name: 'Sac' }));
-    expect(screen.getByLabelText('Unité')).toHaveValue('');
+    expect(screen.getByLabelText('Unité')).toHaveAttribute('data-value', '');
     expect(screen.getByLabelText('Quantité')).toHaveValue('10');
 
     // Un produit inconnu se crée sur place, avec le contenu de son carton
@@ -260,7 +263,7 @@ describe('une phrase', () => {
       packagings: [{ unit_id: 'unit-ctn', quantity: '25' }],
     });
     expect(screen.getByRole('combobox', { name: 'Produit 2' })).toHaveValue('coques (PRD-0009)');
-    expect(screen.getAllByLabelText('Unité')[1]).toHaveValue('unit-ctn');
+    expect(screen.getAllByLabelText('Unité')[1]).toHaveAttribute('data-value', 'unit-ctn');
 
     await user.click(screen.getByRole('button', { name: 'Enregistrer la commande' }));
     // Il manque l'unité du sac, et elle seule
@@ -281,7 +284,7 @@ describe('une phrase', () => {
     const { user } = renderApp('/assistant');
     await say(user, 'Dix cartons de montres');
     await user.click(await screen.findByRole('button', { name: 'Montre' }));
-    expect(screen.getByLabelText('Unité')).toHaveValue('unit-ctn');
+    expect(screen.getByLabelText('Unité')).toHaveAttribute('data-value', 'unit-ctn');
   });
 
   it('prépare une vente à crédit pour un client à créer', async () => {
@@ -364,7 +367,7 @@ describe('une photo', () => {
 
     expect(await screen.findByLabelText('Payé à')).toHaveValue('Taksi Yılmaz');
     expect(api.to(DOCUMENT)[0]?.body).toMatchObject({ kind: 'expense', checksum: 'ab12' });
-    expect(screen.getByLabelText('Catégorie')).toHaveValue('cat-freight');
+    expect(screen.getByLabelText('Catégorie')).toHaveAttribute('data-value', 'cat-freight');
     expect(screen.getByAltText('Page 1')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(currentPath()).toBe('/expenses/exp-1'));
@@ -461,7 +464,7 @@ describe('une question', () => {
     expect(await screen.findByText(/45\s000 DA/)).toBeInTheDocument();
     expect(api.to(`GET ${WS}/expenses`)[0]?.params).toMatchObject(period);
     await user.click(screen.getByRole('link', { name: 'Voir le détail' }));
-    expect(await screen.findByLabelText('Du')).toHaveValue('2026-12-01');
+    expect(await screen.findByLabelText('Du')).toHaveValue('01/12/2026');
   });
 
   it.each([
@@ -612,7 +615,7 @@ describe('dictée', () => {
   it('écrit la phrase entendue, que la personne relit avant de l’envoyer', async () => {
     const api = fakeApi({ ...routes(), [TEXT]: { body: { data: { kind: 'other' } } } });
     const { user } = renderApp('/assistant');
-    await user.selectOptions(await screen.findByLabelText('Langue parlée'), 'ar-DZ');
+    await choose(user, await screen.findByLabelText('Langue parlée'), 'ar-DZ');
     await user.click(screen.getByRole('button', { name: 'Dicter' }));
     expect(FakeRecognition.last.lang).toBe('ar-DZ');
     act(() => FakeRecognition.last.hear('شريت ساعات'));

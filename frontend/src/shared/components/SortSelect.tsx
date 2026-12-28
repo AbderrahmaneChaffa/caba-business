@@ -1,4 +1,6 @@
 import { useI18n } from '../i18n/I18nProvider';
+import { FilterSelect } from './Filters';
+import type { Option } from './ui/options';
 
 /** Ordre d'une liste. Le premier choix est celui de l'API : il ne s'écrit pas dans l'adresse. */
 export function SortSelect({
@@ -8,21 +10,15 @@ export function SortSelect({
 }: {
   value: string | undefined;
   onChange: (value: string) => void;
-  options: { value: string; label: string }[];
+  options: Option[];
 }) {
   const { t } = useI18n();
   return (
-    <select
-      aria-label={t('profitability.sort')}
-      value={value ?? ''}
-      onChange={(event) => onChange(event.target.value)}
-      className="input h-11 w-auto min-w-0 max-w-full py-0"
-    >
-      {options.map((option, index) => (
-        <option key={option.value} value={index === 0 ? '' : option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+    <FilterSelect
+      label={t('profitability.sort')}
+      value={value}
+      onChange={onChange}
+      options={options.map((option, index) => (index === 0 ? { ...option, value: '' } : option))}
+    />
   );
 }

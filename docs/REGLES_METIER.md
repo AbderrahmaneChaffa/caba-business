@@ -265,7 +265,7 @@ Code : [Assistant](../backend/app/Services/Assistant.php) et [EntryReader](../ba
 
 Selon l'offre : phrases écrites dès « Starter », dictée et photos avec « Pro » et « Business ». Chaque offre a un nombre de jetons par mois (un jeton est un petit morceau de texte ou d'image). Le compteur repart le 1er du mois ; la dernière lecture du mois peut dépasser un peu. 20 demandes par minute au plus pour un espace.
 
-L'administration de la plateforme peut couper l'assistant pour tous. Il s'éteint aussi seul si aucune clé n'est renseignée. Dans tous les cas, la saisie à la main fonctionne.
+L'administration de la plateforme peut couper l'assistant pour tous. Sans clé valable, chaque fonction d'IA est annoncée « Bientôt disponible » et aucun appel ne part ([features.php](../backend/config/features.php)). Dans tous les cas, la saisie à la main fonctionne.
 
 Pour le mettre en service : écrire la clé dans `NVIDIA_API_KEY` (`backend/.env`), puis vérifier. La commande lit deux phrases et un reçu fabriqués, compare le résultat attendu et n'affiche jamais la clé :
 

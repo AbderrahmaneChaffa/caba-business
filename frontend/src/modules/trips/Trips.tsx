@@ -17,6 +17,7 @@ import { TRIP_STATUSES } from '../../shared/types';
 import { isZero } from '../../shared/utils/decimal';
 import { TripStatusBadge } from './TripStatusBadge';
 import { useTripText } from './useTripText';
+import { FilterSelect } from '../../shared/components/Filters';
 
 export function Trips() {
   const { t } = useI18n();
@@ -44,19 +45,13 @@ export function Trips() {
       <PageHeader title={t('module.trips')} actions={add} />
       <div className="flex flex-wrap gap-3">
         <SearchField label={t('trip.search')} value={search ?? ''} onSearch={onSearch} />
-        <select
-          aria-label={t('common.status')}
-          value={status ?? ''}
-          onChange={(event) => set({ status: event.target.value })}
-          className="input h-11 w-auto py-0"
-        >
-          <option value="">{t('common.allStatuses')}</option>
-          {TRIP_STATUSES.map((value) => (
-            <option key={value} value={value}>
-              {t(`trip.status.${value}`)}
-            </option>
-          ))}
-        </select>
+        <FilterSelect
+          label={t('common.status')}
+          all={t('common.allStatuses')}
+          value={status}
+          options={TRIP_STATUSES.map((value) => ({ value, label: t(`trip.status.${value}`) }))}
+          onChange={(next) => set({ status: next })}
+        />
       </div>
       <QueryView query={query}>
         {({ items, meta }) =>

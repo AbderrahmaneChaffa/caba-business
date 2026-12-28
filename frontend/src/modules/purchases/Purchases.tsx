@@ -16,9 +16,12 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { PAYMENT_STATUSES, PURCHASE_STATUSES } from '../../shared/types';
 import { isZero } from '../../shared/utils/decimal';
 import { PurchaseBadges } from './PurchaseBadges';
+import { Filter } from '../../shared/components/Filters';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 export function Purchases() {
   const { t } = useI18n();
+  const option = useOptionBuilders();
   const can = usePermissions();
   const { amount, day } = useAmounts();
   const { get, set, page } = useListParams();
@@ -64,13 +67,13 @@ export function Purchases() {
       name: 'supplier_id',
       label: t('purchase.supplier'),
       all: t('purchase.allSuppliers'),
-      options: (suppliers.data ?? []).map(({ id, name }) => ({ value: id, label: name })),
+      options: (suppliers.data ?? []).map(option.named),
     },
     {
       name: 'trip_id',
       label: t('trip.trip'),
       all: t('exchange.allTrips'),
-      options: (trips.data ?? []).map(({ id, name }) => ({ value: id, label: name })),
+      options: (trips.data ?? []).map(option.trip),
     },
   ] as const;
 
@@ -86,20 +89,14 @@ export function Purchases() {
         {selects
           .filter(({ options }) => options.length > 0)
           .map(({ name, label, all, options }) => (
-            <select
+            <Filter
               key={name}
-              aria-label={label}
-              value={filters[name] ?? ''}
-              onChange={(event) => set({ [name]: event.target.value })}
-              className="input h-11 w-auto min-w-0 max-w-full py-0"
-            >
-              <option value="">{all}</option>
-              {options.map(({ value, label: text }) => (
-                <option key={value} value={value}>
-                  {text}
-                </option>
-              ))}
-            </select>
+              label={label}
+              all={all}
+              value={filters[name]}
+              options={options}
+              onChange={(value) => set({ [name]: value })}
+            />
           ))}
       </div>
 

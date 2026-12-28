@@ -11,9 +11,8 @@ import { CheckboxField } from '../../shared/components/CheckboxField';
 import { DecimalField, Field } from '../../shared/components/Field';
 import { Modal } from '../../shared/components/Modal';
 import { ProductPicker } from '../../shared/components/ProductPicker';
-import { SelectField } from '../../shared/components/SelectField';
+import { ComboboxField, SelectField } from '../../shared/components/SelectField';
 import { useApiForm } from '../../shared/hooks/useApiForm';
-import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useStockActions } from '../../shared/hooks/useStock';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Product, Warehouse } from '../../shared/types';
@@ -25,6 +24,8 @@ import {
   todayIn,
 } from '../../shared/utils/forms';
 import { WarehouseSelect } from './WarehouseSelect';
+import { DateField } from '../../shared/components/DateField';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 interface TransferFormProps {
   /** Dépôts en service, au moins deux. */
@@ -45,7 +46,7 @@ const line = (product?: Product) => ({
 /** Marchandise déplacée d'un dépôt à un autre, sans changer de coût. */
 export function TransferForm({ warehouses, product, from, onClose }: TransferFormProps) {
   const { t } = useI18n();
-  const names = useReferenceNames();
+  const option = useOptionBuilders();
   const { run } = useStockActions();
   const today = todayIn(useWorkspace().currentWorkspace?.timezone);
   const [products, setProducts] = useState<Record<string, Product>>(
@@ -165,18 +166,15 @@ export function TransferForm({ warehouses, product, from, onClose }: TransferFor
                 {chosen && (
                   <>
                     {variants.length > 0 && (
-                      <SelectField
+                      <ComboboxField
                         label={t('purchase.variant')}
                         error={lineErrors?.variant_id?.message}
+                        options={[
+                          { value: '', label: t('purchase.noVariant') },
+                          ...variants.map(({ id, name }) => ({ value: id, label: name })),
+                        ]}
                         {...register(`items.${index}.variant_id`)}
-                      >
-                        <option value="">{t('purchase.noVariant')}</option>
-                        {variants.map(({ id, name }) => (
-                          <option key={id} value={id}>
-                            {name}
-                          </option>
-                        ))}
-                      </SelectField>
+                      />
                     )}
                     <div className="grid grid-cols-2 items-start gap-3">
                       <DecimalField
@@ -185,18 +183,13 @@ export function TransferForm({ warehouses, product, from, onClose }: TransferFor
                         {...register(`items.${index}.quantity`)}
                       />
                       <SelectField
-                        key={chosen.id}
                         label={t('purchase.unit')}
+                        options={[
+                          chosen.base_unit,
+                          ...chosen.packagings.map(({ unit }) => unit),
+                        ].map(option.unit)}
                         {...register(`items.${index}.unit_id`)}
-                      >
-                        {[chosen.base_unit, ...chosen.packagings.map(({ unit }) => unit)].map(
-                          (unit) => (
-                            <option key={unit.id} value={unit.id}>
-                              {names.unit(unit)} ({unit.symbol})
-                            </option>
-                          )
-                        )}
-                      </SelectField>
+                      />
                     </div>
                   </>
                 )}
@@ -208,9 +201,8 @@ export function TransferForm({ warehouses, product, from, onClose }: TransferFor
           <Plus className="h-4 w-4" aria-hidden="true" />
           {t('purchase.addLine')}
         </Button>
-        <Field
+        <DateField
           label={t('transfer.date')}
-          type="date"
           max={today}
           error={errors.transfer_date?.message}
           {...register('transfer_date')}
@@ -222,9 +214,8 @@ export function TransferForm({ warehouses, product, from, onClose }: TransferFor
               <p className="text-sm text-neutral-600 dark:text-neutral-400">
                 {t('transfer.inTransitHint')}
               </p>
-              <Field
+              <DateField
                 label={t('transfer.expected')}
-                type="date"
                 min={values.transfer_date}
                 error={errors.expected_date?.message}
                 {...register('expected_date')}

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 
 const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://127.0.0.1:8025';
 const SHOTS = process.env.E2E_SCREENSHOTS;
@@ -158,6 +158,27 @@ export async function expectNoOverflow(page: Page) {
   expect(overflow, `débordement horizontal sur ${page.url()}`).toBeLessThanOrEqual(0);
 }
 
+/**
+ * Ouvre une liste et y touche une possibilité, désignée par son libellé, sa valeur ou sa place. Une très longue
+ * liste n'affiche que le début : comme une personne, on tape alors ce qu'on cherche.
+ */
+export async function choose(field: Locator, wanted: string | number) {
+  const page = field.page();
+  await field.click();
+  const options = page.getByRole('listbox').getByRole('option');
+  await expect(options.first()).toBeVisible();
+  const option =
+    typeof wanted === 'number'
+      ? options.nth(wanted)
+      : options
+          .filter({ has: page.getByText(wanted, { exact: true }) })
+          .or(page.locator(`[role="option"][data-option="${wanted}"]`))
+          .first();
+  if (typeof wanted === 'string' && (await option.count()) === 0) await page.keyboard.type(wanted);
+  await option.click();
+  await expect(page.getByRole('listbox')).toBeHidden();
+}
+
 /** Compte neuf, adresse confirmée, tableau de bord ouvert. */
 export async function openAccount(page: Page, request: APIRequestContext) {
   const email = newEmail();
@@ -173,24 +194,24 @@ export async function openAccount(page: Page, request: APIRequestContext) {
 export async function prepare(page: Page) {
   await page.goto('/suppliers/new');
   await page.getByLabel('Nom', { exact: true }).fill('Saatçi Toptan');
-  await page.getByLabel('Pays').selectOption('TR');
-  await page.getByLabel('Devise').selectOption({ label: 'EUR · euro' });
+  await choose(page.getByLabel('Pays'), 'TR');
+  await choose(page.getByLabel('Devise'), 'EUR · euro');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('heading', { name: 'Saatçi Toptan' })).toBeVisible();
 
   await page.goto('/products/new');
   await page.getByLabel('Nom', { exact: true }).fill('Montre classique');
   await page.getByRole('button', { name: 'Ajouter un conditionnement' }).click();
-  await page.getByLabel('Conditionnement', { exact: true }).selectOption({ label: 'Carton (ctn)' });
+  await choose(page.getByLabel('Conditionnement', { exact: true }), 'Carton');
   await page.getByLabel('Contenu (Pièce)').fill('40');
-  await page.getByLabel('Unité d’achat habituelle').selectOption({ label: 'Carton (ctn)' });
+  await choose(page.getByLabel('Unité d’achat habituelle'), 'Carton');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('heading', { name: 'Montre classique' })).toBeVisible();
 
   await page.goto('/trips/new');
   await page.getByLabel('Nom', { exact: true }).fill('Istanbul');
-  await page.getByLabel('Pays').selectOption('TR');
-  await page.getByLabel('Devise principale').selectOption({ label: 'EUR · euro' });
+  await choose(page.getByLabel('Pays'), 'TR');
+  await choose(page.getByLabel('Devise principale'), 'EUR · euro');
   await page.getByLabel('Budget total (DA)').fill('50 000');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('heading', { name: 'Istanbul' })).toBeVisible();
@@ -208,10 +229,8 @@ export async function fillOrder(page: Page) {
     .getByRole('region', { name: 'Achats' })
     .getByRole('link', { name: 'Nouvel achat' })
     .click();
-  await page
-    .getByLabel('Fournisseur', { exact: true })
-    .selectOption({ label: 'Saatçi Toptan (SUP-0001)' });
-  await expect(page.getByLabel('Devise').locator('option:checked')).toHaveText('EUR · euro');
+  await choose(page.getByLabel('Fournisseur', { exact: true }), 'Saatçi Toptan');
+  await expect(page.getByLabel('Devise')).toContainText('EUR · euro');
   await expect(page.getByText('Vide : 250 DA, votre dernier taux connu.')).toBeVisible();
   await page.getByRole('combobox', { name: 'Produit 1' }).fill('montre');
   await page.getByRole('option', { name: /Montre classique/ }).click();

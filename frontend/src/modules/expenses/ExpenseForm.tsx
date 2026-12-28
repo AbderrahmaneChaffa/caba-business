@@ -1,3 +1,4 @@
+import type { ControlEvent } from '../../shared/components/ui/useControl';
 import toast from 'react-hot-toast';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
@@ -7,11 +8,10 @@ import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
 import { CheckboxField } from '../../shared/components/CheckboxField';
-import { CurrencyOptions } from '../../shared/components/CurrencyOptions';
 import { DecimalField, Field } from '../../shared/components/Field';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { QueryView } from '../../shared/components/QueryView';
-import { SelectField, TextareaField } from '../../shared/components/SelectField';
+import { ComboboxField, TextareaField } from '../../shared/components/SelectField';
 import { TripSelect } from '../../shared/components/TripSelect';
 import { useAmounts } from '../../shared/hooks/useAmounts';
 import { useApiForm } from '../../shared/hooks/useApiForm';
@@ -52,6 +52,9 @@ import { PreparedPanel } from '../assistant/PreparedPanel';
 import { useDraft, useFinishDraft, type Prepared } from '../assistant/useDraft';
 import { allocationPayload } from './allocation';
 import { AllocationFields } from './AllocationFields';
+import { CurrencySelect } from '../../shared/components/CurrencySelect';
+import { DateField } from '../../shared/components/DateField';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 /** Création (sans identifiant) ou modification d'une dépense. */
 export function ExpenseForm() {
@@ -137,6 +140,7 @@ const messageIn = (error: unknown): string | undefined => {
 
 function Form({ expense, purchase, prepared, kept, categories, currencies, trips }: FormProps) {
   const { t } = useI18n();
+  const option = useOptionBuilders();
   const navigate = useNavigate();
   const can = usePermissions();
   const names = useReferenceNames();
@@ -303,23 +307,19 @@ function Form({ expense, purchase, prepared, kept, categories, currencies, trips
           <h2 id="expense-info" className="font-semibold sm:col-span-2">
             {t('expense.info')}
           </h2>
-          <SelectField
+          <ComboboxField
             label={t('expense.category')}
             error={errors.expense_category_id?.message}
+            options={[
+              { value: '', label: t('common.choose') },
+              ...categories
+                .filter(({ id, is_active }) => is_active || id === expense?.expense_category_id)
+                .map(option.expenseCategory),
+            ]}
             {...register('expense_category_id')}
-          >
-            <option value="">{t('common.choose')}</option>
-            {categories
-              .filter(({ id, is_active }) => is_active || id === expense?.expense_category_id)
-              .map((category) => (
-                <option key={category.id} value={category.id}>
-                  {names.expenseCategory(category)}
-                </option>
-              ))}
-          </SelectField>
-          <Field
+          />
+          <DateField
             label={t('expense.date')}
-            type="date"
             max={today}
             error={errors.expense_date?.message}
             {...register('expense_date')}
@@ -329,13 +329,11 @@ function Form({ expense, purchase, prepared, kept, categories, currencies, trips
             error={errors.amount?.message}
             {...register('amount')}
           />
-          <SelectField
-            label={t('common.currency')}
+          <CurrencySelect
+            current={expense?.currency_id}
             error={errors.currency_id?.message}
             {...register('currency_id')}
-          >
-            <CurrencyOptions current={expense?.currency_id} />
-          </SelectField>
+          />
           {foreign && (
             <DecimalField
               label={t('purchase.rate', { currency: code })}
@@ -415,26 +413,28 @@ function Form({ expense, purchase, prepared, kept, categories, currencies, trips
               />
             </div>
             {canSeePurchases && (isOnline || purchases.data) && (
-              <SelectField
-                key={purchases.data ? 'ready' : 'loading'}
+              <ComboboxField
                 label={t('expense.purchase')}
                 error={errors.purchase_id?.message}
+                source={purchases}
+                options={[
+                  {
+                    value: '',
+                    label: t(values.trip_id ? 'expense.wholeTrip' : 'expense.noPurchase'),
+                  },
+                  ...selectable.map(({ id, code: purchaseCode, supplier }) => ({
+                    value: id,
+                    label: supplier.name,
+                    hint: purchaseCode,
+                  })),
+                ]}
                 {...register('purchase_id', {
-                  onChange: (event: { target: HTMLSelectElement }) => {
+                  onChange: (event: ControlEvent) => {
                     const picked = selectable.find(({ id }) => id === event.target.value);
                     if (picked) setValue('trip_id', picked.trip_id ?? '');
                   },
                 })}
-              >
-                <option value="">
-                  {t(values.trip_id ? 'expense.wholeTrip' : 'expense.noPurchase')}
-                </option>
-                {selectable.map(({ id, code: purchaseCode, supplier }) => (
-                  <option key={id} value={id}>
-                    {purchaseCode} · {supplier.name}
-                  </option>
-                ))}
-              </SelectField>
+              />
             )}
           </div>
           {canAllocate && !isOnline ? (

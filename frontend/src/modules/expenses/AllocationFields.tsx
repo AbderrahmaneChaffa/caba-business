@@ -60,14 +60,12 @@ export function AllocationFields({
         hint={t(`expense.methodHint.${method}`)}
         error={error}
         value={method}
-        onChange={(event) => onChange({ ...value, method: event.target.value as AllocationMethod })}
-      >
-        {ALLOCATION_METHODS.map((option) => (
-          <option key={option} value={option}>
-            {t(`expense.method.${option}`)}
-          </option>
-        ))}
-      </SelectField>
+        options={ALLOCATION_METHODS.map((option) => ({
+          value: option,
+          label: t(`expense.method.${option}`),
+        }))}
+        onChange={({ target }) => onChange({ ...value, method: target.value as AllocationMethod })}
+      />
 
       {method !== 'none' && (
         <QueryView query={preview}>

@@ -4,7 +4,6 @@ import { invoicesApi } from '../../services/api';
 import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
-import { Field } from '../../shared/components/Field';
 import { Modal } from '../../shared/components/Modal';
 import { SelectField } from '../../shared/components/SelectField';
 import { useApiForm } from '../../shared/hooks/useApiForm';
@@ -12,6 +11,7 @@ import { useInvoiceActions, useInvoiceSettings } from '../../shared/hooks/useInv
 import { LOCALES, isLocale, useI18n, type Locale } from '../../shared/i18n/I18nProvider';
 import type { Sale, SaleReturn } from '../../shared/types';
 import { todayIn } from '../../shared/utils/forms';
+import { DateField } from '../../shared/components/DateField';
 
 interface IssueFormProps {
   sale: Sale;
@@ -56,9 +56,8 @@ export function IssueForm({ sale, saleReturn, onClose }: IssueFormProps) {
         {settings && !settings.legal_name && !saleReturn && (
           <Alert tone="info">{t('invoice.noIdentity')}</Alert>
         )}
-        <Field
+        <DateField
           label={t('invoice.date')}
-          type="date"
           min={sale.sale_date}
           error={errors.invoice_date?.message}
           {...register('invoice_date')}
@@ -66,19 +65,19 @@ export function IssueForm({ sale, saleReturn, onClose }: IssueFormProps) {
         <SelectField
           label={t('invoice.language')}
           error={errors.language?.message}
+          options={[
+            {
+              value: '',
+              label: saleReturn
+                ? t('invoice.sameLanguage')
+                : (LOCALES.find(({ code }) => code === usual)?.name ?? usual),
+            },
+            ...LOCALES.filter(({ code }) => !!saleReturn || code !== usual).map(
+              ({ code, name }) => ({ value: code, label: name })
+            ),
+          ]}
           {...register('language')}
-        >
-          <option value="">
-            {saleReturn
-              ? t('invoice.sameLanguage')
-              : LOCALES.find(({ code }) => code === usual)?.name}
-          </option>
-          {LOCALES.filter(({ code }) => !!saleReturn || code !== usual).map(({ code, name }) => (
-            <option key={code} value={code}>
-              {name}
-            </option>
-          ))}
-        </SelectField>
+        />
         <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('invoice.frozenHint')}</p>
         {formError && <Alert tone="error">{formError}</Alert>}
         <Button type="submit" fullWidth loading={isSubmitting} disabled={!watch('invoice_date')}>

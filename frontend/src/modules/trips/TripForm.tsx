@@ -6,16 +6,14 @@ import { z } from 'zod';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
 import { CountrySelect } from '../../shared/components/CountrySelect';
-import { CurrencyOptions } from '../../shared/components/CurrencyOptions';
 import { DecimalField, Field } from '../../shared/components/Field';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { QueryView } from '../../shared/components/QueryView';
-import { SelectField, TextareaField } from '../../shared/components/SelectField';
+import { ComboboxField, TextareaField } from '../../shared/components/SelectField';
 import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useAll, useItem, useMutations } from '../../shared/hooks/useCatalog';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
-import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Trip } from '../../shared/types';
 import { isZero, trimDecimal } from '../../shared/utils/decimal';
@@ -27,6 +25,9 @@ import {
   requiredText,
   textOrNull,
 } from '../../shared/utils/forms';
+import { CurrencySelect } from '../../shared/components/CurrencySelect';
+import { DateField } from '../../shared/components/DateField';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 /** Création (sans identifiant) ou modification d'un voyage. */
 export function TripForm() {
@@ -65,9 +66,8 @@ const toValues = (trip?: Trip) => ({
 
 function Form({ trip }: { trip?: Trip }) {
   const { t } = useI18n();
+  const option = useOptionBuilders();
   const navigate = useNavigate();
-  const names = useReferenceNames();
-  const currencies = useAll('currencies');
   const categories = useAll('expenseCategories');
   const { save } = useMutations('trips');
 
@@ -141,27 +141,23 @@ function Form({ trip }: { trip?: Trip }) {
             error={errors.destination_city?.message}
             {...register('destination_city')}
           />
-          <Field
+          <DateField
             label={t('trip.departureDate')}
-            type="date"
             error={errors.departure_date?.message}
             {...register('departure_date')}
           />
-          <Field
+          <DateField
             label={t('trip.returnDate')}
-            type="date"
             error={errors.return_date?.message}
             {...register('return_date')}
           />
-          <SelectField
+          <CurrencySelect
             label={t('trip.currency')}
             hint={t('trip.currencyHint')}
-            key={currencies.data ? 'ready' : 'loading'}
+            current={trip?.currency_id}
             error={errors.currency_id?.message}
             {...register('currency_id')}
-          >
-            <CurrencyOptions current={trip?.currency_id} />
-          </SelectField>
+          />
           <Field
             label={t('trip.departureCity')}
             error={errors.departure_city?.message}
@@ -201,22 +197,21 @@ function Form({ trip }: { trip?: Trip }) {
                   key={field.key}
                   className="grid grid-cols-[1fr_auto] items-start gap-3 sm:grid-cols-[1.4fr_1fr_auto]"
                 >
-                  <SelectField
+                  <ComboboxField
                     label={t('trip.budgetCategory')}
-                    key={categories.data ? 'ready' : 'loading'}
                     className="col-span-2 sm:col-span-1"
                     error={errors.budgets?.[index]?.expense_category_id?.message}
+                    source={categories}
+                    options={[
+                      { value: '', label: t('common.choose') },
+                      ...(categories.data ?? [])
+                        .filter(
+                          ({ id, is_active }) => is_active || id === field.expense_category_id
+                        )
+                        .map(option.expenseCategory),
+                    ]}
                     {...register(`budgets.${index}.expense_category_id`)}
-                  >
-                    <option value="">{t('common.choose')}</option>
-                    {categories.data
-                      ?.filter(({ id, is_active }) => is_active || id === field.expense_category_id)
-                      .map((category) => (
-                        <option key={category.id} value={category.id}>
-                          {names.expenseCategory(category)}
-                        </option>
-                      ))}
-                  </SelectField>
+                  />
                   <DecimalField
                     label={t('trip.budgetLine')}
                     error={errors.budgets?.[index]?.budgeted_amount?.message}

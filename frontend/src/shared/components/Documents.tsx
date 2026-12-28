@@ -1,3 +1,4 @@
+import { FilterSelect } from './Filters';
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -106,18 +107,15 @@ export function Documents({ owner, id, canEdit, defaultType }: DocumentsProps) {
       {canEdit && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-3">
-            <select
-              aria-label={t('document.type')}
+            <FilterSelect
+              label={t('document.type')}
               value={type}
-              onChange={(event) => setType(event.target.value as AttachedDocument['type'])}
-              className="input h-11 w-auto py-0"
-            >
-              {DOCUMENT_TYPES.map((value) => (
-                <option key={value} value={value}>
-                  {t(`document.type.${value}`)}
-                </option>
-              ))}
-            </select>
+              options={DOCUMENT_TYPES.map((value) => ({
+                value,
+                label: t(`document.type.${value}`),
+              }))}
+              onChange={(next) => setType(next as AttachedDocument['type'])}
+            />
             <Button variant="outline" loading={sending} onClick={() => input.current?.click()}>
               <Upload className="h-4 w-4" aria-hidden="true" />
               {t('document.add')}

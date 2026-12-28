@@ -4,6 +4,7 @@ import { paginated } from '../../test/catalogData';
 import { apiError, connectedRoutes, fakeApi, makeWorkspace } from '../../test/fakeApi';
 import { openSession, renderApp, resetBrowser } from '../../test/renderApp';
 import { invoice, invoiceSettings, sale, saleReturn } from '../../test/saleData';
+import { choose } from '../../test/choose';
 
 const WS = '/workspaces/ws-1';
 const ref = { id: 'inv-1', number: 'FAC-2026-0001', invoice_date: '2026-12-21', sent_at: null };
@@ -53,11 +54,16 @@ describe('facture d’une vente', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Faire la facture' });
     // Rien n'est encore rempli dans les paramètres : prévenir avant, car une facture est figée
     expect(await within(dialog).findByText(/ne sont pas encore remplis/)).toBeInTheDocument();
-    expect(within(dialog).getByLabelText('Date de la facture')).toHaveAttribute(
-      'min',
-      '2026-12-20'
+    // Une facture ne se date pas d'avant la vente
+    await user.clear(within(dialog).getByLabelText('Date de la facture'));
+    await user.type(within(dialog).getByLabelText('Date de la facture'), '28/12/2026');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Ouvrir le calendrier : Date de la facture' })
     );
-    await user.selectOptions(within(dialog).getByLabelText('Langue de la facture'), 'العربية');
+    expect(await screen.findByRole('button', { name: /19 décembre 2026/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /20 décembre 2026/ })).toBeEnabled();
+    await user.keyboard('{Escape}');
+    await choose(user, within(dialog).getByLabelText('Langue de la facture'), 'العربية');
     await user.click(within(dialog).getByRole('button', { name: 'Faire la facture' }));
 
     expect(await screen.findByText('FAC-2026-0001 est prête.')).toBeInTheDocument();
@@ -213,7 +219,7 @@ describe('liste des factures', () => {
     expect(row('FAC-2026-0002')).toHaveTextContent(/Client de passage.*Annulée/);
     expect(row('FAC-2026-0002')).not.toHaveTextContent('Non payée');
 
-    await user.selectOptions(screen.getByLabelText('Type'), 'Avoirs');
+    await choose(user, screen.getByLabelText('Type'), 'Avoirs');
     await waitFor(() =>
       expect(api.to(`GET ${WS}/invoices`).at(-1)?.params).toMatchObject({ kind: 'credit_note' })
     );

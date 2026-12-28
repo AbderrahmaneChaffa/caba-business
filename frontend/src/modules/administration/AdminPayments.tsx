@@ -13,7 +13,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { SUBSCRIPTION_PAYMENT_STATUSES, type AdminPayment } from '../../shared/types';
 import { PAYMENT_BADGES } from '../../shared/utils/paymentBadges';
 import { useAdminPage } from './adminQueries';
-import { FilterSelect } from './FilterSelect';
+import { FilterSelect } from '../../shared/components/Filters';
 import { PaymentReview } from './PaymentReview';
 import { Revenue } from './Revenue';
 

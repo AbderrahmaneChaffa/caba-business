@@ -20,6 +20,7 @@ import {
   type Reply,
 } from '../../test/fakeApi';
 import { currentPath, openSession, renderApp, resetBrowser } from '../../test/renderApp';
+import { choose } from '../../test/choose';
 
 const WS = '/workspaces/ws-1';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -87,7 +88,7 @@ const connection = (state: boolean) =>
 
 type User = ReturnType<typeof renderApp>['user'];
 const enterExpense = async (user: User, amount: string) => {
-  await user.selectOptions(await screen.findByLabelText('Catégorie'), 'cat-travel');
+  await choose(user, await screen.findByLabelText('Catégorie'), 'cat-travel');
   await user.type(screen.getByLabelText('Montant'), amount);
   await user.click(screen.getByRole('button', { name: 'Envoyer pour approbation' }));
 };
@@ -116,7 +117,7 @@ describe('saisie hors connexion', () => {
     connection(false);
 
     expect(await screen.findByText(/Vous pouvez saisir un achat ou une dépense/)).toBeVisible();
-    await user.selectOptions(screen.getByLabelText('Devise'), 'cur-USD');
+    await choose(user, screen.getByLabelText('Devise'), 'cur-USD');
     expect(screen.getByText(/le taux connu à cette date sera appliqué à l’envoi/)).toBeVisible();
     await enterExpense(user, '120,50');
 
@@ -186,7 +187,7 @@ describe('saisie hors connexion', () => {
     connection(false);
     const before = api.requests.length;
     const { user } = renderApp('/purchases/new');
-    await user.selectOptions(await screen.findByLabelText('Fournisseur'), 'sup-1');
+    await choose(user, await screen.findByLabelText('Fournisseur'), 'sup-1');
     await user.type(screen.getByRole('combobox', { name: 'Produit 1' }), 'echar');
     await user.click(await screen.findByRole('option', { name: /Écharpe/ }));
     expect(screen.queryByRole('option', { name: /Montre/ })).not.toBeInTheDocument();
@@ -264,7 +265,7 @@ describe('saisie hors connexion', () => {
     expect(screen.getByText('1 saisie attend votre décision')).toBeInTheDocument();
     await user.click(refused.getByRole('button', { name: 'Corriger' }));
     expect(await screen.findByLabelText('Montant')).toHaveValue('80');
-    await user.selectOptions(screen.getByLabelText('Voyage'), '');
+    await choose(user, screen.getByLabelText('Voyage'), '');
     refuse = false;
     await user.click(screen.getByRole('button', { name: 'Envoyer pour approbation' }));
 
@@ -360,7 +361,7 @@ describe('saisie hors connexion', () => {
       await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     };
     await user.click(await screen.findByRole('button', { name: 'Ajouter un paiement' }));
-    await user.selectOptions(await screen.findByLabelText('Moyen de paiement'), 'pm-1');
+    await choose(user, await screen.findByLabelText('Moyen de paiement'), 'pm-1');
     await pay();
     expect(await screen.findByText(/Le serveur ne répond pas/)).toBeInTheDocument();
     answer = { status: 201, body: { data: purchase() } };

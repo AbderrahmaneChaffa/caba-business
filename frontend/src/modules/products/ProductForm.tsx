@@ -10,7 +10,7 @@ import { CountrySelect } from '../../shared/components/CountrySelect';
 import { DecimalField, Field } from '../../shared/components/Field';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { QueryView } from '../../shared/components/QueryView';
-import { SelectField, TextareaField } from '../../shared/components/SelectField';
+import { ComboboxField, SelectField, TextareaField } from '../../shared/components/SelectField';
 import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useAll, useItem, useMutations, useSupplierOptions } from '../../shared/hooks/useCatalog';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
@@ -34,6 +34,7 @@ import {
   textOrNull,
 } from '../../shared/utils/forms';
 import { packagingUnits, usableUnits } from './units';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 const toValues = (product: Product | undefined, units: Unit[], supplierId: string) => ({
   name: product?.name ?? '',
@@ -121,6 +122,7 @@ interface FormProps {
 
 function Form({ product, units, categories, suppliers }: FormProps) {
   const { t } = useI18n();
+  const option = useOptionBuilders();
   const can = usePermissions();
   const navigate = useNavigate();
   const names = useReferenceNames();
@@ -181,13 +183,6 @@ function Form({ product, units, categories, suppliers }: FormProps) {
     ...(product?.packagings ?? []).map(({ unit_id }) => unit_id),
   ];
   const available = units.filter(({ id, is_active }) => is_active || used.includes(id));
-  const unitOptions = (list: Unit[]) =>
-    list.map((unit) => (
-      <option key={unit.id} value={unit.id}>
-        {names.unit(unit)} ({unit.symbol})
-      </option>
-    ));
-
   const onSubmit = submit(async (values) => {
     const { variants: rows, supplier_id, costing_method, ...rest } = values;
     const saved = await save(product?.id, {
@@ -272,33 +267,27 @@ function Form({ product, units, categories, suppliers }: FormProps) {
             error={errors.barcode?.message}
             {...register('barcode')}
           />
-          <SelectField
+          <ComboboxField
             label={t('product.category')}
             error={errors.category_id?.message}
+            options={[
+              { value: '', label: t('product.noCategory') },
+              ...categories.map(({ id, name }) => ({ value: id, label: name })),
+            ]}
             {...register('category_id')}
-          >
-            <option value="">{t('product.noCategory')}</option>
-            {categories.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </SelectField>
+          />
           {suppliers && (
-            <SelectField
+            <ComboboxField
               label={t('product.supplier')}
               error={errors.supplier_id?.message}
+              options={[
+                { value: '', label: t('common.notSpecified') },
+                ...suppliers
+                  .filter(({ id, is_active }) => is_active || id === product?.supplier_id)
+                  .map(option.named),
+              ]}
               {...register('supplier_id')}
-            >
-              <option value="">{t('common.notSpecified')}</option>
-              {suppliers
-                .filter(({ id, is_active }) => is_active || id === product?.supplier_id)
-                .map(({ id, name, code }) => (
-                  <option key={id} value={id}>
-                    {name} ({code})
-                  </option>
-                ))}
-            </SelectField>
+            />
           )}
           <CountrySelect
             label={t('product.origin')}
@@ -322,14 +311,13 @@ function Form({ product, units, categories, suppliers }: FormProps) {
               {t('product.unitsHint')}
             </p>
           </div>
-          <SelectField
+          <ComboboxField
             label={t('product.baseUnit')}
             hint={t('product.baseUnitHint')}
             error={errors.base_unit_id?.message}
+            options={available.map(option.unit)}
             {...register('base_unit_id')}
-          >
-            {unitOptions(available)}
-          </SelectField>
+          />
 
           <div>
             <h3 className="label">{t('product.packagings')}</h3>
@@ -339,14 +327,15 @@ function Form({ product, units, categories, suppliers }: FormProps) {
                   key={field.key}
                   className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-3"
                 >
-                  <SelectField
+                  <ComboboxField
                     label={t('product.packaging')}
                     error={errors.packagings?.[index]?.unit_id?.message}
+                    options={[
+                      { value: '', label: t('common.choose') },
+                      ...packagingUnits(available, base).map(option.unit),
+                    ]}
                     {...register(`packagings.${index}.unit_id`)}
-                  >
-                    <option value="">{t('common.choose')}</option>
-                    {unitOptions(packagingUnits(available, base))}
-                  </SelectField>
+                  />
                   <DecimalField
                     label={t('product.content', { unit: base ? names.unit(base) : '' })}
                     error={errors.packagings?.[index]?.quantity?.message}
@@ -378,22 +367,24 @@ function Form({ product, units, categories, suppliers }: FormProps) {
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <SelectField
+            <ComboboxField
               label={t('product.purchaseUnit')}
               error={errors.purchase_unit_id?.message}
+              options={[
+                { value: '', label: t('common.notSpecified') },
+                ...usableUnits(available, base, packaged).map(option.unit),
+              ]}
               {...register('purchase_unit_id')}
-            >
-              <option value="">{t('common.notSpecified')}</option>
-              {unitOptions(usableUnits(available, base, packaged))}
-            </SelectField>
-            <SelectField
+            />
+            <ComboboxField
               label={t('product.saleUnit')}
               error={errors.sale_unit_id?.message}
+              options={[
+                { value: '', label: t('common.notSpecified') },
+                ...usableUnits(available, base, packaged).map(option.unit),
+              ]}
               {...register('sale_unit_id')}
-            >
-              <option value="">{t('common.notSpecified')}</option>
-              {unitOptions(usableUnits(available, base, packaged))}
-            </SelectField>
+            />
             <DecimalField
               label={t('product.weight')}
               error={errors.weight?.message}
@@ -428,14 +419,12 @@ function Form({ product, units, categories, suppliers }: FormProps) {
                   label={t('product.costing')}
                   hint={t('product.costingHint')}
                   error={errors.costing_method?.message}
+                  options={COSTING_METHODS.map((method) => ({
+                    value: method,
+                    label: t(`product.costing.${method}`),
+                  }))}
                   {...register('costing_method')}
-                >
-                  {COSTING_METHODS.map((method) => (
-                    <option key={method} value={method}>
-                      {t(`product.costing.${method}`)}
-                    </option>
-                  ))}
-                </SelectField>
+                />
               )}
             </div>
           )}

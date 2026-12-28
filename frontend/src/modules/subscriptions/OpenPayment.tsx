@@ -19,6 +19,7 @@ import type { SubscriptionPayment, SubscriptionState } from '../../shared/types'
 import { optionalText, textOrNull, todayIn } from '../../shared/utils/forms';
 import { PAYMENT_BADGES } from '../../shared/utils/paymentBadges';
 import { useSubscriptionAction } from './useSubscriptionAction';
+import { DateField } from '../../shared/components/DateField';
 
 interface OpenPaymentProps {
   payment: SubscriptionPayment;
@@ -209,9 +210,8 @@ function ProofForm({ paymentId, onSent }: { paymentId: string; onSent: () => voi
           error={errors.reference?.message}
           {...register('reference')}
         />
-        <Field
+        <DateField
           label={t('subscription.paidOn')}
-          type="date"
           max={todayIn(undefined)}
           error={errors.paid_on?.message}
           {...register('paid_on')}

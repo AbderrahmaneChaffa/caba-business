@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  choose,
   PASSWORD,
   breathe,
   expectNoOverflow,
@@ -50,7 +51,7 @@ test('une personne invitée crée son compte, voit ce que son rôle permet, puis
   await page.getByRole('tab', { name: 'Membres' }).click();
   await page.getByRole('button', { name: 'Inviter une personne' }).click();
   await dialog.getByLabel('Adresse e-mail').fill(email);
-  await dialog.getByLabel('Rôle').selectOption('Magasinier');
+  await choose(dialog.getByLabel('Rôle'), 'Magasinier');
   await expect(dialog.getByText('Tient le dépôt')).toBeVisible();
   await shot(page, '72-invitation-formulaire');
   await dialog.getByRole('button', { name: 'Envoyer l’invitation' }).click();
@@ -110,7 +111,7 @@ test('une personne invitée crée son compte, voit ce que son rôle permet, puis
   await breathe(page);
   await page.reload();
   await page.getByRole('button', { name: 'Modifier l’accès de Karim Saadi' }).click();
-  await dialog.getByLabel('Rôle').selectOption('Comptable');
+  await choose(dialog.getByLabel('Rôle'), 'Comptable');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog).toBeHidden();
   await guest.reload();
@@ -147,11 +148,11 @@ test('paramètres de l’espace, sur téléphone, tablette et en arabe', async (
   await ready(page);
   await page.getByLabel('Nom de l’espace').fill('Belkacem Import');
   await page.getByLabel('Description').fill('Pièces automobiles et outillage');
-  await page.getByLabel('Fuseau horaire').selectOption('Europe/Istanbul');
+  await choose(page.getByLabel('Fuseau horaire'), 'Europe/Istanbul');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('banner')).toContainText('Belkacem Import');
   await page.reload();
-  await expect(page.getByLabel('Fuseau horaire')).toHaveValue('Europe/Istanbul');
+  await expect(page.getByLabel('Fuseau horaire')).toHaveAttribute('data-value', 'Europe/Istanbul');
   await expect(page.getByLabel('Description')).toHaveValue('Pièces automobiles et outillage');
   await shot(page, '76-parametres', true);
 

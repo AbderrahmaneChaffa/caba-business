@@ -22,6 +22,7 @@ import {
 } from '../../test/reportData';
 import { monthDates } from './reportLinks';
 import { trendMonths } from './trendMonths';
+import { choose } from '../../test/choose';
 
 const WS = '/workspaces/ws-1';
 const READS = ['view_reports', 'view_sales'];
@@ -148,7 +149,7 @@ describe('rapports', () => {
     await user.click(within(await heading('Client')).getByRole('button'));
     await waitFor(() => expect(sorts().at(-1)).toBe('label'));
     // Une autre présentation n'a pas forcément cette colonne
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Présentation' }), 'product');
+    await choose(user, screen.getByRole('combobox', { name: 'Présentation' }), 'product');
     await waitFor(() => expect(search()).toEqual({ group: 'product' }));
   });
 
@@ -183,7 +184,7 @@ describe('rapports', () => {
     unmount();
 
     const { user } = renderApp('/reports/sales');
-    await user.selectOptions(await screen.findByRole('combobox', { name: 'Période' }), 'all');
+    await choose(user, await screen.findByRole('combobox', { name: 'Période' }), 'all');
     await waitFor(() =>
       expect(api.to(`GET ${WS}/reports/sales`).at(-1)?.params).toMatchObject({
         from: '2000-01-01',
@@ -191,7 +192,7 @@ describe('rapports', () => {
       })
     );
     // Choisir ses dates repart d'une période lisible
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Période' }), 'custom');
+    await choose(user, screen.getByRole('combobox', { name: 'Période' }), 'custom');
     expect(screen.getByLabelText('Au')).not.toHaveValue('2100-12-31');
   });
 
@@ -228,8 +229,7 @@ describe('rapports', () => {
     expect(screen.queryByRole('button', { name: 'PDF' })).not.toBeInTheDocument();
     expect(api.to(`GET ${WS}/reports/statement`)).toHaveLength(0);
 
-    await screen.findByRole('option', { name: 'Boutique Samir' });
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Client' }), 'cus-1');
+    await choose(user, screen.getByRole('combobox', { name: 'Client' }), 'cus-1');
     expect(await screen.findByRole('row', { name: /VTE-0001/ })).toHaveTextContent('5 000 DA');
     expect(screen.getByRole('columnheader', { name: 'Solde' })).not.toContainElement(
       screen.queryByRole('button', { name: 'Solde' })

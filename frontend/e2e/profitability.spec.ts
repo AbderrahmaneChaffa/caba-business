@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  choose,
   breathe,
   demoAccounts,
   expectNoOverflow,
@@ -37,8 +38,8 @@ test('rentabilité : du coût réel au prix décidé, à la vente et au résulta
     .getByRole('region', { name: 'Dépenses' })
     .getByRole('link', { name: 'Nouvelle dépense' })
     .click();
-  await page.getByLabel('Catégorie').selectOption({ label: 'Transport et expédition' });
-  await page.getByLabel('Devise').selectOption({ label: 'DZD · dinar algérien' });
+  await choose(page.getByLabel('Catégorie'), 'Transport et expédition');
+  await choose(page.getByLabel('Devise'), 'DZD · dinar algérien');
   await page.getByLabel('Montant', { exact: true }).fill('121 250');
   await page.getByLabel('Payé à').fill('Transitaire');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
@@ -79,9 +80,9 @@ test('rentabilité : du coût réel au prix décidé, à la vente et au résulta
   await page.getByRole('combobox', { name: 'Produit 1' }).fill('montre');
   await page.getByRole('option', { name: /Montre classique/ }).click();
   await expect(page.getByLabel('Prix (DA)')).toHaveValue('550');
-  await page.getByLabel('Unité', { exact: true }).selectOption({ label: 'Carton' });
+  await choose(page.getByLabel('Unité', { exact: true }), 'Carton');
   await expect(page.getByLabel('Prix (DA)')).toHaveValue('20900');
-  await page.getByLabel('Unité', { exact: true }).selectOption({ label: 'Pièce' });
+  await choose(page.getByLabel('Unité', { exact: true }), 'Pièce');
   await expect(page.getByLabel('Prix (DA)')).toHaveValue('550');
   await page.getByLabel('Quantité').fill('100');
   await expect(page.getByText(/^Bénéfice : 18\s437,50 DA · 33,5 % du prix de vente$/)).toHaveCount(

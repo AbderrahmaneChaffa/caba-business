@@ -5,7 +5,6 @@ import { catalogApi } from '../../services/api';
 import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
-import { CurrencyOptions } from '../../shared/components/CurrencyOptions';
 import { DecimalField, Field } from '../../shared/components/Field';
 import { Modal } from '../../shared/components/Modal';
 import { QueryView } from '../../shared/components/QueryView';
@@ -13,7 +12,6 @@ import { SelectField } from '../../shared/components/SelectField';
 import { useAmounts } from '../../shared/hooks/useAmounts';
 import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useAll, useMutations, useSuggestedRate } from '../../shared/hooks/useCatalog';
-import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Currency, PaymentMethod, Purchase } from '../../shared/types';
 import { divide, multiply, parseDecimal, trimDecimal } from '../../shared/utils/decimal';
@@ -25,6 +23,9 @@ import {
   textOrNull,
   todayIn,
 } from '../../shared/utils/forms';
+import { CurrencySelect } from '../../shared/components/CurrencySelect';
+import { DateField } from '../../shared/components/DateField';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 interface PaymentFormProps {
   purchase: Purchase;
@@ -55,7 +56,7 @@ function Form({
   onClose,
 }: PaymentFormProps & { currencies: Currency[]; methods: PaymentMethod[] }) {
   const { t } = useI18n();
-  const names = useReferenceNames();
+  const option = useOptionBuilders();
   const { amount, rate: rateText } = useAmounts();
   const { currentWorkspace } = useWorkspace();
   const { store } = useMutations('purchases');
@@ -137,13 +138,11 @@ function Form({
           error={errors.amount?.message}
           {...register('amount')}
         />
-        <SelectField
-          label={t('common.currency')}
+        <CurrencySelect
+          current={purchase.currency_id}
           error={errors.currency_id?.message}
           {...register('currency_id')}
-        >
-          <CurrencyOptions current={purchase.currency_id} />
-        </SelectField>
+        />
         {!sameCurrency && (
           <DecimalField
             label={t('purchase.settledAmount', { currency: purchase.currency.code })}
@@ -177,20 +176,14 @@ function Form({
         <SelectField
           label={t('purchase.method')}
           error={errors.payment_method_id?.message}
+          options={[
+            { value: '', label: t('common.choose') },
+            ...methods.filter(({ is_active }) => is_active).map(option.paymentMethod),
+          ]}
           {...register('payment_method_id')}
-        >
-          <option value="">{t('common.choose')}</option>
-          {methods
-            .filter(({ is_active }) => is_active)
-            .map((method) => (
-              <option key={method.id} value={method.id}>
-                {names.paymentMethod(method)}
-              </option>
-            ))}
-        </SelectField>
-        <Field
+        />
+        <DateField
           label={t('common.date')}
-          type="date"
           max={today}
           error={errors.payment_date?.message}
           {...register('payment_date')}

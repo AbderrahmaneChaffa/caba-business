@@ -9,11 +9,10 @@ import { usePWA } from '../../services/pwa/PWAContext';
 import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
-import { CurrencyOptions } from '../../shared/components/CurrencyOptions';
 import { DecimalField, Field } from '../../shared/components/Field';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { QueryView } from '../../shared/components/QueryView';
-import { SelectField, TextareaField } from '../../shared/components/SelectField';
+import { ComboboxField, TextareaField } from '../../shared/components/SelectField';
 import { TripSelect } from '../../shared/components/TripSelect';
 import { useAmounts } from '../../shared/hooks/useAmounts';
 import { useApiForm } from '../../shared/hooks/useApiForm';
@@ -58,6 +57,9 @@ import {
 } from './lineValues';
 import { ProductLines } from './ProductLines';
 import { linePreview, purchasePreview, unitFactor } from './purchaseMath';
+import { CurrencySelect } from '../../shared/components/CurrencySelect';
+import { DateField } from '../../shared/components/DateField';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 /** Création (sans identifiant) ou modification d'un achat. */
 export function PurchaseForm() {
@@ -131,6 +133,7 @@ const CHARGES = ['discount_amount', 'shipping_cost', 'tax_amount', 'other_charge
 
 function Form({ purchase, prepared, kept, currencies, units, suppliers, trips }: FormProps) {
   const { t } = useI18n();
+  const option = useOptionBuilders();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { amount, rate: rateText } = useAmounts();
@@ -312,22 +315,17 @@ function Form({ purchase, prepared, kept, currencies, units, suppliers, trips }:
               {t('purchase.info')}
             </h2>
             <div className="space-y-2">
-              <SelectField
+              <ComboboxField
                 label={t('purchase.supplier')}
-                // Un fournisseur ajouté depuis cette page doit pouvoir être sélectionné aussitôt
-                key={suppliers.length}
                 error={errors.supplier_id?.message}
+                options={[
+                  { value: '', label: t('common.choose') },
+                  ...suppliers
+                    .filter(({ id, is_active }) => is_active || id === purchase?.supplier_id)
+                    .map(option.named),
+                ]}
                 {...register('supplier_id', { onChange: proposeCurrency })}
-              >
-                <option value="">{t('common.choose')}</option>
-                {suppliers
-                  .filter(({ id, is_active }) => is_active || id === purchase?.supplier_id)
-                  .map(({ id, name, code: supplierCode }) => (
-                    <option key={id} value={id}>
-                      {name} ({supplierCode})
-                    </option>
-                  ))}
-              </SelectField>
+              />
               <HeardName
                 heard={draft?.supplier.heard}
                 isChosen={values.supplier_id !== ''}
@@ -360,26 +358,22 @@ function Form({ purchase, prepared, kept, currencies, units, suppliers, trips }:
                 onPick={(id) => setAndPropose('trip_id', id)}
               />
             </div>
-            <Field
+            <DateField
               label={t('purchase.orderDate')}
-              type="date"
               max={today}
               error={errors.order_date?.message}
               {...register('order_date')}
             />
-            <Field
+            <DateField
               label={t('purchase.expectedDate')}
-              type="date"
               error={errors.expected_date?.message}
               {...register('expected_date')}
             />
-            <SelectField
-              label={t('common.currency')}
+            <CurrencySelect
+              current={purchase?.currency_id}
               error={errors.currency_id?.message}
               {...register('currency_id')}
-            >
-              <CurrencyOptions current={purchase?.currency_id} />
-            </SelectField>
+            />
             {foreign && (
               <DecimalField
                 label={t('purchase.rate', { currency: code })}

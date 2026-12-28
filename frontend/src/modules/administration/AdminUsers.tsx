@@ -10,7 +10,7 @@ import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { USER_STATUSES } from '../../shared/types';
 import { useAdminPage } from './adminQueries';
-import { FilterSelect } from './FilterSelect';
+import { FilterSelect } from '../../shared/components/Filters';
 import { UserBadges } from './UserBadges';
 
 export function AdminUsers() {

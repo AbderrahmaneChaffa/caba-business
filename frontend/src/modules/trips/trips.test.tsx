@@ -10,6 +10,7 @@ import {
 } from '../../test/catalogData';
 import { apiError, connectedRoutes, fakeApi, makeWorkspace } from '../../test/fakeApi';
 import { currentPath, openSession, renderApp, resetBrowser } from '../../test/renderApp';
+import { choicesOf, choose } from '../../test/choose';
 
 const WS = '/workspaces/ws-1';
 const MANAGER = [
@@ -85,7 +86,7 @@ describe('voyages', () => {
     expect(row).toHaveTextContent('Istanbul, Turquie');
     expect(row).toHaveTextContent('Prévu');
     expect(row).toHaveTextContent(/900\s000 DA/);
-    await user.selectOptions(screen.getByLabelText('Statut'), 'in_progress');
+    await choose(user, screen.getByLabelText('Statut'), 'in_progress');
     await waitFor(() =>
       expect(api.to(`GET ${WS}/trips`).at(-1)?.params).toMatchObject({ status: 'in_progress' })
     );
@@ -99,12 +100,11 @@ describe('voyages', () => {
     const { user } = renderApp('/trips/new');
 
     await user.type(await screen.findByLabelText('Nom'), 'Istanbul');
-    await user.selectOptions(screen.getByLabelText('Pays'), 'TR');
-    await screen.findByRole('option', { name: /^EUR/ });
-    await user.selectOptions(screen.getByLabelText('Devise principale'), 'cur-EUR');
+    await choose(user, screen.getByLabelText('Pays'), 'TR');
+    await choose(user, screen.getByLabelText('Devise principale'), 'cur-EUR');
     await user.type(screen.getByLabelText('Budget total (DA)'), '900 000,50');
     await user.click(screen.getByRole('button', { name: 'Ajouter une catégorie' }));
-    await user.selectOptions(screen.getByLabelText('Catégorie'), 'cat-1');
+    await choose(user, screen.getByLabelText('Catégorie'), 'cat-1');
     await user.type(screen.getByLabelText('Montant (DA)'), '80000');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
@@ -184,7 +184,7 @@ describe('voyages', () => {
     await user.upload(input, file);
     expect(await screen.findByText('Le fichier dépasse 10 Mo.')).toBeInTheDocument();
     refused = false;
-    await user.selectOptions(screen.getByLabelText('Type de document'), 'receipt');
+    await choose(user, screen.getByLabelText('Type de document'), 'receipt');
     await user.upload(input, file);
     await waitFor(() => expect(api.to(`POST ${WS}/trips/trip-1/documents`)).toHaveLength(2));
     await waitFor(() => expect(api.to(`GET ${WS}/trips/trip-1/documents`)).toHaveLength(2));
@@ -203,11 +203,13 @@ describe('opérations de change', () => {
     const dialog = await screen.findByRole('dialog');
     await user.type(await within(dialog).findByLabelText('Montant remis'), '25 000');
     await user.type(within(dialog).getByLabelText('Montant reçu'), '100');
-    await user.selectOptions(within(dialog).getByLabelText('Devise reçue'), 'cur-EUR');
+    await choose(user, within(dialog).getByLabelText('Devise reçue'), 'cur-EUR');
     expect(await within(dialog).findByText('Taux obtenu : 1 EUR = 250 DA')).toBeInTheDocument();
     expect(await within(dialog).findByText(/Vide : 240 DA/)).toBeInTheDocument();
     // Un voyage annulé n'est pas proposé
-    expect(within(dialog).queryByRole('option', { name: /Ancien/ })).not.toBeInTheDocument();
+    const trips = await choicesOf(user, within(dialog).getByLabelText('Voyage'));
+    expect(trips).toContain('Istanbul');
+    expect(trips.join()).not.toContain('Ancien');
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -290,8 +292,8 @@ describe('opérations de change', () => {
     const { user } = renderApp('/currency-exchange');
     await user.click((await screen.findAllByRole('button', { name: 'Nouvelle opération' }))[0]!);
     const dialog = await screen.findByRole('dialog');
-    await user.selectOptions(await within(dialog).findByLabelText('Devise remise'), 'cur-EUR');
-    await user.selectOptions(within(dialog).getByLabelText('Devise reçue'), 'cur-USD');
+    await choose(user, await within(dialog).findByLabelText('Devise remise'), 'cur-EUR');
+    await choose(user, within(dialog).getByLabelText('Devise reçue'), 'cur-USD');
     await user.type(within(dialog).getByLabelText('Montant remis'), '150');
     await user.type(within(dialog).getByLabelText('Montant reçu'), '165');
     // 150 x 250 (taux connu) / 165

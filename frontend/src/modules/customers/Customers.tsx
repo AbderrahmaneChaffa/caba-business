@@ -19,6 +19,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { CustomerBalance } from './CustomerBalance';
 import { CustomerForm } from './CustomerForm';
 import { Receivables } from './Receivables';
+import { FilterSelect } from '../../shared/components/Filters';
 
 export function Customers() {
   const { t } = useI18n();
@@ -89,15 +90,13 @@ function CustomerList({ add }: { add: ReactNode }) {
           value={filters.search ?? ''}
           onSearch={onSearch}
         />
-        <select
-          aria-label={t('customer.balances')}
-          value={filters.owing ?? ''}
-          onChange={(event) => set({ owing: event.target.value })}
-          className="input h-11 w-auto max-w-full py-0"
-        >
-          <option value="">{t('customer.allBalances')}</option>
-          <option value="1">{t('customer.owing')}</option>
-        </select>
+        <FilterSelect
+          label={t('customer.balances')}
+          all={t('customer.allBalances')}
+          value={filters.owing}
+          options={[{ value: '1', label: t('customer.owing') }]}
+          onChange={(owing) => set({ owing })}
+        />
         <StatusFilter value={filters.is_active} onChange={(value) => set({ is_active: value })} />
       </div>
       <QueryView query={query}>

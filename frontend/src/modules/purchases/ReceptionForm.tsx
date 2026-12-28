@@ -24,12 +24,15 @@ import {
 import { useQuantities } from '../inventory/useQuantities';
 import { WarehouseSelect } from '../inventory/WarehouseSelect';
 import { remainingIn, remainingOf } from './purchaseMath';
+import { DateField } from '../../shared/components/DateField';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 
 /** Ce qui vient d'arriver, en totalité ou en partie. Les pièces entrent en stock à leur coût de revient. */
 export function ReceptionForm({ purchase, onClose }: { purchase: Purchase; onClose: () => void }) {
   const { t } = useI18n();
+  const option = useOptionBuilders();
   const names = useReferenceNames();
   const { of } = useQuantities();
   const { run } = useStockActions();
@@ -126,16 +129,16 @@ export function ReceptionForm({ purchase, onClose }: { purchase: Purchase; onClo
                       error={errors.items?.[index]?.quantity?.message}
                       {...register(`items.${index}.quantity`)}
                     />
-                    <SelectField label={t('purchase.unit')} {...register(`items.${index}.unit_id`)}>
-                      <option value={item.unit_id}>
-                        {names.unit(item.unit)} ({item.unit.symbol})
-                      </option>
-                      {item.product && item.product.base_unit_id !== item.unit_id && (
-                        <option value={item.product.base_unit_id}>
-                          {names.unit(item.product.base_unit)} ({item.product.base_unit.symbol})
-                        </option>
-                      )}
-                    </SelectField>
+                    <SelectField
+                      label={t('purchase.unit')}
+                      options={[
+                        option.unit(item.unit),
+                        ...(item.product && item.product.base_unit_id !== item.unit_id
+                          ? [option.unit(item.product.base_unit)]
+                          : []),
+                      ]}
+                      {...register(`items.${index}.unit_id`)}
+                    />
                   </div>
                 </li>
               ))}
@@ -163,9 +166,8 @@ export function ReceptionForm({ purchase, onClose }: { purchase: Purchase; onClo
           </>
         )}
         <WarehouseSelect error={errors.warehouse_id?.message} {...register('warehouse_id')} />
-        <Field
+        <DateField
           label={t('purchase.receivedDate')}
-          type="date"
           max={today}
           error={errors.received_date?.message}
           {...register('received_date')}

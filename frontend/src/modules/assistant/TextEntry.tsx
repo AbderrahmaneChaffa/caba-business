@@ -1,3 +1,4 @@
+import { Select } from '../../shared/components/ui/Select';
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Mic, Square } from 'lucide-react';
@@ -102,22 +103,17 @@ export function TextEntry({
             )}
             {t(dictation.isListening ? 'assistant.stopMic' : 'assistant.mic')}
           </Button>
-          <select
+          <Select
             aria-label={t('assistant.spokenLanguage')}
             value={language}
             disabled={dictation.isListening}
-            onChange={(event) => {
-              setLanguage(event.target.value);
-              localStorage.setItem(LANGUAGE_KEY, event.target.value);
+            options={LANGUAGES.map(({ code, name }) => ({ value: code, label: name }))}
+            onChange={({ target }) => {
+              setLanguage(target.value);
+              localStorage.setItem(LANGUAGE_KEY, target.value);
             }}
-            className="input h-11 w-auto py-0"
-          >
-            {LANGUAGES.map(({ code, name }) => (
-              <option key={code} value={code}>
-                {name}
-              </option>
-            ))}
-          </select>
+            className="w-auto"
+          />
           {dictation.isListening && (
             <p role="status" className="min-w-0 basis-full text-sm">
               {dictation.heard ? <bdi>{dictation.heard}</bdi> : t('assistant.listening')}

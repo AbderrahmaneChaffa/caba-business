@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import {
   breathe,
+  choose,
   demoAccounts,
   expectNoOverflow,
   loginAs,
@@ -32,8 +33,8 @@ test('rapports : chaque total s’ouvre sur ses opérations, puis se télécharg
   test.setTimeout(240_000);
   const errors = watchErrors(page);
   const title = page.getByRole('heading', { level: 1 });
-  const choose = (label: string) =>
-    page.getByRole('combobox', { name: 'Présentation' }).selectOption({ label });
+  const present = (label: string) =>
+    choose(page.getByRole('combobox', { name: 'Présentation' }), label);
   await loginAs(page, 'owner');
   await ready(page);
   await expect(page.getByRole('region', { name: 'Vos 12 derniers mois' })).toBeVisible();
@@ -66,7 +67,7 @@ test('rapports : chaque total s’ouvre sur ses opérations, puis se télécharg
   await expect(title).toHaveText('Ventes');
   await expect(page.getByRole('row', { name: /DEMO-V4/ })).toBeVisible();
   expect(await cell(page, /^Total/, 'Ventes')).toBe(december);
-  await expect(page.getByLabel('Du', { exact: true })).toHaveValue('2026-12-01');
+  await expect(page.getByLabel('Du', { exact: true })).toHaveValue('01/12/2026');
   await shot(page, '143-rapport-ventes-du-mois', true);
   await page.getByRole('link', { name: 'DEMO-V4' }).click();
   await expect(title).toContainText('DEMO-V4');
@@ -86,7 +87,7 @@ test('rapports : chaque total s’ouvre sur ses opérations, puis se télécharg
   expect(await cell(page, /^Total/, 'Ventes')).toBe(bought);
   await page.getByRole('button', { name: /Retirer le filtre Client/ }).click();
   await expect(page.getByRole('row', { name: /Samir/ })).toBeVisible();
-  await choose('Par produit');
+  await present('Par produit');
   await expect(page.getByRole('region', { name: 'Par produit' })).toBeVisible();
   await page.getByRole('button', { name: 'Marge', exact: true }).click();
   await expect(page).toHaveURL(/sort=-margin/);

@@ -16,6 +16,7 @@ import { STOCK_STATES } from '../../shared/types';
 import { isZero } from '../../shared/utils/decimal';
 import { StockBadge } from './StockBadge';
 import { useQuantities } from './useQuantities';
+import { Filter } from '../../shared/components/Filters';
 
 const muted = 'text-neutral-500 dark:text-neutral-400';
 
@@ -44,21 +45,21 @@ export function StockLevels() {
       name: 'state',
       label: t('common.status'),
       all: t('stock.allStates'),
-      options: STOCK_STATES.map((id) => ({ id, name: t(`stock.state.${id}`) })),
+      options: STOCK_STATES.map((value) => ({ value, label: t(`stock.state.${value}`) })),
       from: 1,
     },
     {
       name: 'warehouse_id',
       label: t('stock.warehouse'),
       all: t('stock.allWarehouses'),
-      options: warehouses.data ?? [],
+      options: (warehouses.data ?? []).map(({ id, name }) => ({ value: id, label: name })),
       from: 2,
     },
     {
       name: 'category_id',
       label: t('product.category'),
       all: t('product.allCategories'),
-      options: categories.data ?? [],
+      options: (categories.data ?? []).map(({ id, name }) => ({ value: id, label: name })),
       from: 1,
     },
   ] as const;
@@ -70,20 +71,14 @@ export function StockLevels() {
         {selects
           .filter(({ options, from }) => options.length >= from)
           .map(({ name, label, all, options }) => (
-            <select
+            <Filter
               key={name}
-              aria-label={label}
-              value={filters[name] ?? ''}
-              onChange={(event) => set({ [name]: event.target.value })}
-              className="input h-11 w-auto min-w-0 max-w-full py-0"
-            >
-              <option value="">{all}</option>
-              {options.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
+              label={label}
+              all={all}
+              value={filters[name]}
+              options={options}
+              onChange={(value) => set({ [name]: value })}
+            />
           ))}
       </div>
 

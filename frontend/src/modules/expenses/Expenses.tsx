@@ -17,9 +17,12 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { EXPENSE_STATUSES } from '../../shared/types';
 import { isZero } from '../../shared/utils/decimal';
 import { ExpenseBadges } from './ExpenseBadges';
+import { DateRangeFilter, Filter } from '../../shared/components/Filters';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 export function Expenses() {
   const { t } = useI18n();
+  const option = useOptionBuilders();
   const can = usePermissions();
   const names = useReferenceNames();
   const { amount, day } = useAmounts();
@@ -60,16 +63,13 @@ export function Expenses() {
       name: 'expense_category_id',
       label: t('expense.category'),
       all: t('expense.allCategories'),
-      options: (categories.data ?? []).map((item) => ({
-        value: item.id,
-        label: names.expenseCategory(item),
-      })),
+      options: (categories.data ?? []).map(option.expenseCategory),
     },
     {
       name: 'trip_id',
       label: t('trip.trip'),
       all: t('exchange.allTrips'),
-      options: (trips.data ?? []).map(({ id, name }) => ({ value: id, label: name })),
+      options: (trips.data ?? []).map(option.trip),
     },
   ] as const;
 
@@ -81,32 +81,16 @@ export function Expenses() {
         {selects
           .filter(({ options }) => options.length > 0)
           .map(({ name, label, all, options }) => (
-            <select
+            <Filter
               key={name}
-              aria-label={label}
-              value={filters[name] ?? ''}
-              onChange={(event) => set({ [name]: event.target.value })}
-              className="input h-11 w-auto min-w-0 max-w-full py-0"
-            >
-              <option value="">{all}</option>
-              {options.map(({ value, label: text }) => (
-                <option key={value} value={value}>
-                  {text}
-                </option>
-              ))}
-            </select>
-          ))}
-        {(['from', 'to'] as const).map((name) => (
-          <label key={name} className="flex items-center gap-2 text-sm">
-            {t(`common.${name}`)}
-            <input
-              type="date"
-              value={filters[name] ?? ''}
-              onChange={(event) => set({ [name]: event.target.value })}
-              className="input h-11 w-auto py-0"
+              label={label}
+              all={all}
+              value={filters[name]}
+              options={options}
+              onChange={(value) => set({ [name]: value })}
             />
-          </label>
-        ))}
+          ))}
+        <DateRangeFilter from={filters.from} to={filters.to} onChange={set} />
         {(filters.unallocated || filters.purchase_id) && (
           <Button variant="outline" onClick={() => set({ unallocated: '', purchase_id: '' })}>
             <X className="h-4 w-4" aria-hidden="true" />

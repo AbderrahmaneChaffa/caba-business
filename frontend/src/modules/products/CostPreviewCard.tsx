@@ -4,22 +4,25 @@ import { catalogApi } from '../../services/api';
 import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
-import { DecimalField, Field } from '../../shared/components/Field';
-import { SelectField } from '../../shared/components/SelectField';
+import { DecimalField } from '../../shared/components/Field';
+
 import { useApiForm } from '../../shared/hooks/useApiForm';
-import { useAll } from '../../shared/hooks/useCatalog';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { CostPreview, Product, Unit } from '../../shared/types';
 import { decimalOrNull, positiveNumber, todayIn } from '../../shared/utils/forms';
 import { usableUnits } from './units';
+import { ComboboxField } from '../../shared/components/SelectField';
+import { CurrencySelect } from '../../shared/components/CurrencySelect';
+import { DateField } from '../../shared/components/DateField';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 /** Prix d'achat au carton et à la pièce. Tous les calculs sont faits par l'API. */
 export function CostPreviewCard({ product, units }: { product: Product; units: Unit[] }) {
   const { t, formatNumber, formatDate } = useI18n();
+  const option = useOptionBuilders();
   const { currentWorkspace } = useWorkspace();
   const names = useReferenceNames();
-  const currencies = useAll('currencies');
   const [result, setResult] = useState<{ unit: Unit; preview: CostPreview } | null>(null);
   const packaged = product.packagings.map(({ unit_id }) => unit_id);
   const today = todayIn(currentWorkspace?.timezone);
@@ -74,39 +77,20 @@ export function CostPreviewCard({ product, units }: { product: Product; units: U
           error={errors.quantity?.message}
           {...register('quantity')}
         />
-        <SelectField
+        <ComboboxField
           label={t('cost.unit')}
           error={errors.unit_id?.message}
+          options={usableUnits(units, product.base_unit, packaged).map(option.unit)}
           {...register('unit_id')}
-        >
-          {usableUnits(units, product.base_unit, packaged).map((unit) => (
-            <option key={unit.id} value={unit.id}>
-              {names.unit(unit)} ({unit.symbol})
-            </option>
-          ))}
-        </SelectField>
+        />
         <DecimalField
           label={t('cost.total')}
           error={errors.total?.message}
           {...register('total')}
         />
-        <SelectField
-          label={t('common.currency')}
-          error={errors.currency_id?.message}
-          {...register('currency_id')}
-        >
-          <option value="">{t('common.choose')}</option>
-          {currencies.data
-            ?.filter(({ is_active }) => is_active)
-            .map((currency) => (
-              <option key={currency.id} value={currency.id}>
-                {currency.code} · {names.currency(currency)}
-              </option>
-            ))}
-        </SelectField>
-        <Field
+        <CurrencySelect error={errors.currency_id?.message} {...register('currency_id')} />
+        <DateField
           label={t('cost.date')}
-          type="date"
           max={today}
           error={errors.date?.message}
           {...register('date')}

@@ -11,7 +11,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { WORKSPACE_STATUSES } from '../../shared/types';
 import { WORKSPACE_BADGES } from './adminLabels';
 import { useAdminPage, useAdminPlans } from './adminQueries';
-import { FilterSelect } from './FilterSelect';
+import { FilterSelect } from '../../shared/components/Filters';
 
 export function AdminWorkspaces() {
   const { t, formatDate, formatNumber } = useI18n();

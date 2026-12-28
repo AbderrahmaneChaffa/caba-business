@@ -1,8 +1,8 @@
+import { useCountryOptions } from '../../shared/hooks/useCountryOptions';
 import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { Button } from '../../shared/components/Button';
-import { CountryOptions } from '../../shared/components/CountrySelect';
 import { EmptyState } from '../../shared/components/EmptyState';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { Pagination } from '../../shared/components/Pagination';
@@ -15,9 +15,11 @@ import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
+import { FilterCombobox } from '../../shared/components/Filters';
 
 export function Suppliers() {
   const { t } = useI18n();
+  const countries = useCountryOptions();
   const can = usePermissions();
   const names = useReferenceNames();
   const { get, set, page } = useListParams();
@@ -42,15 +44,13 @@ export function Suppliers() {
       <PageHeader title={t('module.suppliers')} actions={add} />
       <div className="flex flex-wrap gap-3">
         <SearchField label={t('supplier.search')} value={search ?? ''} onSearch={onSearch} />
-        <select
-          aria-label={t('common.country')}
-          value={country ?? ''}
-          onChange={(event) => set({ country: event.target.value })}
-          className="input h-11 w-auto max-w-full py-0"
-        >
-          <option value="">{t('common.allCountries')}</option>
-          <CountryOptions />
-        </select>
+        <FilterCombobox
+          label={t('common.country')}
+          all={t('common.allCountries')}
+          value={country}
+          options={countries}
+          onChange={(next) => set({ country: next })}
+        />
         <StatusFilter value={isActive} onChange={(value) => set({ is_active: value })} />
       </div>
       <QueryView query={query}>

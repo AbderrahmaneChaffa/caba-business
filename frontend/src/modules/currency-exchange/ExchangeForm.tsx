@@ -3,10 +3,9 @@ import { z } from 'zod';
 import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
-import { CurrencyOptions } from '../../shared/components/CurrencyOptions';
 import { DecimalField, Field } from '../../shared/components/Field';
 import { Modal } from '../../shared/components/Modal';
-import { SelectField } from '../../shared/components/SelectField';
+
 import { TripSelect } from '../../shared/components/TripSelect';
 import { useAmounts } from '../../shared/hooks/useAmounts';
 import { useApiForm } from '../../shared/hooks/useApiForm';
@@ -22,6 +21,8 @@ import {
   textOrNull,
   todayIn,
 } from '../../shared/utils/forms';
+import { CurrencySelect } from '../../shared/components/CurrencySelect';
+import { DateField } from '../../shared/components/DateField';
 
 interface ExchangeFormProps {
   tripId?: string;
@@ -131,13 +132,11 @@ function Form({
           error={errors.paid_amount?.message}
           {...register('paid_amount')}
         />
-        <SelectField
+        <CurrencySelect
           label={t('exchange.paidCurrency')}
           error={errors.paid_currency_id?.message}
           {...register('paid_currency_id')}
-        >
-          <CurrencyOptions />
-        </SelectField>
+        />
         {!paidIsBase && values.paid_currency_id && (
           <DecimalField
             label={t('exchange.paidRate', { currency: code(values.paid_currency_id) ?? '' })}
@@ -153,13 +152,12 @@ function Form({
           error={errors.received_amount?.message}
           {...register('received_amount')}
         />
-        <SelectField
+        <CurrencySelect
+          foreignOnly
           label={t('exchange.receivedCurrency')}
           error={errors.received_currency_id?.message}
           {...register('received_currency_id')}
-        >
-          <CurrencyOptions foreignOnly />
-        </SelectField>
+        />
       </div>
       <p
         role="status"
@@ -170,9 +168,8 @@ function Form({
           t('exchange.effectivePreview', { currency: receivedCode, rate: rate(effective) })}
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field
+        <DateField
           label={t('common.date')}
-          type="date"
           max={today}
           error={errors.exchange_date?.message}
           {...register('exchange_date')}

@@ -11,7 +11,6 @@ import { SelectField } from '../../shared/components/SelectField';
 import { useAmounts } from '../../shared/hooks/useAmounts';
 import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useAll, useMutations } from '../../shared/hooks/useCatalog';
-import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { PaymentMethod, Sale } from '../../shared/types';
 import { isNegative, trimDecimal } from '../../shared/utils/decimal';
@@ -22,6 +21,8 @@ import {
   textOrNull,
   todayIn,
 } from '../../shared/utils/forms';
+import { DateField } from '../../shared/components/DateField';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 interface MoneyFormProps {
   sale: Sale;
@@ -55,7 +56,7 @@ function Form({
   onClose,
 }: MoneyFormProps & { isRefund: boolean; methods: PaymentMethod[] }) {
   const { t } = useI18n();
-  const names = useReferenceNames();
+  const option = useOptionBuilders();
   const { amount } = useAmounts();
   const { store } = useMutations('sales');
   const today = todayIn(useWorkspace().currentWorkspace?.timezone);
@@ -113,18 +114,11 @@ function Form({
         <SelectField
           label={t('purchase.method')}
           error={errors.payment_method_id?.message}
+          options={[{ value: '', label: t('common.choose') }, ...methods.map(option.paymentMethod)]}
           {...register('payment_method_id')}
-        >
-          <option value="">{t('common.choose')}</option>
-          {methods.map((method) => (
-            <option key={method.id} value={method.id}>
-              {names.paymentMethod(method)}
-            </option>
-          ))}
-        </SelectField>
-        <Field
+        />
+        <DateField
           label={t('common.date')}
-          type="date"
           max={today}
           error={errors.payment_date?.message}
           {...register('payment_date')}

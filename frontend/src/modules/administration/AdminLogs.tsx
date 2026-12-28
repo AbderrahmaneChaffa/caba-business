@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '../../shared/components/Button';
 import { EmptyState } from '../../shared/components/EmptyState';
-import { Field } from '../../shared/components/Field';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { Pagination } from '../../shared/components/Pagination';
 import { QueryView } from '../../shared/components/QueryView';
@@ -13,8 +12,9 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { LOG_CATEGORIES } from '../../shared/types';
 import { labelFor } from './adminLabels';
 import { useAdminPage } from './adminQueries';
-import { FilterSelect } from './FilterSelect';
+import { FilterSelect } from '../../shared/components/Filters';
 import { LogList } from './LogList';
+import { DateField } from '../../shared/components/DateField';
 
 export function AdminLogs() {
   const { t } = useI18n();
@@ -46,16 +46,14 @@ export function AdminLogs() {
           options={LOG_CATEGORIES.map((value) => ({ value, label: t(`admin.category.${value}`) }))}
           onChange={(category) => set({ category, event: '' })}
         />
-        <Field
+        <DateField
           label={t('admin.from')}
-          type="date"
           value={filters.from ?? ''}
           max={filters.to}
           onChange={(event) => set({ from: event.target.value })}
         />
-        <Field
+        <DateField
           label={t('admin.to')}
-          type="date"
           value={filters.to ?? ''}
           min={filters.from}
           onChange={(event) => set({ to: event.target.value })}

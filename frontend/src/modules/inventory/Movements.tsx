@@ -10,6 +10,7 @@ import { useMovements, useProductStock, useWarehouses } from '../../shared/hooks
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { MOVEMENT_TYPES } from '../../shared/types';
 import { MovementRows } from './MovementRows';
+import { DateRangeFilter, FilterCombobox, FilterSelect } from '../../shared/components/Filters';
 
 /** Journal du stock, filtré au besoin par produit depuis sa fiche. */
 export function Movements() {
@@ -45,45 +46,30 @@ export function Movements() {
         </p>
       )}
       <div className="flex flex-wrap items-end gap-3">
-        <select
-          aria-label={t('movement.type')}
-          value={filters.type ?? ''}
-          onChange={(event) => set({ type: event.target.value })}
-          className="input h-11 w-auto min-w-0 max-w-full py-0"
-        >
-          <option value="">{t('movement.allTypes')}</option>
-          {MOVEMENT_TYPES.filter((type) => seesCosts || type !== 'revaluation').map((type) => (
-            <option key={type} value={type}>
-              {t(`movement.type.${type}`)}
-            </option>
-          ))}
-        </select>
+        <FilterCombobox
+          label={t('movement.type')}
+          all={t('movement.allTypes')}
+          value={filters.type}
+          options={MOVEMENT_TYPES.filter((type) => seesCosts || type !== 'revaluation').map(
+            (type) => ({ value: type, label: t(`movement.type.${type}`) })
+          )}
+          onChange={(type) => set({ type })}
+        />
         {warehouses.length > 1 && (
-          <select
-            aria-label={t('stock.warehouse')}
-            value={filters.warehouse_id ?? ''}
-            onChange={(event) => set({ warehouse_id: event.target.value })}
-            className="input h-11 w-auto min-w-0 max-w-full py-0"
-          >
-            <option value="">{t('stock.allWarehouses')}</option>
-            {warehouses.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
+          <FilterSelect
+            label={t('stock.warehouse')}
+            all={t('stock.allWarehouses')}
+            value={filters.warehouse_id}
+            options={warehouses.map(({ id, name }) => ({ value: id, label: name }))}
+            onChange={(warehouse_id) => set({ warehouse_id })}
+          />
         )}
-        {(['from', 'to'] as const).map((name) => (
-          <label key={name} className="flex items-center gap-2 text-sm">
-            {t(`movement.${name}`)}
-            <input
-              type="date"
-              value={filters[name] ?? ''}
-              onChange={(event) => set({ [name]: event.target.value })}
-              className="input h-11 w-auto py-0"
-            />
-          </label>
-        ))}
+        <DateRangeFilter
+          from={filters.from}
+          to={filters.to}
+          onChange={set}
+          labels={{ from: t('movement.from'), to: t('movement.to') }}
+        />
       </div>
       <QueryView query={query}>
         {({ data, meta }) =>

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  choose,
   breathe,
   demoAccounts,
   expectNoOverflow,
@@ -35,8 +36,8 @@ test('dépense : répartition au poids, à la main, budget du voyage et annulati
   }
   await page.goto('/trips/new');
   await page.getByLabel('Nom', { exact: true }).fill('Istanbul');
-  await page.getByLabel('Pays').selectOption('TR');
-  await page.getByLabel('Devise principale').selectOption({ label: 'EUR · euro' });
+  await choose(page.getByLabel('Pays'), 'TR');
+  await choose(page.getByLabel('Devise principale'), 'EUR · euro');
   await page.getByLabel('Budget total (DA)').fill('100 000');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('heading', { name: 'Istanbul' })).toBeVisible();
@@ -46,7 +47,7 @@ test('dépense : répartition au poids, à la main, budget du voyage et annulati
   const tripUrl = page.url();
   const expenses = page.getByRole('region', { name: 'Dépenses' });
   await expenses.getByRole('link', { name: 'Nouvelle dépense' }).click();
-  await page.getByLabel('Catégorie').selectOption({ label: 'Transport et expédition' });
+  await choose(page.getByLabel('Catégorie'), 'Transport et expédition');
   await page.getByLabel('Montant', { exact: true }).fill('120');
   await page.getByLabel('Valeur de 1 EUR en dinars').fill('250');
   await expect(page.getByText(/^30\s000 DA$/)).toBeVisible();
@@ -62,9 +63,7 @@ test('dépense : répartition au poids, à la main, budget du voyage et annulati
     .getByRole('region', { name: 'Achats' })
     .getByRole('link', { name: 'Nouvel achat' })
     .click();
-  await page
-    .getByLabel('Fournisseur', { exact: true })
-    .selectOption({ label: 'Saatçi Toptan (SUP-0001)' });
+  await choose(page.getByLabel('Fournisseur', { exact: true }), 'Saatçi Toptan');
   await page.getByLabel('Valeur de 1 EUR en dinars').fill('250');
   for (const [index, name, price] of [
     [0, 'Montre', '30'],
@@ -86,7 +85,7 @@ test('dépense : répartition au poids, à la main, budget du voyage et annulati
   await allocation.getByRole('button', { name: 'Modifier la répartition' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('strong')).toHaveText('Bracelet');
-  await dialog.getByLabel('Répartir').selectOption({ label: 'Selon la valeur' });
+  await choose(dialog.getByLabel('Répartir'), 'Selon la valeur');
   await expect(dialog.getByRole('row', { name: /Montre/ })).toContainText('90 EUR');
   await shot(page, '60-depense-repartition');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
@@ -95,7 +94,7 @@ test('dépense : répartition au poids, à la main, budget du voyage et annulati
 
   // À la main : la somme doit tomber juste
   await allocation.getByRole('button', { name: 'Modifier la répartition' }).click();
-  await dialog.getByLabel('Répartir').selectOption({ label: 'À la main' });
+  await choose(dialog.getByLabel('Répartir'), 'À la main');
   await dialog.getByLabel('Part de Montre').fill('100');
   await expect(dialog.getByText('Reste à répartir')).toContainText('20 EUR');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();

@@ -9,7 +9,7 @@ import { Field } from '../../shared/components/Field';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { QueryView } from '../../shared/components/QueryView';
 import { SectionTabs } from '../../shared/components/SectionTabs';
-import { SelectField, TextareaField } from '../../shared/components/SelectField';
+import { ComboboxField, SelectField, TextareaField } from '../../shared/components/SelectField';
 import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useWorkspaceId } from '../../shared/hooks/useCatalog';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
@@ -138,29 +138,19 @@ function SettingsForm({ workspace }: { workspace: WorkspaceDetails }) {
           label={t('settings.locale')}
           hint={t('settings.localeHint')}
           error={errors.default_locale?.message}
+          options={LOCALES.map(({ code, name }) => ({ value: code, label: name }))}
           {...register('default_locale')}
-        >
-          {LOCALES.map(({ code, name }) => (
-            <option key={code} value={code}>
-              {name}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
+        />
+        <ComboboxField
           label={t('settings.timezone')}
           hint={t('settings.timezoneHint')}
           error={errors.timezone?.message}
-          {...register('timezone')}
-        >
-          {(TIMEZONES.includes(workspace.timezone)
+          options={(TIMEZONES.includes(workspace.timezone)
             ? TIMEZONES
             : [workspace.timezone, ...TIMEZONES]
-          ).map((zone) => (
-            <option key={zone} value={zone}>
-              {zone.replaceAll('_', ' ')}
-            </option>
-          ))}
-        </SelectField>
+          ).map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') }))}
+          {...register('timezone')}
+        />
         <Field
           label={t('settings.currency')}
           hint={t('settings.currencyHint')}

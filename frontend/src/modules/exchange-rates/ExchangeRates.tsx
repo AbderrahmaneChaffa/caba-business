@@ -1,3 +1,4 @@
+import { DateField } from '../../shared/components/DateField';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -20,6 +21,8 @@ import type { ExchangeRate } from '../../shared/types';
 import { todayIn } from '../../shared/utils/forms';
 import { Converter } from './Converter';
 import { RateForm } from './RateForm';
+import { DateRangeFilter, FilterCombobox, FilterSelect } from '../../shared/components/Filters';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 export function ExchangeRates() {
   const { t } = useI18n();
@@ -97,16 +100,13 @@ function CurrentRates({
             {t('rate.currentHint')}
           </p>
         </div>
-        <label className="text-sm font-medium">
-          <span className="mb-1.5 block">{t('rate.onDate')}</span>
-          <input
-            type="date"
-            max={today}
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-            className="input h-11 w-auto"
-          />
-        </label>
+        <DateField
+          label={t('rate.onDate')}
+          max={today}
+          value={date}
+          onChange={({ target }) => setDate(target.value)}
+          className="w-44"
+        />
       </div>
       <div className="mt-3">
         <QueryView query={query}>
@@ -166,6 +166,7 @@ function CurrentRates({
 
 function History({ canManage }: { canManage: boolean }) {
   const { t } = useI18n();
+  const option = useOptionBuilders();
   const format = useRateFormat();
   const { get, set, page } = useListParams();
   const currency = get('currency_id');
@@ -195,45 +196,25 @@ function History({ canManage }: { canManage: boolean }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <select
-            aria-label={t('common.currency')}
-            value={currency ?? ''}
-            onChange={(event) => set({ currency_id: event.target.value })}
-            className="input h-11 w-auto py-0"
-          >
-            <option value="">{t('rate.allCurrencies')}</option>
-            {currencies.data
-              ?.filter(({ is_base }) => !is_base)
-              .map(({ id, code }) => (
-                <option key={id} value={id}>
-                  {code}
-                </option>
-              ))}
-          </select>
-          <select
-            aria-label={t('rate.type')}
-            value={type ?? ''}
-            onChange={(event) => set({ rate_type: event.target.value })}
-            className="input h-11 w-auto py-0"
-          >
-            <option value="">{t('rate.allTypes')}</option>
-            {(['actual', 'official', 'custom'] as const).map((value) => (
-              <option key={value} value={value}>
-                {t(`rate.type.${value}`)}
-              </option>
-            ))}
-          </select>
-          {(['from', 'to'] as const).map((bound) => (
-            <label key={bound} className="flex items-center gap-2 text-sm">
-              {t(`common.${bound}`)}
-              <input
-                type="date"
-                value={get(bound) ?? ''}
-                onChange={(event) => set({ [bound]: event.target.value })}
-                className="input h-11 w-auto"
-              />
-            </label>
-          ))}
+          <FilterCombobox
+            label={t('common.currency')}
+            all={t('rate.allCurrencies')}
+            value={currency}
+            source={currencies}
+            options={(currencies.data ?? []).filter(({ is_base }) => !is_base).map(option.currency)}
+            onChange={(currency_id) => set({ currency_id })}
+          />
+          <FilterSelect
+            label={t('rate.type')}
+            all={t('rate.allTypes')}
+            value={type}
+            options={(['actual', 'official', 'custom'] as const).map((value) => ({
+              value,
+              label: t(`rate.type.${value}`),
+            }))}
+            onChange={(rate_type) => set({ rate_type })}
+          />
+          <DateRangeFilter from={get('from')} to={get('to')} onChange={set} />
         </div>
       </div>
       <QueryView query={query}>

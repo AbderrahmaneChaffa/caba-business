@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { breathe, expectNoOverflow, openAccount, shot, watchErrors } from './helpers';
+import { choose, breathe, expectNoOverflow, openAccount, shot, watchErrors } from './helpers';
 
 test('fournisseur, taux, produit au carton, puis prix à la pièce', async ({ page, request }) => {
   test.setTimeout(210_000);
@@ -28,8 +28,8 @@ test('fournisseur, taux, produit au carton, puis prix à la pièce', async ({ pa
   await shot(page, '21-fournisseurs-vide');
   await page.getByRole('link', { name: 'Nouveau fournisseur' }).first().click();
   await page.getByLabel('Nom', { exact: true }).fill('Yiwu Trading');
-  await page.getByLabel('Pays').selectOption('CN');
-  await page.getByLabel('Devise').selectOption({ label: 'EUR · euro' });
+  await choose(page.getByLabel('Pays'), 'CN');
+  await choose(page.getByLabel('Devise'), 'EUR · euro');
   await page.getByRole('button', { name: 'Ajouter un contact' }).click();
   await page.getByLabel('Nom du contact').fill('Li Wei');
   await page.getByLabel('WhatsApp').fill('+86 138 0000 0000');
@@ -63,28 +63,28 @@ test('fournisseur, taux, produit au carton, puis prix à la pièce', async ({ pa
   await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('1 EUR = 250 DA')).toBeVisible();
   await page.getByRole('button', { name: 'Ajouter un taux' }).click();
-  await page.getByRole('dialog').getByLabel('Devise').selectOption({ label: 'EUR · euro' });
+  await choose(page.getByRole('dialog').getByLabel('Devise'), 'EUR · euro');
   await page.getByLabel('Taux : 1 EUR en dinars').fill('240');
-  await page.getByRole('dialog').getByLabel('Type de taux').selectOption('official');
+  await choose(page.getByRole('dialog').getByLabel('Type de taux'), 'official');
   await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Officiel : 240 DA, écart +4,17 %')).toBeVisible();
   await page.getByLabel('Montant').fill('100');
-  await page.getByLabel('De', { exact: true }).selectOption({ label: 'EUR' });
-  await page.getByLabel('Vers').selectOption({ label: 'DZD' });
+  await choose(page.getByLabel('De', { exact: true }), 'EUR · euro');
+  await choose(page.getByLabel('Vers'), 'DZD · dinar algérien');
   await page.getByRole('button', { name: 'Convertir' }).click();
   await expect(page.getByText(/^25\s000 DZD$/)).toBeVisible();
   await shot(page, '24-taux', true);
 
   // Un taux d'une date passée ne remplace pas celui d'aujourd'hui
   await page.getByRole('button', { name: 'Ajouter un taux' }).click();
-  await page.getByRole('dialog').getByLabel('Devise').selectOption({ label: 'EUR · euro' });
+  await choose(page.getByRole('dialog').getByLabel('Devise'), 'EUR · euro');
   await page.getByLabel('Taux : 1 EUR en dinars').fill('245');
-  await page.getByRole('dialog').getByLabel('Date').fill('2026-01-10');
+  await page.getByRole('dialog').getByLabel('Date', { exact: true }).fill('2026-01-10');
   await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
   const current = page.getByRole('region', { name: 'Taux en vigueur' });
   await expect(page.getByText('1 EUR = 245 DA')).toBeVisible();
   await expect(current).toContainText('250 DA');
-  await page.getByLabel('À la date du').fill('2026-02-01');
+  await page.getByLabel('À la date du', { exact: true }).fill('2026-02-01');
   await expect(current).toContainText('245 DA');
   await expect(current).not.toContainText('250 DA');
   await page.getByLabel('Au', { exact: true }).fill('2026-06-30');
@@ -97,13 +97,13 @@ test('fournisseur, taux, produit au carton, puis prix à la pièce', async ({ pa
   await menu.getByRole('link', { name: 'Fournisseurs' }).click();
   await page.getByRole('link', { name: 'Yiwu Trading' }).click();
   await page.getByRole('link', { name: 'Nouveau produit' }).click();
-  await expect(page.getByLabel('Fournisseur habituel')).toHaveValue(/.+/);
+  await expect(page.getByLabel('Fournisseur habituel')).toHaveAttribute('data-value', /.+/);
   await page.getByLabel('Nom', { exact: true }).fill('Montre');
-  await page.getByLabel('Catégorie').selectOption({ label: 'Montres' });
+  await choose(page.getByLabel('Catégorie'), 'Montres');
   await page.getByRole('button', { name: 'Ajouter un conditionnement' }).click();
-  await page.getByLabel('Conditionnement', { exact: true }).selectOption({ label: 'Carton (ctn)' });
+  await choose(page.getByLabel('Conditionnement', { exact: true }), 'Carton');
   await page.getByLabel('Contenu (Pièce)').fill('40');
-  await page.getByLabel('Unité d’achat habituelle').selectOption({ label: 'Carton (ctn)' });
+  await choose(page.getByLabel('Unité d’achat habituelle'), 'Carton');
   await page.getByRole('button', { name: 'Ajouter une variante' }).click();
   await page.getByLabel('Nom de la variante').fill('Rouge');
   await shot(page, '25a-produit-saisie', true);
@@ -113,7 +113,7 @@ test('fournisseur, taux, produit au carton, puis prix à la pièce', async ({ pa
   // 10 cartons pour 100 EUR : 400 pièces, 10 EUR le carton, 0,25 EUR et 62,50 DA la pièce
   await page.getByLabel('Quantité achetée').fill('10');
   await page.getByLabel('Montant total').fill('100');
-  await page.getByLabel('Devise').selectOption({ label: 'EUR · euro' });
+  await choose(page.getByLabel('Devise'), 'EUR · euro');
   await page.getByRole('button', { name: 'Calculer' }).click();
   await expect(page.getByText('400 pcs')).toBeVisible();
   await expect(page.getByRole('row', { name: /Par Carton/ })).toContainText('10 EUR');
@@ -170,14 +170,14 @@ test('catalogue saisi au téléphone, puis en arabe et en thème sombre', async 
   await page.getByLabel('Nom', { exact: true }).fill('Montre');
   await page.getByLabel('Nom en arabe').fill('ساعة');
   await page.getByRole('button', { name: 'Ajouter un conditionnement' }).click();
-  await page.getByLabel('Conditionnement', { exact: true }).selectOption({ label: 'Carton (ctn)' });
+  await choose(page.getByLabel('Conditionnement', { exact: true }), 'Carton');
   await page.getByLabel('Contenu (Pièce)').fill('40');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('heading', { name: 'Montre', exact: true })).toBeVisible();
   await page.getByLabel('Quantité achetée').fill('10');
-  await page.getByLabel('Unité', { exact: true }).selectOption({ label: 'Carton (ctn)' });
+  await choose(page.getByLabel('Unité', { exact: true }), 'Carton');
   await page.getByLabel('Montant total').fill('100');
-  await page.getByLabel('Devise').selectOption({ label: 'EUR · euro' });
+  await choose(page.getByLabel('Devise'), 'EUR · euro');
   await page.getByRole('button', { name: 'Calculer' }).click();
   await expect(page.getByRole('row', { name: /Par Pièce/ })).toContainText('0,25 EUR');
   await settled('32-mobile-produit');

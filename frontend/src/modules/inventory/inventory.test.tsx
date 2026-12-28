@@ -12,6 +12,7 @@ import {
   transfer,
   warehouse,
 } from '../../test/stockData';
+import { choicesOf, choose } from '../../test/choose';
 
 const WS = '/workspaces/ws-1';
 const MANAGER = [
@@ -53,8 +54,8 @@ describe('stock', () => {
     expect(row).toHaveTextContent('17 312,50 DA');
     expect(screen.getByText('Valeur du stock').parentElement).toHaveTextContent('17 312,50 DA');
 
-    await user.selectOptions(screen.getByLabelText('Statut'), 'À racheter');
-    await user.selectOptions(screen.getByLabelText('Dépôt'), 'Boutique');
+    await choose(user, screen.getByLabelText('Statut'), 'À racheter');
+    await choose(user, screen.getByLabelText('Dépôt'), 'Boutique');
     await waitFor(() =>
       expect(api.to(`GET ${WS}/inventory/stock`).at(-1)?.params).toMatchObject({
         state: 'low',
@@ -82,8 +83,9 @@ describe('stock', () => {
     expect(screen.queryByRole('button', { name: 'Corriger le stock' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Mouvements' }));
-    await user.click(await screen.findByLabelText('Mouvement'));
-    expect(screen.queryByRole('option', { name: 'Coût révisé' })).not.toBeInTheDocument();
+    const movements = await choicesOf(user, await screen.findByLabelText('Mouvement'));
+    expect(movements).toContain('Sortie');
+    expect(movements).not.toContain('Coût révisé');
     await user.click(screen.getByRole('tab', { name: 'Transferts' }));
     expect(await screen.findByText('De Dépôt principal vers Boutique')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Confirmer l’arrivée' })).not.toBeInTheDocument();
@@ -117,10 +119,10 @@ describe('stock', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer la correction' }));
     expect(await within(dialog).findByText('Ce champ est obligatoire.')).toBeInTheDocument();
 
-    await user.selectOptions(within(dialog).getByLabelText('Dépôt'), 'Boutique');
+    await choose(user, within(dialog).getByLabelText('Dépôt'), 'Boutique');
     expect(within(dialog).getByText('En stock : 40 pcs')).toBeInTheDocument();
     await user.type(within(dialog).getByLabelText('Quantité comptée'), '2');
-    await user.selectOptions(within(dialog).getByLabelText('Unité'), 'unit-ctn');
+    await choose(user, within(dialog).getByLabelText('Unité'), 'unit-ctn');
     expect(within(dialog).getByText('Après : 80 pcs')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer la correction' }));
 
@@ -163,7 +165,7 @@ describe('stock', () => {
     // Ce que l'on ajoute a un coût ; ce que l'on retire garde le sien
     expect(within(dialog).queryByLabelText('Coût d’une pièce en dinars')).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('radio', { name: 'Ajouter' }));
-    expect(within(dialog).getByLabelText('Raison')).toHaveValue('opening');
+    expect(within(dialog).getByLabelText('Raison')).toHaveAttribute('data-value', 'opening');
     expect(within(dialog).getByLabelText('Coût d’une pièce en dinars')).toBeInTheDocument();
   });
 
@@ -180,20 +182,20 @@ describe('stock', () => {
     await user.click(await screen.findByRole('button', { name: 'Transférer' }));
     let dialog = await screen.findByRole('dialog');
     // Deux dépôts : le sens est déjà le bon
-    expect(within(dialog).getByLabelText('Du dépôt')).toHaveValue('wh-1');
-    expect(within(dialog).getByLabelText('Vers le dépôt')).toHaveValue('wh-2');
-    await user.selectOptions(within(dialog).getByLabelText('Vers le dépôt'), 'Dépôt principal');
+    expect(within(dialog).getByLabelText('Du dépôt')).toHaveAttribute('data-value', 'wh-1');
+    expect(within(dialog).getByLabelText('Vers le dépôt')).toHaveAttribute('data-value', 'wh-2');
+    await choose(user, within(dialog).getByLabelText('Vers le dépôt'), 'Dépôt principal');
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer le transfert' }));
     expect(
       await within(dialog).findByText('Choisissez deux dépôts différents.')
     ).toBeInTheDocument();
     expect(api.to(`POST ${WS}/inventory/transfers`)).toHaveLength(0);
 
-    await user.selectOptions(within(dialog).getByLabelText('Vers le dépôt'), 'Boutique');
+    await choose(user, within(dialog).getByLabelText('Vers le dépôt'), 'Boutique');
     await user.click(within(dialog).getByRole('combobox', { name: /Produit 1/ }));
     await user.click(await screen.findByRole('option', { name: /Montre/ }));
     await user.type(within(dialog).getByLabelText('Quantité'), '1');
-    await user.selectOptions(within(dialog).getByLabelText('Unité'), 'unit-ctn');
+    await choose(user, within(dialog).getByLabelText('Unité'), 'unit-ctn');
     await user.click(within(dialog).getByLabelText('La marchandise est encore en route'));
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer le transfert' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

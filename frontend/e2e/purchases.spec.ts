@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  choose,
   breathe,
   expectNoOverflow,
   fillOrder,
@@ -33,7 +34,7 @@ test('achat : commande, deux paiements, écart de change, réception et historiq
   await payments.getByRole('button', { name: 'Ajouter un paiement' }).click();
   await dialog.getByLabel('Montant versé').fill('40');
   await dialog.getByLabel('Valeur de 1 EUR en dinars').fill('260');
-  await dialog.getByLabel('Moyen de paiement').selectOption({ label: 'Espèces' });
+  await choose(dialog.getByLabel('Moyen de paiement'), 'Espèces');
   await expect(dialog.getByText(/Soit 10\s400 DA/)).toBeVisible();
   await shot(page, '41-achat-paiement');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
@@ -44,9 +45,9 @@ test('achat : commande, deux paiements, écart de change, réception et historiq
   // Le reste en dinars : le montant déduit est celui accepté par le fournisseur
   await payments.getByRole('button', { name: 'Ajouter un paiement' }).click();
   await dialog.getByLabel('Montant versé').fill('15 000');
-  await dialog.getByLabel('Devise').selectOption({ label: 'DZD · dinar algérien' });
+  await choose(dialog.getByLabel('Devise'), 'DZD · dinar algérien');
   await dialog.getByLabel('Montant déduit de l’achat (EUR)').fill('61');
-  await dialog.getByLabel('Moyen de paiement').selectOption({ label: 'Virement bancaire' });
+  await choose(dialog.getByLabel('Moyen de paiement'), 'Virement bancaire');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog.getByText(/dépasse/)).toBeVisible();
   await dialog.getByLabel('Montant déduit de l’achat (EUR)').fill('60');
@@ -114,7 +115,9 @@ test('achats sur téléphone, tablette et en arabe', async ({ page, request }) =
   await page.getByRole('button', { name: 'Commander' }).click();
   await page.getByRole('button', { name: 'Ajouter un paiement' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('Date')).toHaveValue(today);
+  await expect(dialog.getByLabel('Date', { exact: true })).toHaveValue(
+    today.split('-').reverse().join('/')
+  );
   await expectNoOverflow(page);
   await shot(page, '45-mobile-paiement');
   await page.keyboard.press('Escape');

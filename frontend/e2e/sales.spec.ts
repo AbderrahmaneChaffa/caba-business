@@ -36,9 +36,8 @@ test('ventes : crédit, retours, remboursement et bénéfice exact', async ({ pa
   await dialog.getByLabel('Plafond de crédit').fill('5 000');
   await shot(page, '100-nouveau-client');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(page.getByLabel('Client').locator('option:checked')).toHaveText(
-    'Bazar El Baraka (CLI-0001)'
-  );
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByLabel('Client')).toContainText('Bazar El Baraka');
 
   // 120 montres à 100 DA, achetées 62,5 DA
   await page.getByRole('combobox', { name: 'Produit 1' }).fill('montre');

@@ -5,6 +5,7 @@ import { paginated } from '../../test/catalogData';
 import { apiError, connectedRoutes, fakeApi, makeWorkspace } from '../../test/fakeApi';
 import { openSession, renderApp, resetBrowser } from '../../test/renderApp';
 import { toggle } from './permissions';
+import { choicesOf, choose } from '../../test/choose';
 
 const WS = '/workspaces/ws-1';
 const MANAGE = ['view_users', 'manage_users', 'view_roles', 'manage_roles', 'view_audit_logs'];
@@ -102,11 +103,13 @@ describe('membres', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Envoyer l’invitation' }));
     expect(await within(dialog).findAllByText('Ce champ est obligatoire.')).toHaveLength(2);
 
-    await within(dialog).findByRole('option', { name: 'Employé' });
+    await waitFor(() => expect(within(dialog).getByLabelText('Rôle')).toBeEnabled());
     // Le propriétaire est unique : ce rôle ne se donne pas
-    expect(within(dialog).queryByRole('option', { name: 'Propriétaire' })).not.toBeInTheDocument();
+    const roles = await choicesOf(user, within(dialog).getByLabelText('Rôle'));
+    expect(roles).toContain('Employé');
+    expect(roles).not.toContain('Propriétaire');
     await user.type(within(dialog).getByLabelText('Adresse e-mail'), 'samir@example.test');
-    await user.selectOptions(within(dialog).getByLabelText('Rôle'), 'Employé');
+    await choose(user, within(dialog).getByLabelText('Rôle'), 'Employé');
     expect(within(dialog).getByText(/Ne voit pas les coûts de revient/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Envoyer l’invitation' }));
 
@@ -124,9 +127,8 @@ describe('membres', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Inviter une personne' }));
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('option', { name: 'Employé' });
     await user.type(within(dialog).getByLabelText('Adresse e-mail'), 'karim@example.test');
-    await user.selectOptions(within(dialog).getByLabelText('Rôle'), 'Employé');
+    await choose(user, within(dialog).getByLabelText('Rôle'), 'Employé');
     await user.click(within(dialog).getByRole('button', { name: 'Envoyer l’invitation' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'Cette personne fait déjà partie de l’équipe.'
@@ -156,9 +158,9 @@ describe('membres', () => {
 
     await user.click(screen.getByRole('button', { name: 'Modifier l’accès de Karim Saadi' }));
     const dialog = await screen.findByRole('dialog', { name: 'Karim Saadi' });
-    await within(dialog).findByRole('option', { name: 'Gestionnaire' });
-    expect(within(dialog).getByLabelText('Rôle')).toHaveValue('role-staff');
-    await user.selectOptions(within(dialog).getByLabelText('Rôle'), 'Gestionnaire');
+    await waitFor(() => expect(within(dialog).getByLabelText('Rôle')).toHaveTextContent('Employé'));
+    expect(within(dialog).getByLabelText('Rôle')).toHaveAttribute('data-value', 'role-staff');
+    await choose(user, within(dialog).getByLabelText('Rôle'), 'Gestionnaire');
     await user.click(within(dialog).getByLabelText('Accès autorisé'));
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -315,7 +317,7 @@ describe('journal', () => {
     expect(first).toHaveTextContent(/CréationVoyage TRIP-0001Karim Saadi, 26 déc. 2026/);
     expect(second).toHaveTextContent(/SuppressionFournisseurCaba Business/);
 
-    await user.selectOptions(await screen.findByLabelText('Membre'), 'Karim Saadi');
+    await choose(user, await screen.findByLabelText('Membre'), 'Karim Saadi');
     await waitFor(() =>
       expect(api.to(`GET ${WS}/activity`).at(-1)?.params).toEqual({ page: 1, user_id: 'user-2' })
     );
@@ -349,11 +351,11 @@ describe('paramètres', () => {
     const { user } = renderApp('/settings');
 
     const field = await screen.findByLabelText('Nom de l’espace');
-    expect(screen.getByLabelText('Fuseau horaire')).toHaveValue('Africa/Algiers');
+    expect(screen.getByLabelText('Fuseau horaire')).toHaveAttribute('data-value', 'Africa/Algiers');
     expect(screen.getByLabelText('Devise des totaux')).toBeDisabled();
     await user.clear(field);
     await user.type(field, 'Belkacem Import');
-    await user.selectOptions(screen.getByLabelText('Langue des invitations'), 'العربية');
+    await choose(user, screen.getByLabelText('Langue des invitations'), 'العربية');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() =>

@@ -13,6 +13,7 @@ import {
 import { openSession, renderApp, resetBrowser } from '../../test/renderApp';
 import { costIn, marginIn } from './priceRules';
 import { periodProblem, presetDates } from '../../shared/hooks/usePeriod';
+import { choose } from '../../test/choose';
 
 const WS = '/workspaces/ws-1';
 const SEES = ['view_products', 'manage_landed_costs', 'manage_profitability'];
@@ -117,7 +118,7 @@ describe('résultat', () => {
     ).toBeInTheDocument();
     expect(api.to(`GET ${WS}/profitability`)).toHaveLength(0);
 
-    await user.selectOptions(screen.getByLabelText('Période'), 'L’année dernière');
+    await choose(user, screen.getByLabelText('Période'), 'L’année dernière');
     await screen.findByRole('region', { name: 'Ce que vous avez gagné' });
     const { from, to } = api.to(`GET ${WS}/profitability`)[0]?.params ?? {};
     expect(from).toMatch(/^\d{4}-01-01$/);
@@ -155,7 +156,7 @@ describe('comparaisons', () => {
     expect(row).not.toHaveTextContent('Sans les pièces qui n’ont pas de prix');
     expect(second?.closest('tr')).toHaveTextContent('Sans les pièces qui n’ont pas de prix');
 
-    await user.selectOptions(screen.getByLabelText('Trier'), 'Le moins bon résultat');
+    await choose(user, screen.getByLabelText('Trier'), 'Le moins bon résultat');
     await waitFor(() =>
       expect(api.to(`GET ${WS}/profitability/trips`).at(-1)?.params.sort).toBe('net_result')
     );
@@ -301,7 +302,7 @@ describe('liste des prix', () => {
     expect(await dialog.findByText(/une marge de 1 à 95 %/)).toBeInTheDocument();
     await user.clear(margin);
     await user.type(margin, '32,5');
-    await user.selectOptions(dialog.getByLabelText('Arrondi'), 'nearest_100');
+    await choose(user, dialog.getByLabelText('Arrondi'), 'nearest_100');
     await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(api.to(`PUT ${WS}/price-settings`)[0]?.body).toEqual({
@@ -417,7 +418,7 @@ describe('prix d’un produit', () => {
       }),
     });
     const { user } = renderApp('/profitability/prices/prd-1');
-    await user.selectOptions(await screen.findByLabelText('Pour'), 'Bleue');
+    await choose(user, await screen.findByLabelText('Pour'), 'Bleue');
     expect(await screen.findByText(/Sans prix à elle, cette variante/)).toBeInTheDocument();
     expect(api.to(`GET ${WS}/products/prd-1/prices`).at(-1)?.params.variant_id).toBe('var-1');
   });

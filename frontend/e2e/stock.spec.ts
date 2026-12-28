@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  choose,
   breathe,
   demoAccounts,
   expectNoOverflow,
@@ -66,7 +67,7 @@ test('stock : réception en deux fois, comptage, transfert et alerte', async ({ 
   // Un carton part vers la boutique, il n'est compté là-bas qu'à son arrivée
   await page.getByRole('button', { name: 'Transférer' }).click();
   await dialog.getByLabel('Quantité').fill('1');
-  await dialog.getByLabel('Unité').selectOption({ label: 'Carton (ctn)' });
+  await choose(dialog.getByLabel('Unité'), 'Carton');
   await dialog.getByLabel('La marchandise est encore en route').check();
   await shot(page, '62-transfert');
   await dialog.getByRole('button', { name: 'Enregistrer le transfert' }).click();

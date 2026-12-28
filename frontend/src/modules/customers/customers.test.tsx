@@ -4,6 +4,7 @@ import { paginated } from '../../test/catalogData';
 import { apiError, connectedRoutes, fakeApi, makeWorkspace } from '../../test/fakeApi';
 import { currentPath, openSession, renderApp, resetBrowser } from '../../test/renderApp';
 import { customer, sale } from '../../test/saleData';
+import { choose } from '../../test/choose';
 
 const WS = '/workspaces/ws-1';
 const routes = (
@@ -48,7 +49,7 @@ describe('clients', () => {
     expect(row('Nadia')).toHaveTextContent('Rien à payer');
     expect(screen.getByText('Total à encaisser').parentElement).toHaveTextContent('30 000 DA');
 
-    await user.selectOptions(screen.getByLabelText('Solde'), '1');
+    await choose(user, screen.getByLabelText('Solde'), '1');
     await waitFor(() =>
       expect(api.to(`GET ${WS}/customers`).at(-1)?.params).toMatchObject({
         owing: '1',

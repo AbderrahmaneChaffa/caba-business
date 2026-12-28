@@ -117,20 +117,15 @@ function RoleField({
 
   return (
     <SelectField
-      // La valeur choisie ne s'affiche que si sa ligne existe déjà
-      key={roles ? 'ready' : 'loading'}
       label={t('team.role')}
       hint={role && names.hint(role)}
       error={error}
       disabled={!roles}
+      options={[
+        { value: '', label: t(roles ? 'common.choose' : 'common.loading') },
+        ...options.map(({ id, name }) => ({ value: id, label: names.name(name) })),
+      ]}
       {...field}
-    >
-      <option value="">{t('common.choose')}</option>
-      {options.map(({ id, name }) => (
-        <option key={id} value={id}>
-          {names.name(name)}
-        </option>
-      ))}
-    </SelectField>
+    />
   );
 }

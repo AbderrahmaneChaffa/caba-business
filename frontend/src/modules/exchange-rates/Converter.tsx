@@ -4,19 +4,19 @@ import { catalogApi } from '../../services/api';
 import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
-import { DecimalField, Field } from '../../shared/components/Field';
-import { SelectField } from '../../shared/components/SelectField';
+import { DecimalField } from '../../shared/components/Field';
+
 import { useApiForm } from '../../shared/hooks/useApiForm';
-import { useAll } from '../../shared/hooks/useCatalog';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Conversion } from '../../shared/types';
 import { decimalOrNull, positiveNumber, todayIn } from '../../shared/utils/forms';
+import { CurrencySelect } from '../../shared/components/CurrencySelect';
+import { DateField } from '../../shared/components/DateField';
 
 /** Conversion au taux applicable à une date. Le calcul est fait par l'API. */
 export function Converter() {
   const { t, formatNumber } = useI18n();
   const { currentWorkspace } = useWorkspace();
-  const currencies = useAll('currencies');
   const [result, setResult] = useState<Conversion | null>(null);
   const today = todayIn(currentWorkspace?.timezone);
 
@@ -46,18 +46,6 @@ export function Converter() {
   });
   const amount = (value: string, digits: number) =>
     formatNumber(Number(value), { maximumFractionDigits: digits });
-  const options = (
-    <>
-      <option value="">{t('common.choose')}</option>
-      {currencies.data
-        ?.filter(({ is_active }) => is_active)
-        .map(({ id, code }) => (
-          <option key={id} value={id}>
-            {code}
-          </option>
-        ))}
-    </>
-  );
 
   return (
     <section aria-labelledby="converter" className="card p-5 sm:p-6">
@@ -75,15 +63,14 @@ export function Converter() {
           className="col-span-2"
           {...register('amount')}
         />
-        <SelectField label={t('converter.from')} error={errors.from?.message} {...register('from')}>
-          {options}
-        </SelectField>
-        <SelectField label={t('converter.to')} error={errors.to?.message} {...register('to')}>
-          {options}
-        </SelectField>
-        <Field
+        <CurrencySelect
+          label={t('converter.from')}
+          error={errors.from?.message}
+          {...register('from')}
+        />
+        <CurrencySelect label={t('converter.to')} error={errors.to?.message} {...register('to')} />
+        <DateField
           label={t('converter.date')}
-          type="date"
           max={today}
           error={errors.date?.message}
           className="col-span-2"

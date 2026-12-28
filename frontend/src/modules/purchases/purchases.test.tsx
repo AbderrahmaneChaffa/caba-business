@@ -16,6 +16,7 @@ import {
 import { apiError, connectedRoutes, fakeApi, makeWorkspace } from '../../test/fakeApi';
 import { currentPath, openSession, renderApp, resetBrowser } from '../../test/renderApp';
 import { reception } from '../../test/stockData';
+import { choicesOf, choose } from '../../test/choose';
 
 const WS = '/workspaces/ws-1';
 const MANAGER = [
@@ -90,7 +91,7 @@ describe('achats', () => {
     expect(row).toHaveTextContent('PUR-0001');
     expect(row).toHaveTextContent(/100 EUR25\s000 DA/);
     expect(screen.getByText('Commandé et reçu').nextSibling).toHaveTextContent(/25\s000 DA/);
-    await user.selectOptions(screen.getByLabelText('Paiements'), 'unpaid');
+    await choose(user, screen.getByLabelText('Paiements'), 'unpaid');
     await waitFor(() =>
       expect(api.to(`GET ${WS}/purchases`).at(-1)?.params).toMatchObject({
         payment_status: 'unpaid',
@@ -105,8 +106,8 @@ describe('achats', () => {
     });
     const { user } = renderApp('/purchases/new');
 
-    await user.selectOptions(await screen.findByLabelText('Fournisseur'), 'sup-1');
-    expect(screen.getByLabelText('Devise')).toHaveValue('cur-EUR');
+    await choose(user, await screen.findByLabelText('Fournisseur'), 'sup-1');
+    expect(screen.getByLabelText('Devise')).toHaveAttribute('data-value', 'cur-EUR');
     expect(await screen.findByText('Vide : 250 DA, votre dernier taux connu.')).toBeInTheDocument();
 
     // Au clavier : la saisie, puis Entrée sur la proposition
@@ -117,7 +118,7 @@ describe('achats', () => {
     await screen.findByRole('option', { name: /Montre/ });
     await user.keyboard('{Enter}');
     expect(screen.getByRole('combobox', { name: 'Produit 1' })).toHaveValue('Montre (PRD-0001)');
-    expect(screen.getByLabelText('Unité')).toHaveValue('unit-ctn');
+    expect(screen.getByLabelText('Unité')).toHaveAttribute('data-value', 'unit-ctn');
 
     await user.type(screen.getByLabelText('Quantité'), '10');
     await user.type(screen.getByLabelText('Prix (EUR)'), '10,50');
@@ -279,10 +280,10 @@ describe('achats', () => {
     // Un carton est entamé : le reste se compte en pièces
     const quantity = within(dialog).getByLabelText('Quantité reçue : Montre');
     expect(quantity).toHaveValue('270');
-    expect(within(dialog).getByLabelText('Unité')).toHaveValue('unit-pcs');
+    expect(within(dialog).getByLabelText('Unité')).toHaveAttribute('data-value', 'unit-pcs');
     await user.clear(quantity);
     await user.type(quantity, '5');
-    await user.selectOptions(within(dialog).getByLabelText('Unité'), 'unit-ctn');
+    await choose(user, within(dialog).getByLabelText('Unité'), 'unit-ctn');
     await user.click(within(dialog).getByRole('radio', { name: 'Il n’arrivera pas' }));
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer la réception' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -330,9 +331,12 @@ describe('achats', () => {
     expect(await within(dialog).findByLabelText('Montant versé')).toHaveValue('100');
     await user.clear(within(dialog).getByLabelText('Montant versé'));
     await user.type(within(dialog).getByLabelText('Montant versé'), '10400');
-    await user.selectOptions(within(dialog).getByLabelText('Devise'), 'cur-DZD');
-    await user.selectOptions(within(dialog).getByLabelText('Moyen de paiement'), 'pm-cash');
-    expect(within(dialog).queryByRole('option', { name: 'X' })).not.toBeInTheDocument();
+    await choose(user, within(dialog).getByLabelText('Devise'), 'cur-DZD');
+    // Un moyen de paiement archivé n'est plus proposé
+    const methods = await choicesOf(user, within(dialog).getByLabelText('Moyen de paiement'));
+    expect(methods).toContain('Espèces');
+    expect(methods).not.toContain('X');
+    await choose(user, within(dialog).getByLabelText('Moyen de paiement'), 'pm-cash');
     expect(within(dialog).getByText(/Au taux de l’achat : 41,60 EUR/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     expect(await within(dialog).findByText('Ce champ est obligatoire.')).toBeInTheDocument();

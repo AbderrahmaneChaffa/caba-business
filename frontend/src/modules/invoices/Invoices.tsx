@@ -13,6 +13,7 @@ import { useListParams } from '../../shared/hooks/useListParams';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Invoice } from '../../shared/types';
+import { DateRangeFilter, FilterSelect } from '../../shared/components/Filters';
 
 export function Invoices() {
   const { t } = useI18n();
@@ -34,36 +35,27 @@ export function Invoices() {
       <PageHeader title={t('module.invoices')} subtitle={t('invoice.subtitle')} />
       <div className="flex flex-wrap gap-3">
         <SearchField label={t('invoice.search')} value={filters.search ?? ''} onSearch={onSearch} />
-        <select
-          aria-label={t('invoice.kind')}
-          value={filters.kind ?? ''}
-          onChange={(event) => set({ kind: event.target.value })}
-          className="input h-11 w-auto max-w-full py-0"
-        >
-          <option value="">{t('invoice.allKinds')}</option>
-          <option value="invoice">{t('invoice.invoices')}</option>
-          <option value="credit_note">{t('invoice.creditNotes')}</option>
-        </select>
-        <select
-          aria-label={t('common.status')}
-          value={filters.status ?? ''}
-          onChange={(event) => set({ status: event.target.value })}
-          className="input h-11 w-auto max-w-full py-0"
-        >
-          <option value="">{t('common.allStatuses')}</option>
-          <option value="issued">{t('invoice.status.issued')}</option>
-          <option value="cancelled">{t('invoice.status.cancelled')}</option>
-        </select>
-        {(['from', 'to'] as const).map((name) => (
-          <input
-            key={name}
-            type="date"
-            aria-label={t(`common.${name}`)}
-            value={filters[name] ?? ''}
-            onChange={(event) => set({ [name]: event.target.value })}
-            className="input h-11 w-auto py-0"
-          />
-        ))}
+        <FilterSelect
+          label={t('invoice.kind')}
+          all={t('invoice.allKinds')}
+          value={filters.kind}
+          options={[
+            { value: 'invoice', label: t('invoice.invoices') },
+            { value: 'credit_note', label: t('invoice.creditNotes') },
+          ]}
+          onChange={(kind) => set({ kind })}
+        />
+        <FilterSelect
+          label={t('common.status')}
+          all={t('common.allStatuses')}
+          value={filters.status}
+          options={(['issued', 'cancelled'] as const).map((value) => ({
+            value,
+            label: t(`invoice.status.${value}`),
+          }))}
+          onChange={(status) => set({ status })}
+        />
+        <DateRangeFilter from={filters.from} to={filters.to} onChange={set} />
       </div>
       <QueryView query={query}>
         {({ data: invoices, meta, totals }) =>

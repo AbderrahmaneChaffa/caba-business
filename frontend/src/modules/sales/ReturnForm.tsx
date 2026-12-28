@@ -23,6 +23,8 @@ import {
 } from '../../shared/utils/forms';
 import { useQuantities } from '../inventory/useQuantities';
 import { WarehouseSelect } from '../inventory/WarehouseSelect';
+import { DateField } from '../../shared/components/DateField';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 const muted = 'text-sm text-neutral-600 dark:text-neutral-400';
 const leftOf = (item: SaleItem) => subtract(item.quantity_base, item.quantity_returned);
@@ -37,6 +39,7 @@ interface ReturnFormProps {
 /** Marchandise rendue par le client, ligne par ligne, en bon état ou perdue. */
 export function ReturnForm({ sale, onSaved, onClose }: ReturnFormProps) {
   const { t } = useI18n();
+  const option = useOptionBuilders();
   const names = useReferenceNames();
   const { of } = useQuantities();
   const { store } = useMutations('sales');
@@ -119,16 +122,16 @@ export function ReturnForm({ sale, onSaved, onClose }: ReturnFormProps) {
                   error={errors.items?.[index]?.quantity?.message}
                   {...register(`items.${index}.quantity`)}
                 />
-                <SelectField label={t('purchase.unit')} {...register(`items.${index}.unit_id`)}>
-                  <option value={item.unit_id}>
-                    {names.unit(item.unit)} ({item.unit.symbol})
-                  </option>
-                  {item.product && item.product.base_unit_id !== item.unit_id && (
-                    <option value={item.product.base_unit_id}>
-                      {names.unit(item.product.base_unit)} ({item.product.base_unit.symbol})
-                    </option>
-                  )}
-                </SelectField>
+                <SelectField
+                  label={t('purchase.unit')}
+                  options={[
+                    option.unit(item.unit),
+                    ...(item.product && item.product.base_unit_id !== item.unit_id
+                      ? [option.unit(item.product.base_unit)]
+                      : []),
+                  ]}
+                  {...register(`items.${index}.unit_id`)}
+                />
               </div>
               {isReturned(index) && (
                 <>
@@ -147,17 +150,14 @@ export function ReturnForm({ sale, onSaved, onClose }: ReturnFormProps) {
           <SelectField
             label={t('return.reason')}
             error={errors.reason?.message}
+            options={RETURN_REASONS.map((reason) => ({
+              value: reason,
+              label: t(`return.reason.${reason}`),
+            }))}
             {...register('reason')}
-          >
-            {RETURN_REASONS.map((reason) => (
-              <option key={reason} value={reason}>
-                {t(`return.reason.${reason}`)}
-              </option>
-            ))}
-          </SelectField>
-          <Field
+          />
+          <DateField
             label={t('return.date')}
-            type="date"
             min={sale.sale_date}
             max={today}
             error={errors.return_date?.message}

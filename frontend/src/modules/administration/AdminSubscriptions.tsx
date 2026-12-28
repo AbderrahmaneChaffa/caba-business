@@ -13,7 +13,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { SUBSCRIPTION_STATUSES, type AdminSubscription } from '../../shared/types';
 import { SUBSCRIPTION_BADGES } from './adminLabels';
 import { useAdminPage, useAdminPlans } from './adminQueries';
-import { FilterSelect } from './FilterSelect';
+import { FilterSelect } from '../../shared/components/Filters';
 import { SubscriptionModal } from './SubscriptionModal';
 
 export function AdminSubscriptions() {

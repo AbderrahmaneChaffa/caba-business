@@ -1,18 +1,18 @@
 # Caba Business : état du projet
 
-**Mis à jour le 28 décembre 2026**, après la phase 14 (production), version 1.0.0. La phase 1 est validée. Le détail de chaque phase est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
+**Mis à jour le 28 décembre 2026**, version 1.1.0 : listes et calendriers remplacés, fonctions d'IA annoncées « Bientôt disponible ». Les 14 phases de la version 1.0.0 sont terminées. Le détail de chaque phase est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
 
 ## En bref
 
-**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais, connaître le coût de revient exact de chaque pièce, suivre son stock dépôt par dépôt, vendre à crédit ou au comptant, voir le bénéfice réel de chaque vente, facturer en PDF, suivre ce que doit chaque client, fixer ses prix à partir du coût réel, comparer ses voyages, lire ses résultats en détail et les emporter en Excel ou en PDF. Un assistant prépare la saisie à partir d'une phrase ou d'une photo, dès qu'une clé NVIDIA est en place. On peut le faire à plusieurs, chacun avec ses droits. La plateforme a son propre espace d'administration, séparé de ceux des commerçants. Chaque commerçant choisit son offre et la paie par virement, que l'administration vérifie. Achats et dépenses se saisissent aussi sans réseau, et chacun est prévenu de ce qui l'attend.** Les 14 phases sont développées. L'application est prête à être installée sur un serveur ; ce qui reste avant de l'ouvrir au public dépend de vous ([liste](#avant-douvrir-au-public)).
+**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais, connaître le coût de revient exact de chaque pièce, suivre son stock dépôt par dépôt, vendre à crédit ou au comptant, voir le bénéfice réel de chaque vente, facturer en PDF, suivre ce que doit chaque client, fixer ses prix à partir du coût réel, comparer ses voyages, lire ses résultats en détail et les emporter en Excel ou en PDF. Un assistant, annoncé « Bientôt disponible », préparera la saisie à partir d'une phrase ou d'une photo quand une clé NVIDIA sera en place. On peut le faire à plusieurs, chacun avec ses droits. La plateforme a son propre espace d'administration, séparé de ceux des commerçants. Chaque commerçant choisit son offre et la paie par virement, que l'administration vérifie. Achats et dépenses se saisissent aussi sans réseau, et chacun est prévenu de ce qui l'attend.** Les 14 phases sont développées. L'application est prête à être installée sur un serveur ; ce qui reste avant de l'ouvrir au public dépend de vous ([liste](#avant-douvrir-au-public)).
 
 ## Chiffres vérifiés
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 703 réussis, 0 échec (avant la phase 1 : 144 réussis et 62 échoués, sur 206) |
-| Tests frontend | 348 réussis sur 348 |
-| Parcours dans un navigateur (Edge) | 38 réussis sur 38, sur la version compilée, dont un par rôle |
+| Tests backend | 705 réussis, 0 échec (avant la phase 1 : 144 réussis et 62 échoués, sur 206) |
+| Tests frontend | 371 réussis sur 371 |
+| Parcours dans un navigateur (Edge) | 41 réussis sur 41, sur la version compilée, dont un par rôle |
 | `npm run build` | Réussi (audit : échec) |
 | Erreurs TypeScript et ESLint | 0 |
 | Migrations | 87, toutes appliquées |
@@ -50,7 +50,8 @@ Les anciens tests des invitations et de la double authentification passent déso
 | Créances par client et par ancienneté | Opérationnel |
 | Prix conseillés et prix décidés, par unité et par variante | Opérationnel |
 | Rentabilité par mois, par voyage et par produit | Opérationnel |
-| Assistant : phrases, dictée, photos et PDF, questions | Développé et testé avec un service simulé ; **clé NVIDIA à fournir**, lecture réelle à vérifier |
+| Assistant : phrases, dictée, photos et PDF, questions | **Bientôt disponible.** Développé et testé avec un service simulé ; aucun appel ne part sans clé NVIDIA valable |
+| Listes déroulantes et calendriers : recherche, drapeaux, clavier, téléphone, arabe, thème sombre | Opérationnel ; essayés sur ordinateur, tablette et téléphone |
 | Achats et dépenses sans connexion, envoi unique, conflits | Opérationnel ; les saisies partent quand l'application est ouverte |
 | Notifications, résumé quotidien par e-mail, relance d'un client | Opérationnel ; rien n'est envoyé aux clients sans le commerçant |
 | Mise à jour de l'application dans le navigateur | Automatique au changement de page ; jamais pendant une saisie |
@@ -90,6 +91,7 @@ Les anciens mots de passe exposés dans l'historique ne servent pas en productio
 
 - [Audit de reprise](docs/audit/AUDIT_REPRISE.md)
 - [Règles de calcul et de gestion](docs/REGLES_METIER.md)
+- [Composants de sélection](docs/COMPOSANTS.md)
 - [Mettre en ligne, sauvegarder, surveiller](docs/MISE_EN_PRODUCTION.md)
 - [Accéder à la base depuis Windows](docs/ACCES_BASE_DE_DONNEES.md)
 - [Captures d'écran](docs/captures/)

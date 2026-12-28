@@ -10,12 +10,11 @@ import { CountrySelect } from '../../shared/components/CountrySelect';
 import { DecimalField, Field } from '../../shared/components/Field';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { QueryView } from '../../shared/components/QueryView';
-import { SelectField, TextareaField } from '../../shared/components/SelectField';
+import { TextareaField } from '../../shared/components/SelectField';
 import { useApiForm } from '../../shared/hooks/useApiForm';
-import { useAll, useItem, useMutations } from '../../shared/hooks/useCatalog';
+import { useItem, useMutations } from '../../shared/hooks/useCatalog';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
-import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Supplier } from '../../shared/types';
 import { trimDecimal } from '../../shared/utils/decimal';
@@ -27,6 +26,7 @@ import {
   requiredText,
   textOrNull,
 } from '../../shared/utils/forms';
+import { CurrencySelect } from '../../shared/components/CurrencySelect';
 
 const EMPTY_CONTACT = {
   id: '',
@@ -87,8 +87,6 @@ export function SupplierForm() {
 function Form({ supplier }: { supplier?: Supplier }) {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const names = useReferenceNames();
-  const currencies = useAll('currencies');
   const { save } = useMutations('suppliers');
 
   const schema = z.object({
@@ -247,22 +245,12 @@ function Form({ supplier }: { supplier?: Supplier }) {
           <h2 id="supplier-terms" className="font-semibold sm:col-span-2">
             {t('supplier.terms')}
           </h2>
-          <SelectField
-            label={t('common.currency')}
-            // La liste arrive après le formulaire : sans clé, la valeur initiale serait perdue
-            key={currencies.data ? 'ready' : 'loading'}
+          <CurrencySelect
+            empty={t('common.notSpecified')}
+            current={supplier?.preferred_currency_id}
             error={errors.preferred_currency_id?.message}
             {...register('preferred_currency_id')}
-          >
-            <option value="">{t('common.notSpecified')}</option>
-            {currencies.data
-              ?.filter(({ id, is_active }) => is_active || id === supplier?.preferred_currency_id)
-              .map((currency) => (
-                <option key={currency.id} value={currency.id}>
-                  {currency.code} · {names.currency(currency)}
-                </option>
-              ))}
-          </SelectField>
+          />
           <DecimalField
             label={t('supplier.creditLimit')}
             hint={t('supplier.creditLimitHint')}

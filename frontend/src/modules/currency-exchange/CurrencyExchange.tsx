@@ -20,9 +20,12 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { CurrencyExchange as Exchange } from '../../shared/types';
 import { ExchangeForm } from './ExchangeForm';
 import { ExchangeSummaries } from './ExchangeSummaries';
+import { DateRangeFilter, FilterCombobox } from '../../shared/components/Filters';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 export function CurrencyExchange() {
   const { t } = useI18n();
+  const option = useOptionBuilders();
   const can = usePermissions();
   const canManage = can('manage_exchange_rates');
   const isIncluded = useWorkspace().currentWorkspace?.features.includes('multi_currency') ?? true;
@@ -58,45 +61,23 @@ export function CurrencyExchange() {
       />
       {canManage && !isIncluded && <FeatureNotice feature="multi_currency" />}
       <div className="flex flex-wrap gap-3">
-        <select
-          aria-label={t('trip.trip')}
-          value={filters.trip_id ?? ''}
-          onChange={(event) => set({ trip_id: event.target.value })}
-          className="input h-11 w-auto max-w-full py-0"
-        >
-          <option value="">{t('exchange.allTrips')}</option>
-          {trips.data?.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label={t('common.currency')}
-          value={filters.currency_id ?? ''}
-          onChange={(event) => set({ currency_id: event.target.value })}
-          className="input h-11 w-auto py-0"
-        >
-          <option value="">{t('rate.allCurrencies')}</option>
-          {currencies.data
-            ?.filter(({ is_base }) => !is_base)
-            .map(({ id, code }) => (
-              <option key={id} value={id}>
-                {code}
-              </option>
-            ))}
-        </select>
-        {(['from', 'to'] as const).map((bound) => (
-          <label key={bound} className="flex items-center gap-2 text-sm">
-            {t(`common.${bound}`)}
-            <input
-              type="date"
-              value={filters[bound] ?? ''}
-              onChange={(event) => set({ [bound]: event.target.value })}
-              className="input h-11 w-auto"
-            />
-          </label>
-        ))}
+        <FilterCombobox
+          label={t('trip.trip')}
+          all={t('exchange.allTrips')}
+          value={filters.trip_id}
+          source={trips}
+          options={(trips.data ?? []).map(option.trip)}
+          onChange={(trip_id) => set({ trip_id })}
+        />
+        <FilterCombobox
+          label={t('common.currency')}
+          all={t('rate.allCurrencies')}
+          value={filters.currency_id}
+          source={currencies}
+          options={(currencies.data ?? []).filter(({ is_base }) => !is_base).map(option.currency)}
+          onChange={(currency_id) => set({ currency_id })}
+        />
+        <DateRangeFilter from={filters.from} to={filters.to} onChange={set} />
       </div>
 
       <QueryView query={query}>

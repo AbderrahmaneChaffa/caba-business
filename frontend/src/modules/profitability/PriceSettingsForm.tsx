@@ -51,13 +51,14 @@ export function PriceSettingsForm({
           error={formState.errors.target_margin?.message}
           {...register('target_margin')}
         />
-        <SelectField label={t('price.rounding')} {...register('rounding')}>
-          {PRICE_ROUNDINGS.map((rounding) => (
-            <option key={rounding} value={rounding}>
-              {t(`price.rounding.${rounding}`)}
-            </option>
-          ))}
-        </SelectField>
+        <SelectField
+          label={t('price.rounding')}
+          options={PRICE_ROUNDINGS.map((rounding) => ({
+            value: rounding,
+            label: t(`price.rounding.${rounding}`),
+          }))}
+          {...register('rounding')}
+        />
         <Button type="submit" fullWidth loading={formState.isSubmitting}>
           {t('common.save')}
         </Button>

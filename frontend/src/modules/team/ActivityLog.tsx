@@ -1,11 +1,12 @@
 import { EmptyState } from '../../shared/components/EmptyState';
 import { Pagination } from '../../shared/components/Pagination';
 import { QueryView } from '../../shared/components/QueryView';
-import { SelectField } from '../../shared/components/SelectField';
+
 import { useListParams } from '../../shared/hooks/useListParams';
 import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { useActivity, useMembers } from './useTeam';
+import { ComboboxField } from '../../shared/components/SelectField';
 
 const EVENT_BADGES = {
   created: 'badge-success',
@@ -27,19 +28,20 @@ export function ActivityLog() {
     <div className="space-y-4">
       <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('activity.hint')}</p>
       {team && (
-        <SelectField
+        <ComboboxField
           label={t('activity.who')}
           className="max-w-xs"
           value={member ?? ''}
-          onChange={(event) => set({ member: event.target.value })}
-        >
-          <option value="">{t('activity.everyone')}</option>
-          {team.members.map(({ user }) => (
-            <option key={user.id} value={user.id}>
-              {user.name}
-            </option>
-          ))}
-        </SelectField>
+          options={[
+            { value: '', label: t('activity.everyone') },
+            ...team.members.map(({ user }) => ({
+              value: user.id,
+              label: user.name,
+              hint: user.email,
+            })),
+          ]}
+          onChange={({ target }) => set({ member: target.value })}
+        />
       )}
       <QueryView query={query}>
         {({ data, meta }) =>

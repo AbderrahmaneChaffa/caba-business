@@ -11,13 +11,12 @@ import { CheckboxField } from '../../shared/components/CheckboxField';
 import { DecimalField, Field } from '../../shared/components/Field';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { QueryView } from '../../shared/components/QueryView';
-import { SelectField, TextareaField } from '../../shared/components/SelectField';
+import { ComboboxField, SelectField, TextareaField } from '../../shared/components/SelectField';
 import { useAmounts } from '../../shared/hooks/useAmounts';
 import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useAll, useItem, useMutations } from '../../shared/hooks/useCatalog';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { usePermissions } from '../../shared/hooks/usePermissions';
-import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useCustomerOptions, useSaleHints } from '../../shared/hooks/useSales';
 import { useWarehouses } from '../../shared/hooks/useStock';
 import { useI18n } from '../../shared/i18n/I18nProvider';
@@ -49,6 +48,8 @@ import { lineBase, linePreview, purchasePreview, unitFactor } from '../purchases
 import { LineHint } from './LineHint';
 import { MarginText } from './MarginText';
 import { costOf, marginOf } from './saleMath';
+import { DateField } from '../../shared/components/DateField';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 /** Vente (sans identifiant), ou reprise d'un brouillon. */
 export function SaleForm() {
@@ -114,10 +115,10 @@ const RECEIVED = ['full', 'part', 'none'] as const;
 
 function Form({ sale, prepared, units, methods, customers, warehouses }: FormProps) {
   const { t } = useI18n();
+  const option = useOptionBuilders();
   const can = usePermissions();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const names = useReferenceNames();
   const { amount } = useAmounts();
   const { save } = useMutations('sales');
   const today = todayIn(useWorkspace().currentWorkspace?.timezone);
@@ -302,22 +303,17 @@ function Form({ sale, prepared, units, methods, customers, warehouses }: FormPro
               {t('sale.info')}
             </h2>
             <div className="space-y-2">
-              <SelectField
+              <ComboboxField
                 label={t('customer.customer')}
-                // Un client ajouté depuis cette page doit pouvoir être sélectionné aussitôt
-                key={customers.length}
                 error={errors.customer_id?.message}
+                options={[
+                  { value: '', label: t('customer.walkIn') },
+                  ...customers
+                    .filter(({ id, is_active }) => is_active || id === sale?.customer_id)
+                    .map(option.named),
+                ]}
                 {...register('customer_id')}
-              >
-                <option value="">{t('customer.walkIn')}</option>
-                {customers
-                  .filter(({ id, is_active }) => is_active || id === sale?.customer_id)
-                  .map(({ id, name, code }) => (
-                    <option key={id} value={id}>
-                      {name} ({code})
-                    </option>
-                  ))}
-              </SelectField>
+              />
               <HeardName
                 heard={draft?.customer.heard}
                 isChosen={values.customer_id !== ''}
@@ -331,9 +327,8 @@ function Form({ sale, prepared, units, methods, customers, warehouses }: FormPro
                 </Button>
               )}
             </div>
-            <Field
+            <DateField
               label={t('sale.date')}
-              type="date"
               max={today}
               error={errors.sale_date?.message}
               {...register('sale_date')}
@@ -461,20 +456,16 @@ function Form({ sale, prepared, units, methods, customers, warehouses }: FormPro
                   <SelectField
                     label={t('purchase.method')}
                     error={errors.payment_method_id?.message}
+                    options={[
+                      { value: '', label: t('common.choose') },
+                      ...activeMethods.map(option.paymentMethod),
+                    ]}
                     {...register('payment_method_id')}
-                  >
-                    <option value="">{t('common.choose')}</option>
-                    {activeMethods.map((method) => (
-                      <option key={method.id} value={method.id}>
-                        {names.paymentMethod(method)}
-                      </option>
-                    ))}
-                  </SelectField>
+                  />
                 )}
                 {values.received !== 'full' && (
-                  <Field
+                  <DateField
                     label={t('sale.dueDate')}
-                    type="date"
                     min={values.sale_date}
                     error={errors.due_date?.message}
                     {...register('due_date')}

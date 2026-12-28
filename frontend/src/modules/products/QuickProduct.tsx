@@ -4,7 +4,7 @@ import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
 import { DecimalField, Field } from '../../shared/components/Field';
 import { Modal } from '../../shared/components/Modal';
-import { SelectField } from '../../shared/components/SelectField';
+
 import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useMutations } from '../../shared/hooks/useCatalog';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
@@ -12,6 +12,8 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Product, Unit } from '../../shared/types';
 import { decimalOrNull, positiveNumber, requiredText } from '../../shared/utils/forms';
 import { packagingUnits } from './units';
+import { ComboboxField } from '../../shared/components/SelectField';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 interface QuickProductProps {
   name: string;
@@ -33,6 +35,7 @@ export function QuickProduct({
   onClose,
 }: QuickProductProps) {
   const { t } = useI18n();
+  const option = useOptionBuilders();
   const names = useReferenceNames();
   const { save } = useMutations('products');
   const active = units.filter(({ is_active }) => is_active);
@@ -99,18 +102,13 @@ export function QuickProduct({
         className="space-y-4"
       >
         <Field label={t('common.name')} error={errors.name?.message} {...register('name')} />
-        <SelectField
+        <ComboboxField
           label={t('product.baseUnit')}
           hint={t('product.baseUnitHint')}
           error={errors.base_unit_id?.message}
+          options={active.map(option.unit)}
           {...register('base_unit_id')}
-        >
-          {active.map((item) => (
-            <option key={item.id} value={item.id}>
-              {names.unit(item)} ({item.symbol})
-            </option>
-          ))}
-        </SelectField>
+        />
         {packaging && base && (
           <DecimalField
             label={t('product.contentOf', { name: names.unit(packaging), unit: names.unit(base) })}

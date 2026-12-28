@@ -20,11 +20,13 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | 7 | Clients et ventes | **Terminée** (27 décembre 2026) | 6 |
 | 8 | Factures et créances | **Terminée** (27 décembre 2026) | 7 |
 | 9 | Rentabilité, prix de vente, marges | **Terminée** (27 décembre 2026) | 5, 7 |
-| 10 | IA : voix, extraction, OCR | **Développée** (27 décembre 2026) ; lecture réelle à vérifier avec votre clé NVIDIA | 3, 4, 7 |
+| 10 | IA : voix, extraction, OCR | **Développée** (27 décembre 2026), annoncée « Bientôt disponible » ; lecture réelle à vérifier avec votre clé NVIDIA | 3, 4, 7 |
 | 11 | Rapports et exports | **Terminée** (27 décembre 2026) | 9 |
 | 12 | Abonnements et paiements SaaS | **Terminée** (28 décembre 2026) | 0 |
 | 13 | PWA, synchronisation, notifications | **Terminée** (28 décembre 2026) | 3, 4 |
 | 14 | Sécurité, performances, production | **Terminée** (28 décembre 2026) ; installation sur votre serveur à faire | toutes |
+| 1.1 | Listes et calendriers modernisés, IA annoncée « Bientôt disponible » | **Terminée** (28 décembre 2026) | 14 |
+| 1.2 | Caba Market, boutiques en ligne des commerçants | **En cours** : [conception et étapes](docs/CABA_MARKET.md) | 6, 7 |
 
 ### Écarts avec l'ordre demandé
 

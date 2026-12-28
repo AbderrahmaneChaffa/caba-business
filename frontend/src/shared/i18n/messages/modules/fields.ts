@@ -1,0 +1,50 @@
+import { translations } from '../translations';
+
+/** Champs de sélection et de date, communs à tous les formulaires. */
+export const fields = translations(
+  {
+    'select.search': 'Rechercher…',
+    'select.failed': 'La liste n’a pas pu être chargée.',
+    'select.empty': 'Rien à choisir pour le moment.',
+    'select.more': 'Encore {count} : précisez votre recherche.',
+    'select.count': '{count} choisis',
+    'select.all': 'Tout cocher',
+    'select.none': 'Tout décocher',
+    'date.placeholder': 'jj/mm/aaaa',
+    'date.open': 'Ouvrir le calendrier : {name}',
+    'date.invalid': 'Cette date n’existe pas. Écrivez-la ainsi : {date}.',
+    'date.today': 'Aujourd’hui',
+    'date.clear': 'Effacer',
+    'date.time': 'Heure : {name}',
+  },
+  {
+    'select.search': 'Search…',
+    'select.failed': 'The list could not be loaded.',
+    'select.empty': 'Nothing to choose from yet.',
+    'select.more': '{count} more: refine your search.',
+    'select.count': '{count} selected',
+    'select.all': 'Select all',
+    'select.none': 'Clear all',
+    'date.placeholder': 'dd/mm/yyyy',
+    'date.open': 'Open the calendar: {name}',
+    'date.invalid': 'This date does not exist. Write it like this: {date}.',
+    'date.today': 'Today',
+    'date.clear': 'Clear',
+    'date.time': 'Time: {name}',
+  },
+  {
+    'select.search': 'بحث…',
+    'select.failed': 'تعذر تحميل القائمة.',
+    'select.empty': 'لا يوجد ما يمكن اختياره حاليا.',
+    'select.more': 'يوجد {count} أخرى: دقق بحثك.',
+    'select.count': 'تم اختيار {count}',
+    'select.all': 'تحديد الكل',
+    'select.none': 'إلغاء التحديد',
+    'date.placeholder': 'يوم/شهر/سنة',
+    'date.open': 'فتح التقويم: {name}',
+    'date.invalid': 'هذا التاريخ غير موجود. اكتبه هكذا: {date}.',
+    'date.today': 'اليوم',
+    'date.clear': 'مسح',
+    'date.time': 'الساعة: {name}',
+  }
+);

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  choose,
   breathe,
   demoAccounts,
   expectNoOverflow,
@@ -300,7 +301,7 @@ test('abonnement : essai, virement vérifié par l’administration, lecture seu
     .first()
     .click();
   const editing = admin.getByRole('dialog');
-  await editing.getByLabel('Statut').selectOption({ label: 'Paiement en retard' });
+  await choose(editing.getByLabel('Statut'), 'Paiement en retard');
   await editing.getByLabel('Motif').fill('Parcours de vérification');
   await editing.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(admin.getByText('Abonnement enregistré.')).toBeVisible();

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import {
   adminOverview,
@@ -14,6 +14,7 @@ import {
 import { apiError, connectedRoutes, fakeApi, makePlatform, makeUser } from '../../test/fakeApi';
 import { currentPath, openSession, renderApp, resetBrowser } from '../../test/renderApp';
 import { adminPayment } from '../../test/subscriptionData';
+import { choose } from '../../test/choose';
 
 const superAdmin = makeUser({
   name: 'Nora Plateforme',
@@ -34,6 +35,9 @@ const adminApi = (routes: Routes = {}) =>
     },
     ...routes,
   });
+
+// Toute l'administration tient dans un fichier chargé à la demande : le lire d'abord, pour ne mesurer que l'écran
+beforeAll(() => import('./AdminRoutes'), 60_000);
 
 beforeEach(() => {
   resetBrowser();
@@ -234,9 +238,9 @@ describe('abonnements et offres', () => {
     expect(api.to('GET /admin/subscriptions')[0]?.params).toMatchObject({ status: 'trial' });
     const dialog = within(await screen.findByRole('dialog'));
     // 22:59:59 UTC est le même jour à Alger
-    expect(dialog.getByLabelText('Échéance')).toHaveValue('2027-01-03');
-    await user.selectOptions(dialog.getByLabelText('Offre'), 'Pro');
-    await user.selectOptions(dialog.getByLabelText('Statut'), 'Actif');
+    expect(dialog.getByLabelText('Échéance')).toHaveValue('03/01/2027');
+    await choose(user, dialog.getByLabelText('Offre'), 'Pro');
+    await choose(user, dialog.getByLabelText('Statut'), 'Actif');
     await user.type(dialog.getByLabelText('Motif'), 'Virement reçu');
     await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() =>

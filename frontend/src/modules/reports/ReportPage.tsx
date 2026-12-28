@@ -18,6 +18,8 @@ import type { ReportInfo } from '../../shared/types';
 import { ReportChart } from './ReportChart';
 import { ReportTable } from './ReportTable';
 import { DETAILS, dimensionsOf } from './reportLinks';
+import { FilterCombobox, FilterSelect } from '../../shared/components/Filters';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 export function ReportPage() {
   const { t } = useI18n();
@@ -38,8 +40,6 @@ export function ReportPage() {
     </QueryView>
   );
 }
-
-const select = 'input h-11 w-auto min-w-0 max-w-full py-0';
 
 function Report({ info }: { info: ReportInfo }) {
   const { t } = useI18n();
@@ -108,36 +108,31 @@ function Report({ info }: { info: ReportInfo }) {
         )}
         {info.has_period && <PeriodFilter period={period} />}
         {info.groups.length > 1 && (
-          <select
-            aria-label={t('report.show')}
+          <FilterSelect
+            label={t('report.show')}
             value={group}
+            options={info.groups.map(({ key, label }) => ({
+              value: key,
+              label: DETAILS.includes(key)
+                ? label
+                : t('report.by', { name: label.toLocaleLowerCase() }),
+            }))}
             // Une autre présentation n'a pas forcément la colonne qui servait à trier
-            onChange={(event) => set({ group: event.target.value, sort: undefined })}
-            className={select}
-          >
-            {info.groups.map(({ key, label }) => (
-              <option key={key} value={key}>
-                {DETAILS.includes(key)
-                  ? label
-                  : t('report.by', { name: label.toLocaleLowerCase() })}
-              </option>
-            ))}
-          </select>
+            onChange={(next) => set({ group: next, sort: undefined })}
+          />
         )}
         {view && info.requires === null && view.data.length > 1 && (
-          <select
-            aria-label={t('profitability.sort')}
-            value={get('sort') ?? ''}
-            onChange={(event) => set({ sort: event.target.value })}
-            className={`${select} xl:hidden`}
-          >
-            <option value="">{t('report.sortDefault')}</option>
-            {view.columns.map(({ key, label, is_measure }) => (
-              <option key={key} value={is_measure ? `-${key}` : key}>
-                {t('report.sortBy', { name: label.toLocaleLowerCase() })}
-              </option>
-            ))}
-          </select>
+          <FilterCombobox
+            label={t('profitability.sort')}
+            all={t('report.sortDefault')}
+            value={get('sort')}
+            options={view.columns.map(({ key, label, is_measure }) => ({
+              value: is_measure ? `-${key}` : key,
+              label: t('report.sortBy', { name: label.toLocaleLowerCase() }),
+            }))}
+            onChange={(sort) => set({ sort })}
+            className="xl:hidden"
+          />
         )}
         {chips.map(({ key, label, name }) => (
           <button
@@ -208,20 +203,16 @@ function Report({ info }: { info: ReportInfo }) {
 
 function CustomerSelect({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const { t } = useI18n();
-  const { data: customers } = useCustomerOptions();
+  const customers = useCustomerOptions();
+  const option = useOptionBuilders();
   return (
-    <select
-      aria-label={t('customer.customer')}
-      value={customers ? value : ''}
-      onChange={(event) => onChange(event.target.value)}
-      className={select}
-    >
-      <option value="">{t('report.chooseCustomer')}</option>
-      {customers?.map(({ id, name }) => (
-        <option key={id} value={id}>
-          {name}
-        </option>
-      ))}
-    </select>
+    <FilterCombobox
+      label={t('customer.customer')}
+      all={t('report.chooseCustomer')}
+      value={value}
+      source={customers}
+      options={(customers.data ?? []).map(option.named)}
+      onChange={onChange}
+    />
   );
 }

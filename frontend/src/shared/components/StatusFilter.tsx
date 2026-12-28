@@ -1,4 +1,5 @@
 import { useI18n } from '../i18n/I18nProvider';
+import { FilterSelect } from './Filters';
 
 export function StatusFilter({
   value,
@@ -9,16 +10,16 @@ export function StatusFilter({
 }) {
   const { t } = useI18n();
   return (
-    <select
-      aria-label={t('common.status')}
-      value={value ?? ''}
-      onChange={(event) => onChange(event.target.value)}
-      className="input h-11 w-auto py-0"
-    >
-      <option value="">{t('common.allStatuses')}</option>
-      <option value="1">{t('common.active')}</option>
-      <option value="0">{t('common.inactive')}</option>
-    </select>
+    <FilterSelect
+      label={t('common.status')}
+      all={t('common.allStatuses')}
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: '1', label: t('common.active') },
+        { value: '0', label: t('common.inactive') },
+      ]}
+    />
   );
 }
 

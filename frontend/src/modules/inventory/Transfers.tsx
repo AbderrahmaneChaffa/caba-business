@@ -7,7 +7,6 @@ import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
 import { ConfirmButton } from '../../shared/components/ConfirmButton';
 import { EmptyState } from '../../shared/components/EmptyState';
-import { Field } from '../../shared/components/Field';
 import { Modal } from '../../shared/components/Modal';
 import { Pagination } from '../../shared/components/Pagination';
 import { QueryView } from '../../shared/components/QueryView';
@@ -21,6 +20,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { StockTransfer } from '../../shared/types';
 import { todayIn } from '../../shared/utils/forms';
 import { useQuantities } from './useQuantities';
+import { DateField } from '../../shared/components/DateField';
 
 const TONE = {
   in_transit: 'badge-warning',
@@ -154,9 +154,8 @@ function ArrivalForm({ transfer, onClose }: { transfer: StockTransfer; onClose: 
         <p className="text-sm text-neutral-600 dark:text-neutral-400">
           {t('transfer.arrivedHint', { name: transfer.to.name })}
         </p>
-        <Field
+        <DateField
           label={t('transfer.arrivedOn')}
-          type="date"
           min={transfer.transfer_date}
           max={today}
           error={formState.errors.received_date?.message}

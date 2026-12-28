@@ -9,7 +9,7 @@ import { CheckboxField } from '../../shared/components/CheckboxField';
 import { DecimalField, Field } from '../../shared/components/Field';
 import { Modal } from '../../shared/components/Modal';
 import { ProductPicker } from '../../shared/components/ProductPicker';
-import { SelectField } from '../../shared/components/SelectField';
+import { ComboboxField, SelectField } from '../../shared/components/SelectField';
 import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useProductStock, useStockActions, useWarehouses } from '../../shared/hooks/useStock';
@@ -39,6 +39,8 @@ import {
 import { unitFactor } from '../purchases/purchaseMath';
 import { useQuantities } from './useQuantities';
 import { WarehouseSelect } from './WarehouseSelect';
+import { DateField } from '../../shared/components/DateField';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 const TYPES = Object.keys(ADJUSTMENT_REASONS) as AdjustmentType[];
 
@@ -76,7 +78,7 @@ export function AdjustmentForm({ product, onClose }: AdjustmentFormProps) {
 
 function Form({ product, onClose }: { product: Product; onClose: () => void }) {
   const { t } = useI18n();
-  const names = useReferenceNames();
+  const option = useOptionBuilders();
   const { of } = useQuantities();
   const { run } = useStockActions();
   const { data: stock } = useProductStock(product.id);
@@ -194,33 +196,27 @@ function Form({ product, onClose }: { product: Product; onClose: () => void }) {
         </div>
       </fieldset>
       {variants.length > 0 && (
-        <SelectField
+        <ComboboxField
           label={t('purchase.variant')}
           error={errors.variant_id?.message}
+          options={[
+            { value: '', label: t('purchase.noVariant') },
+            ...variants.map(({ id, name }) => ({ value: id, label: name })),
+          ]}
           {...register('variant_id')}
-        >
-          <option value="">{t('purchase.noVariant')}</option>
-          {variants.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </SelectField>
+        />
       )}
       <WarehouseSelect error={errors.warehouse_id?.message} {...register('warehouse_id')} />
       {!counts && (
         <SelectField
-          key={values.type}
           label={t('adjust.reason')}
           error={errors.reason?.message}
+          options={ADJUSTMENT_REASONS[values.type].map((reason: AdjustmentReason) => ({
+            value: reason,
+            label: t(`adjust.reason.${reason}`),
+          }))}
           {...register('reason')}
-        >
-          {ADJUSTMENT_REASONS[values.type].map((reason: AdjustmentReason) => (
-            <option key={reason} value={reason}>
-              {t(`adjust.reason.${reason}`)}
-            </option>
-          ))}
-        </SelectField>
+        />
       )}
       <div className="grid grid-cols-2 items-start gap-3">
         <DecimalField
@@ -229,13 +225,11 @@ function Form({ product, onClose }: { product: Product; onClose: () => void }) {
           error={(counts ? errors.counted_quantity : errors.quantity)?.message}
           {...register(counts ? 'counted_quantity' : 'quantity')}
         />
-        <SelectField label={t('purchase.unit')} {...register('unit_id')}>
-          {units.map((unit) => (
-            <option key={unit.id} value={unit.id}>
-              {names.unit(unit)} ({unit.symbol})
-            </option>
-          ))}
-        </SelectField>
+        <SelectField
+          label={t('purchase.unit')}
+          options={units.map(option.unit)}
+          {...register('unit_id')}
+        />
       </div>
       <p
         aria-live="polite"
@@ -261,9 +255,8 @@ function Form({ product, onClose }: { product: Product; onClose: () => void }) {
           {...register('unit_cost')}
         />
       )}
-      <Field
+      <DateField
         label={t('common.date')}
-        type="date"
         max={today}
         error={errors.adjustment_date?.message}
         {...register('adjustment_date')}

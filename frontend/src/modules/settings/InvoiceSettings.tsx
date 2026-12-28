@@ -246,14 +246,9 @@ function IdentityForm({ settings }: { settings: Settings }) {
           label={t('invoice.language')}
           hint={t('invoiceSettings.languageHint')}
           error={errors.language?.message}
+          options={LOCALES.map(({ code, name }) => ({ value: code, label: name }))}
           {...register('language')}
-        >
-          {LOCALES.map(({ code, name }) => (
-            <option key={code} value={code}>
-              {name}
-            </option>
-          ))}
-        </SelectField>
+        />
         <Field
           label={t('invoiceSettings.tax_label')}
           hint={t('invoiceSettings.taxLabelHint')}

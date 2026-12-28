@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  choose,
   breathe,
   demoAccounts,
   expectNoOverflow,
@@ -23,7 +24,7 @@ test('dépense à approuver : le comptable est prévenu, puis l’employé appre
   };
   const staff = await open('staff');
   await staff.page.goto('/expenses/new');
-  await staff.page.getByLabel('Catégorie').selectOption({ index: 1 });
+  await choose(staff.page.getByLabel('Catégorie'), 1);
   await staff.page.getByLabel('Montant', { exact: true }).fill('1234,5');
   await staff.page.getByLabel('Payé à').fill(vendor);
   await staff.page.getByRole('button', { name: 'Envoyer pour approbation' }).click();

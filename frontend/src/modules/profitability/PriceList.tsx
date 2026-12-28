@@ -17,6 +17,7 @@ import { PRICE_STATES, type PricedArticle } from '../../shared/types';
 import { PriceSettingsForm } from './PriceSettingsForm';
 import { priceLink } from './priceLink';
 import { useShares } from '../../shared/hooks/useShares';
+import { FilterSelect } from '../../shared/components/Filters';
 
 const muted = 'text-neutral-600 dark:text-neutral-400';
 const BADGES: Record<PricedArticle['state'], string> = {
@@ -42,19 +43,13 @@ export function PriceList() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
         <SearchField label={t('price.search')} value={search ?? ''} onSearch={onSearch} />
-        <select
-          aria-label={t('price.states')}
-          value={state ?? ''}
-          onChange={(event) => set({ state: event.target.value })}
-          className="input h-11 w-auto min-w-0 max-w-full py-0"
-        >
-          <option value="">{t('price.state.all')}</option>
-          {PRICE_STATES.map((value) => (
-            <option key={value} value={value}>
-              {t(`price.state.${value}`)}
-            </option>
-          ))}
-        </select>
+        <FilterSelect
+          label={t('price.states')}
+          all={t('price.state.all')}
+          value={state}
+          options={PRICE_STATES.map((value) => ({ value, label: t(`price.state.${value}`) }))}
+          onChange={(next) => set({ state: next })}
+        />
       </div>
       <QueryView query={query}>
         {({ data: rows, meta, counts, settings }) => (

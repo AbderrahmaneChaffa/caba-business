@@ -16,9 +16,12 @@ import { useCustomerOptions } from '../../shared/hooks/useSales';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { SALE_PAYMENT_FILTERS, SALE_STATUSES } from '../../shared/types';
 import { SaleTable } from './SaleTable';
+import { DateRangeFilter, Filter } from '../../shared/components/Filters';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 export function Sales() {
   const { t } = useI18n();
+  const option = useOptionBuilders();
   const can = usePermissions();
   const { amount } = useAmounts();
   const { get, set, page } = useListParams();
@@ -60,7 +63,7 @@ export function Sales() {
       name: 'customer_id',
       label: t('customer.customer'),
       all: t('customer.all'),
-      options: (customers.data ?? []).map(({ id, name }) => ({ value: id, label: name })),
+      options: (customers.data ?? []).map(option.named),
     },
   ] as const;
 
@@ -72,32 +75,16 @@ export function Sales() {
         {selects
           .filter(({ options }) => options.length > 0)
           .map(({ name, label, all, options }) => (
-            <select
+            <Filter
               key={name}
-              aria-label={label}
-              value={filters[name] ?? ''}
-              onChange={(event) => set({ [name]: event.target.value })}
-              className="input h-11 w-auto min-w-0 max-w-full py-0"
-            >
-              <option value="">{all}</option>
-              {options.map(({ value, label: text }) => (
-                <option key={value} value={value}>
-                  {text}
-                </option>
-              ))}
-            </select>
-          ))}
-        {(['from', 'to'] as const).map((name) => (
-          <label key={name} className="flex items-center gap-2 text-sm">
-            {t(`common.${name}`)}
-            <input
-              type="date"
-              value={filters[name] ?? ''}
-              onChange={(event) => set({ [name]: event.target.value })}
-              className="input h-11 w-auto py-0"
+              label={label}
+              all={all}
+              value={filters[name]}
+              options={options}
+              onChange={(value) => set({ [name]: value })}
             />
-          </label>
-        ))}
+          ))}
+        <DateRangeFilter from={filters.from} to={filters.to} onChange={set} />
       </div>
 
       <QueryView query={query}>

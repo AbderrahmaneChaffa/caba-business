@@ -19,6 +19,7 @@ import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { AdminAnnouncement } from '../../shared/types';
 import { optionalText, requiredText, textOrNull } from '../../shared/utils/forms';
+import { DateTimeField } from '../../shared/components/DateField';
 
 const DATE = { dateStyle: 'medium', timeStyle: 'short' } as const;
 const STATE_BADGES: Record<AdminAnnouncement['state'], string> = {
@@ -223,21 +224,24 @@ function AnnouncementModal({
           error={errors.body?.en?.message}
           {...register('body.en')}
         />
-        <SelectField label={t('admin.level')} error={errors.level?.message} {...register('level')}>
-          <option value="info">{t('admin.level.info')}</option>
-          <option value="warning">{t('admin.level.warning')}</option>
-        </SelectField>
+        <SelectField
+          label={t('admin.level')}
+          error={errors.level?.message}
+          options={(['info', 'warning'] as const).map((level) => ({
+            value: level,
+            label: t(`admin.level.${level}`),
+          }))}
+          {...register('level')}
+        />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field
+          <DateTimeField
             label={t('admin.showFrom')}
-            type="datetime-local"
             error={errors.starts_at?.message}
             {...register('starts_at')}
           />
-          <Field
+          <DateTimeField
             label={t('admin.showUntil')}
             hint={t('admin.showUntilHint')}
-            type="datetime-local"
             error={errors.ends_at?.message}
             {...register('ends_at')}
           />

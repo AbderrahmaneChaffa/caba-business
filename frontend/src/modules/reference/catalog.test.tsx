@@ -13,6 +13,7 @@ import {
 } from '../../test/catalogData';
 import { apiError, connectedRoutes, fakeApi, makeWorkspace } from '../../test/fakeApi';
 import { currentPath, openSession, renderApp, resetBrowser } from '../../test/renderApp';
+import { choicesOf, choose } from '../../test/choose';
 
 const WS = '/workspaces/ws-1';
 const ALL = [
@@ -92,7 +93,7 @@ describe('fournisseurs', () => {
       expect(api.to(`GET ${WS}/suppliers`).at(-1)?.params).toMatchObject({ search: 'yiwu' })
     );
 
-    await user.selectOptions(screen.getByLabelText('Pays'), 'TR');
+    await choose(user, screen.getByLabelText('Pays'), 'TR');
     await waitFor(() =>
       expect(api.to(`GET ${WS}/suppliers`).at(-1)?.params).toMatchObject({
         search: 'yiwu',
@@ -121,7 +122,7 @@ describe('fournisseurs', () => {
     expect(api.to(`POST ${WS}/suppliers`)).toHaveLength(0);
 
     await user.type(screen.getByLabelText('Nom'), 'Yiwu Trading');
-    await user.selectOptions(screen.getByLabelText('Pays'), 'CN');
+    await choose(user, screen.getByLabelText('Pays'), 'CN');
     await user.type(screen.getByLabelText('Plafond de crédit'), '1 500,50');
     await user.click(screen.getByRole('button', { name: 'Ajouter un contact' }));
     await user.type(screen.getByLabelText('Nom du contact'), 'Li Wei');
@@ -363,18 +364,18 @@ describe('produits', () => {
     const { user } = renderApp('/products/new?supplier_id=sup-1');
 
     await user.type(await screen.findByLabelText('Nom'), 'Montre');
-    expect(screen.getByLabelText('Unité de base')).toHaveDisplayValue('Pièce (pcs)');
+    expect(screen.getByLabelText('Unité de base')).toHaveTextContent(/^Piècepcs$/);
     const supplierField = screen.getByLabelText('Fournisseur habituel');
-    expect(supplierField).toHaveDisplayValue('Yiwu Trading (SUP-0001)');
+    expect(supplierField).toHaveTextContent(/^Yiwu TradingSUP-0001$/);
     // Un fournisseur archivé ne se choisit plus
-    expect(within(supplierField).queryByText(/Ancien atelier/)).not.toBeInTheDocument();
+    expect(await choicesOf(user, supplierField)).toEqual(['Non précisé', 'Yiwu Trading']);
     await user.click(screen.getByRole('button', { name: 'Ajouter un conditionnement' }));
     const packaging = screen.getByLabelText('Conditionnement');
     // Une douzaine fait toujours 12 pièces : son contenu ne se définit pas
     expect(within(packaging).queryByText('Douzaine (dz)')).not.toBeInTheDocument();
-    await user.selectOptions(packaging, 'unit-ctn');
+    await choose(user, packaging, 'unit-ctn');
     await user.type(screen.getByLabelText('Contenu (Pièce)'), '40');
-    await user.selectOptions(screen.getByLabelText('Unité d’achat habituelle'), 'unit-ctn');
+    await choose(user, screen.getByLabelText('Unité d’achat habituelle'), 'unit-ctn');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(currentPath()).toBe('/products/prd-1'));
@@ -425,7 +426,7 @@ describe('produits', () => {
   it('filtre la liste par fournisseur', async () => {
     const api = fakeApi(routes());
     const { user } = renderApp('/products');
-    await user.selectOptions(await screen.findByLabelText('Fournisseur habituel'), 'sup-1');
+    await choose(user, await screen.findByLabelText('Fournisseur habituel'), 'sup-1');
     await waitFor(() =>
       expect(api.to(`GET ${WS}/products`).at(-1)?.params).toMatchObject({ supplier_id: 'sup-1' })
     );
@@ -472,7 +473,7 @@ describe('produits', () => {
 
     await user.type(within(card).getByLabelText('Quantité achetée'), '10');
     await user.type(within(card).getByLabelText('Montant total'), '100');
-    await user.selectOptions(within(card).getByLabelText('Devise'), 'cur-EUR');
+    await choose(user, within(card).getByLabelText('Devise'), 'cur-EUR');
     await user.click(within(card).getByRole('button', { name: 'Calculer' }));
 
     const perPiece = await within(card).findByRole('row', { name: /Par Pièce/ });
@@ -510,7 +511,7 @@ describe('produits', () => {
       const { user, unmount } = renderApp('/products/prd-1/edit');
       await user.type(await screen.findByLabelText('M’alerter quand il en reste (Pièce)'), '1 200');
       const costing = screen.queryByLabelText('Coût des pièces vendues');
-      if (costing) await user.selectOptions(costing, 'WAC');
+      if (costing) await choose(user, costing, 'WAC');
       await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
       await waitFor(() => expect(api.to(`PUT ${WS}/products/prd-1`)).toHaveLength(1));
       unmount();
@@ -552,7 +553,7 @@ describe('taux de change', () => {
 
     await user.click(screen.getByRole('button', { name: 'Saisir le taux USD' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByLabelText('Devise')).toHaveValue('cur-USD');
+    expect(within(dialog).getByLabelText('Devise')).toHaveAttribute('data-value', 'cur-USD');
     await user.type(within(dialog).getByLabelText('Taux : 1 USD en dinars'), '232,5');
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 
@@ -586,7 +587,7 @@ describe('taux de change', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Saisir le taux USD' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByLabelText('Date')).toHaveValue('2026-11-15');
+    expect(within(dialog).getByLabelText('Date')).toHaveValue('15/11/2026');
     await user.keyboard('{Escape}');
 
     fireEvent.change(screen.getByLabelText('Du'), { target: { value: '2026-11-01' } });
@@ -622,8 +623,8 @@ describe('taux de change', () => {
     const { user } = renderApp('/exchange-rates');
     const converter = await screen.findByRole('region', { name: 'Convertir' });
     await user.type(within(converter).getByLabelText('Montant'), '100');
-    await user.selectOptions(await within(converter).findByLabelText('De'), 'cur-USD');
-    await user.selectOptions(within(converter).getByLabelText('Vers'), 'cur-DZD');
+    await choose(user, await within(converter).findByLabelText('De'), 'cur-USD');
+    await choose(user, within(converter).getByLabelText('Vers'), 'cur-DZD');
     await user.click(within(converter).getByRole('button', { name: 'Convertir' }));
 
     expect(await within(converter).findByRole('alert')).toHaveTextContent(

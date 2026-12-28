@@ -15,6 +15,7 @@ import {
   withoutCosts,
 } from '../../test/saleData';
 import { SHOP, movement, warehouse } from '../../test/stockData';
+import { choose } from '../../test/choose';
 
 const WS = '/workspaces/ws-1';
 const OWNER = [
@@ -101,7 +102,7 @@ describe('liste des ventes', () => {
     );
     expect(screen.getByText('Bénéfice').parentElement).toHaveTextContent('4 300 DA');
 
-    await user.selectOptions(screen.getByLabelText('Paiements'), 'En retard');
+    await choose(user, screen.getByLabelText('Paiements'), 'En retard');
     await waitFor(() =>
       expect(api.to(`GET ${WS}/sales`).at(-1)?.params).toMatchObject({ payment_status: 'overdue' })
     );
@@ -199,11 +200,11 @@ describe('nouvelle vente', () => {
     expect(screen.getByLabelText('Prix (DA)')).toHaveValue('100');
 
     // Dans la même unité que la dernière vente, le prix du carton revient tel quel
-    await user.selectOptions(screen.getByLabelText('Unité'), 'unit-ctn');
+    await choose(user, screen.getByLabelText('Unité'), 'unit-ctn');
     await user.click(await screen.findByRole('button', { name: 'Reprendre ce prix' }));
     expect(screen.getByLabelText('Prix (DA)')).toHaveValue('4000');
 
-    await user.selectOptions(screen.getByLabelText('Client'), '');
+    await choose(user, screen.getByLabelText('Client'), '');
     expect(
       await screen.findByText('Dernier prix : 4 000 DA / ctn (20 déc. 2026)')
     ).toBeInTheDocument();
@@ -233,18 +234,18 @@ describe('nouvelle vente', () => {
     expect(screen.queryByRole('button', { name: 'Reprendre ce prix' })).not.toBeInTheDocument();
 
     const unit = screen.getByLabelText('Unité');
-    await user.selectOptions(unit, 'unit-ctn');
+    await choose(user, unit, 'unit-ctn');
     await waitFor(() => expect(price).toHaveValue('20900'));
     // Sans prix à la douzaine, celui de la pièce s'applique, compté à la pièce
-    await user.selectOptions(unit, 'unit-dz');
+    await choose(user, unit, 'unit-dz');
     await waitFor(() => expect(price).toHaveValue('550'));
-    expect(screen.getByLabelText('Ce prix vaut')).toHaveValue('base');
+    expect(screen.getByLabelText('Ce prix vaut')).toHaveAttribute('data-value', 'base');
 
     // Effacé, il ne revient pas de lui-même ; remplacé, il ne bouge plus
     await user.clear(price);
     expect(price).toHaveValue('');
     await user.type(price, '600');
-    await user.selectOptions(unit, 'unit-pcs');
+    await choose(user, unit, 'unit-pcs');
     expect(price).toHaveValue('600');
     await user.click(await screen.findByRole('button', { name: 'Reprendre ce prix' }));
     expect(price).toHaveValue('550');
@@ -261,7 +262,7 @@ describe('nouvelle vente', () => {
     expect(api.to(`POST ${WS}/sales`)).toHaveLength(0);
 
     // Il doit déjà 30 000 DA : 23 000 de plus dépassent son plafond de 50 000, sans bloquer
-    await user.selectOptions(screen.getByLabelText('Client'), 'cus-1');
+    await choose(user, screen.getByLabelText('Client'), 'cus-1');
     expect(
       await screen.findByText(
         'Avec cette vente, Bazar El Baraka vous devra 53 000 DA. Son plafond est de 50 000 DA.'
@@ -298,7 +299,9 @@ describe('nouvelle vente', () => {
     await user.type(within(dialog).getByLabelText('Nom'), 'Samir');
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 
-    await waitFor(() => expect(screen.getByLabelText('Client')).toHaveValue('cus-2'));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Client')).toHaveAttribute('data-value', 'cus-2')
+    );
     expect(api.to(`POST ${WS}/customers`)[0]?.body).toMatchObject({
       name: 'Samir',
       phone: null,
@@ -352,7 +355,7 @@ describe('nouvelle vente', () => {
     const { user } = renderApp('/sales/sale-1/edit');
     expect(await screen.findByLabelText('Quantité')).toHaveValue('2');
     expect(screen.getByLabelText('Remise')).toHaveValue('10');
-    expect(screen.getByLabelText('Dépôt')).toHaveValue('wh-2');
+    expect(screen.getByLabelText('Dépôt')).toHaveAttribute('data-value', 'wh-2');
     await user.click(screen.getByRole('button', { name: 'Confirmer la vente' }));
     await waitFor(() => expect(api.to(`PUT ${WS}/sales/sale-1`)).toHaveLength(1));
     expect(api.to(`PUT ${WS}/sales/sale-1`)[0]?.body).toMatchObject({
@@ -481,7 +484,7 @@ describe('page d’une vente', () => {
     ).toBeInTheDocument();
 
     await user.type(within(dialog).getByLabelText('Quantité rendue : Montre'), '4');
-    await user.selectOptions(within(dialog).getByLabelText('Unité'), 'unit-pcs');
+    await choose(user, within(dialog).getByLabelText('Unité'), 'unit-pcs');
     await user.click(within(dialog).getByLabelText('Peut être revendu : Montre'));
     expect(within(dialog).getByText(/leur coût reste à votre charge/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer le retour' }));
@@ -554,7 +557,9 @@ describe('page d’une vente', () => {
       await screen.findByRole('button', { name: 'Modifier client, échéance et remarques' })
     );
     const dialog = await screen.findByRole('dialog', { name: 'Modifier VTE-0001' });
-    await waitFor(() => expect(within(dialog).getByLabelText('Client')).toHaveValue('cus-1'));
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText('Client')).toHaveAttribute('data-value', 'cus-1')
+    );
     await user.type(within(dialog).getByLabelText('À payer avant le'), '2027-01-15');
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() =>

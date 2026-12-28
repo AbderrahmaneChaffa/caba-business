@@ -12,6 +12,7 @@ import { useI18n } from '../../shared/i18n/I18nProvider';
 import { SUBSCRIPTION_STATUSES, type AdminSubscription } from '../../shared/types';
 import { requiredText } from '../../shared/utils/forms';
 import { useAdminPlans } from './adminQueries';
+import { DateField } from '../../shared/components/DateField';
 
 const dayOf = (instant: string | null) =>
   instant
@@ -77,42 +78,31 @@ export function SubscriptionModal({ subscription, onClose }: SubscriptionModalPr
         {formError && <Alert tone="error">{formError}</Alert>}
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField
-            key={plans.data ? 'ready' : 'loading'}
             label={t('admin.plan')}
             error={errors.plan_id?.message}
+            options={options.map(({ id, name }) => ({ value: id, label: name }))}
             {...register('plan_id')}
-          >
-            {options.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </SelectField>
+          />
           <SelectField
             label={t('common.status')}
             error={errors.status?.message}
+            options={SUBSCRIPTION_STATUSES.map((status) => ({
+              value: status,
+              label: t(`admin.subscriptionStatus.${status}`),
+            }))}
             {...register('status')}
-          >
-            {SUBSCRIPTION_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {t(`admin.subscriptionStatus.${status}`)}
-              </option>
-            ))}
-          </SelectField>
+          />
           <SelectField
             label={t('admin.cycle')}
             error={errors.billing_cycle?.message}
+            options={(['monthly', 'yearly'] as const).map((cycle) => ({
+              value: cycle,
+              label: t(`admin.cycle.${cycle}`),
+            }))}
             {...register('billing_cycle')}
-          >
-            {(['monthly', 'yearly'] as const).map((cycle) => (
-              <option key={cycle} value={cycle}>
-                {t(`admin.cycle.${cycle}`)}
-              </option>
-            ))}
-          </SelectField>
-          <Field
+          />
+          <DateField
             label={t('admin.endsAt')}
-            type="date"
             error={errors.ends_at?.message}
             {...register('ends_at')}
           />

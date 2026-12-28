@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { breathe, expectNoOverflow, openAccount, shot, watchErrors } from './helpers';
+import { choose, breathe, expectNoOverflow, openAccount, shot, watchErrors } from './helpers';
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP4z8CAB+GTG8HSALfKY52fTcuYAAAAAElFTkSuQmCC',
@@ -18,9 +18,9 @@ test('voyage : budget, change à 250, surcoût de 4,17 %, pièce jointe et annul
   // Taux officiel du jour, pour mesurer le surcoût
   await menu.getByRole('link', { name: 'Taux de change' }).click();
   await page.getByRole('button', { name: 'Ajouter un taux' }).click();
-  await page.getByRole('dialog').getByLabel('Devise').selectOption({ label: 'EUR · euro' });
+  await choose(page.getByRole('dialog').getByLabel('Devise'), 'EUR · euro');
   await page.getByLabel('Taux : 1 EUR en dinars').fill('240');
-  await page.getByRole('dialog').getByLabel('Type de taux').selectOption('official');
+  await choose(page.getByRole('dialog').getByLabel('Type de taux'), 'official');
   await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('1 EUR = 240 DA')).toBeVisible();
 
@@ -30,16 +30,14 @@ test('voyage : budget, change à 250, surcoût de 4,17 %, pièce jointe et annul
   await shot(page, '30-voyages-vide');
   await page.getByRole('link', { name: 'Nouveau voyage' }).first().click();
   await page.getByLabel('Nom', { exact: true }).fill('Istanbul, décembre');
-  await page.getByLabel('Pays').selectOption('TR');
+  await choose(page.getByLabel('Pays'), 'TR');
   await page.getByLabel('Ville', { exact: true }).fill('Istanbul');
   await page.getByLabel('Départ', { exact: true }).fill('2026-12-20');
   await page.getByLabel('Retour', { exact: true }).fill('2026-12-10');
-  await page.getByLabel('Devise principale').selectOption({ label: 'EUR · euro' });
+  await choose(page.getByLabel('Devise principale'), 'EUR · euro');
   await page.getByLabel('Budget total (DA)').fill('900 000');
   await page.getByRole('button', { name: 'Ajouter une catégorie' }).click();
-  await page
-    .getByLabel('Catégorie', { exact: true })
-    .selectOption({ label: 'Voyage et hébergement' });
+  await choose(page.getByLabel('Catégorie', { exact: true }), 'Voyage et hébergement');
   await page.getByLabel('Montant (DA)').fill('150 000');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Le retour ne peut pas précéder le départ.')).toBeVisible();
@@ -59,7 +57,7 @@ test('voyage : budget, change à 250, surcoût de 4,17 %, pièce jointe et annul
   await dialog.getByLabel('Montant reçu').fill('100');
   await expect(dialog.getByText('Taux obtenu : 1 EUR = 250 DA')).toBeVisible();
   await expect(dialog.getByText(/Vide : 240 DA/)).toBeVisible();
-  await expect(dialog.getByLabel('Voyage')).toHaveValue(/.+/);
+  await expect(dialog.getByLabel('Voyage')).toHaveAttribute('data-value', /.+/);
   await shot(page, '32-change-saisie');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(rates).toContainText('100 EUR');
@@ -67,13 +65,13 @@ test('voyage : budget, change à 250, surcoût de 4,17 %, pièce jointe et annul
 
   // Taux fixé pour ce voyage seulement
   await rates.getByRole('button', { name: 'Fixer un taux' }).click();
-  await dialog.getByLabel('Devise').selectOption({ label: 'USD · dollar des États-Unis' });
+  await choose(dialog.getByLabel('Devise'), 'USD · dollar des États-Unis');
   await dialog.getByLabel('Taux : 1 USD en dinars').fill('230');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(rates).toContainText('1 USD = 230 DA');
 
   // Pièce jointe : envoi, ouverture, suppression
-  await page.getByLabel('Type de document').selectOption({ label: 'Reçu' });
+  await choose(page.getByLabel('Type de document'), 'Reçu');
   await page
     .locator('input[type=file]')
     .setInputFiles({ name: 'Billet d’avion.png', mimeType: 'image/png', buffer: PNG });
@@ -97,10 +95,10 @@ test('voyage : budget, change à 250, surcoût de 4,17 %, pièce jointe et annul
   await expect(page.getByText('EXC-0001')).toBeVisible();
   await page.getByRole('button', { name: 'Nouvelle opération' }).click();
   await dialog.getByLabel('Montant remis').fill('60');
-  await dialog.getByLabel('Devise remise').selectOption({ label: 'EUR · euro' });
+  await choose(dialog.getByLabel('Devise remise'), 'EUR · euro');
   await dialog.getByLabel('Montant reçu').fill('3000');
-  await dialog.getByLabel('Devise reçue').selectOption({ label: 'TRY · livre turque' });
-  await dialog.getByLabel('Voyage').selectOption({ index: 1 });
+  await choose(dialog.getByLabel('Devise reçue'), 'TRY · livre turque');
+  await choose(dialog.getByLabel('Voyage'), 1);
   await expect(dialog.getByText('Taux obtenu : 1 TRY = 5 DA')).toBeVisible();
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('region', { name: 'Par devise' })).toContainText(/3\s000 TRY/);
@@ -141,9 +139,9 @@ test('voyages et carnet sur téléphone, tablette et en arabe', async ({ page, r
 
   await page.goto('/trips/new');
   await page.getByLabel('Nom', { exact: true }).fill('Dubaï');
-  await page.getByLabel('Pays').selectOption('AE');
+  await choose(page.getByLabel('Pays'), 'AE');
   await page.getByLabel('Départ', { exact: true }).fill('2026-12-20');
-  await page.getByLabel('Devise principale').selectOption({ label: 'USD · dollar des États-Unis' });
+  await choose(page.getByLabel('Devise principale'), 'USD · dollar des États-Unis');
   await page.getByLabel('Budget total (DA)').fill('500 000');
   await settled('36-mobile-voyage-saisie', 'Nouveau voyage');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
@@ -152,11 +150,9 @@ test('voyages et carnet sur téléphone, tablette et en arabe', async ({ page, r
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Montant remis').fill('23 000');
   await dialog.getByLabel('Montant reçu').fill('100');
-  await dialog.getByLabel('Devise reçue').selectOption({ label: 'USD · dollar des États-Unis' });
+  await choose(dialog.getByLabel('Devise reçue'), 'USD · dollar des États-Unis');
   await expect(dialog.getByText('Taux obtenu : 1 USD = 230 DA')).toBeVisible();
-  await expect(dialog.getByLabel('Voyage').locator('option:checked')).toHaveText(
-    'Dubaï (TRP-0001)'
-  );
+  await expect(dialog.getByLabel('Voyage')).toContainText('Dubaï');
   await expectNoOverflow(page);
   await shot(page, '36-mobile-change-saisie');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();

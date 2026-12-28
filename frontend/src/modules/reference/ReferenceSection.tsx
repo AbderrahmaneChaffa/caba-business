@@ -191,15 +191,7 @@ function ReferenceForm<R extends keyof Items>({
             ...register(name),
           };
           if (options) {
-            return (
-              <SelectField key={name} {...common}>
-                {options.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </SelectField>
-            );
+            return <SelectField key={name} options={options} {...common} />;
           }
           if (decimal) return <DecimalField key={name} {...common} />;
           return (

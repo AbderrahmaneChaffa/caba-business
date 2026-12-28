@@ -8,7 +8,6 @@ import { Modal } from '../../shared/components/Modal';
 import { SelectField } from '../../shared/components/SelectField';
 import { useApiForm } from '../../shared/hooks/useApiForm';
 import { useAll, useMutations } from '../../shared/hooks/useCatalog';
-import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { MANUAL_RATE_TYPES } from '../../shared/types';
 import {
@@ -18,6 +17,8 @@ import {
   textOrNull,
   todayIn,
 } from '../../shared/utils/forms';
+import { CurrencySelect } from '../../shared/components/CurrencySelect';
+import { DateField } from '../../shared/components/DateField';
 
 interface RateFormProps {
   currencyId: string;
@@ -30,7 +31,6 @@ interface RateFormProps {
 
 export function RateForm({ currencyId, date, tripId, onClose }: RateFormProps) {
   const { t } = useI18n();
-  const names = useReferenceNames();
   const { currentWorkspace } = useWorkspace();
   const currencies = useAll('currencies');
   const { save } = useMutations('exchangeRates');
@@ -73,30 +73,19 @@ export function RateForm({ currencyId, date, tripId, onClose }: RateFormProps) {
         {tripId && (
           <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('trip.rateHint')}</p>
         )}
-        <SelectField
-          label={t('common.currency')}
-          key={currencies.data ? 'ready' : 'loading'}
+        <CurrencySelect
+          foreignOnly
           error={errors.currency_id?.message}
           {...register('currency_id')}
-        >
-          <option value="">{t('common.choose')}</option>
-          {currencies.data
-            ?.filter(({ is_base, is_active }) => !is_base && is_active)
-            .map((currency) => (
-              <option key={currency.id} value={currency.id}>
-                {currency.code} · {names.currency(currency)}
-              </option>
-            ))}
-        </SelectField>
+        />
         <div className="grid gap-4 sm:grid-cols-2">
           <DecimalField
             label={t('rate.value', { currency: code ?? t('rate.oneUnit') })}
             error={errors.rate?.message}
             {...register('rate')}
           />
-          <Field
+          <DateField
             label={t('common.date')}
-            type="date"
             max={today}
             error={errors.rate_date?.message}
             {...register('rate_date')}
@@ -106,15 +95,12 @@ export function RateForm({ currencyId, date, tripId, onClose }: RateFormProps) {
           label={t('rate.type')}
           hint={t(`rate.hint.${watch('rate_type')}`)}
           error={errors.rate_type?.message}
+          // Le taux officiel est le même pour tous les voyages
+          options={MANUAL_RATE_TYPES.filter((type) => !tripId || type !== 'official').map(
+            (type) => ({ value: type, label: t(`rate.type.${type}`) })
+          )}
           {...register('rate_type')}
-        >
-          {/* Le taux officiel est le même pour tous les voyages */}
-          {MANUAL_RATE_TYPES.filter((type) => !tripId || type !== 'official').map((type) => (
-            <option key={type} value={type}>
-              {t(`rate.type.${type}`)}
-            </option>
-          ))}
-        </SelectField>
+        />
         <Field
           label={t('rate.source')}
           placeholder={t('rate.sourceExample')}

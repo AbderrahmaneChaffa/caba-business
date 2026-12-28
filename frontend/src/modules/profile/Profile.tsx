@@ -1,3 +1,4 @@
+import { Select } from '../../shared/components/ui/Select';
 import toast from 'react-hot-toast';
 import { z } from 'zod';
 import { authApi, toApiFailure } from '../../services/api';
@@ -85,13 +86,11 @@ function ProfileForm({ user }: { user: User }) {
         <label htmlFor="profile-locale" className="label">
           {t('profile.locale')}
         </label>
-        <select id="profile-locale" className="input h-11 py-0" {...register('locale')}>
-          {LOCALES.map(({ code, name }) => (
-            <option key={code} value={code}>
-              {name}
-            </option>
-          ))}
-        </select>
+        <Select
+          id="profile-locale"
+          options={LOCALES.map(({ code, name }) => ({ value: code, label: name }))}
+          {...register('locale')}
+        />
       </div>
       <Button type="submit" loading={formState.isSubmitting}>
         {t('common.save')}

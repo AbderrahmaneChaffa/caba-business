@@ -1,23 +1,48 @@
-import { forwardRef, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { forwardRef, type TextareaHTMLAttributes } from 'react';
 import { clsx } from 'clsx';
 import { FieldShell, type FieldInfo } from './FieldShell';
+import { Combobox, type ComboboxProps } from './ui/Combobox';
+import { MultiSelect, type MultiSelectProps } from './ui/MultiSelect';
+import { Select, type SelectProps } from './ui/Select';
+import type { ControlHandle } from './ui/useControl';
 
-/** Liste native : clavier, recherche et affichage du téléphone sont ceux que l'utilisateur connaît. */
-export const SelectField = forwardRef<
-  HTMLSelectElement,
-  SelectHTMLAttributes<HTMLSelectElement> & FieldInfo
->(function SelectField({ label, error, hint, className, children, ...props }, ref) {
+type Managed = 'id' | 'label' | 'invalid' | 'aria-describedby';
+
+/** Liste courte et fermée : statut, type, raison. */
+export const SelectField = forwardRef<ControlHandle, Omit<SelectProps, Managed> & FieldInfo>(
+  function SelectField({ label, error, hint, className, ...props }, ref) {
+    return (
+      <FieldShell label={label} error={error} hint={hint} className={className}>
+        {({ 'aria-invalid': invalid, ...control }) => (
+          <Select ref={ref} invalid={invalid} {...control} {...props} />
+        )}
+      </FieldShell>
+    );
+  }
+);
+
+/** Liste longue ou venue de l'API, avec recherche : pays, devise, fournisseur, client, voyage. */
+export const ComboboxField = forwardRef<ControlHandle, Omit<ComboboxProps, Managed> & FieldInfo>(
+  function ComboboxField({ label, error, hint, className, ...props }, ref) {
+    return (
+      <FieldShell label={label} error={error} hint={hint} className={className}>
+        {({ 'aria-invalid': invalid, ...control }) => (
+          <Combobox ref={ref} label={label} invalid={invalid} {...control} {...props} />
+        )}
+      </FieldShell>
+    );
+  }
+);
+
+/** Plusieurs choix dans une même liste. */
+export const MultiSelectField = forwardRef<
+  ControlHandle<string[]>,
+  Omit<MultiSelectProps, Managed> & FieldInfo
+>(function MultiSelectField({ label, error, hint, className, ...props }, ref) {
   return (
     <FieldShell label={label} error={error} hint={hint} className={className}>
-      {(control) => (
-        <select
-          ref={ref}
-          className={clsx('input h-11 py-0', error && 'input-error')}
-          {...control}
-          {...props}
-        >
-          {children}
-        </select>
+      {({ 'aria-invalid': invalid, ...control }) => (
+        <MultiSelect ref={ref} label={label} invalid={invalid} {...control} {...props} />
       )}
     </FieldShell>
   );

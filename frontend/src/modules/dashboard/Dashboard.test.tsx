@@ -12,6 +12,7 @@ import {
   type FakeRequest,
 } from '../../test/fakeApi';
 import { openSession, renderApp, resetBrowser, storedSession } from '../../test/renderApp';
+import { choose } from '../../test/choose';
 
 describe('tableau de bord', () => {
   beforeEach(() => {
@@ -222,7 +223,7 @@ describe('profil', () => {
     const name = await screen.findByLabelText('Nom complet');
     await user.clear(name);
     await user.type(name, 'Amina B.');
-    await user.selectOptions(screen.getByLabelText('Langue de l’interface et des e-mails'), 'en');
+    await choose(user, screen.getByLabelText('Langue de l’interface et des e-mails'), 'en');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     expect(await screen.findByText('Profile saved.')).toBeInTheDocument();

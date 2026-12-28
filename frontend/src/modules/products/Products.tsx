@@ -15,9 +15,12 @@ import { usePermissions } from '../../shared/hooks/usePermissions';
 import { useReferenceNames } from '../../shared/hooks/useReferenceNames';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import type { Product } from '../../shared/types';
+import { FilterCombobox } from '../../shared/components/Filters';
+import { useOptionBuilders } from '../../shared/hooks/useOptionBuilders';
 
 export function Products() {
   const { t, formatNumber } = useI18n();
+  const option = useOptionBuilders();
   const can = usePermissions();
   const names = useReferenceNames();
   const { get, set, page } = useListParams();
@@ -72,33 +75,22 @@ export function Products() {
       />
       <div className="flex flex-wrap gap-3">
         <SearchField label={t('product.search')} value={search ?? ''} onSearch={onSearch} />
-        <select
-          aria-label={t('product.category')}
-          value={category ?? ''}
-          onChange={(event) => set({ category_id: event.target.value })}
-          className="input h-11 w-auto max-w-full py-0"
-        >
-          <option value="">{t('product.allCategories')}</option>
-          {categories.data?.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
+        <FilterCombobox
+          label={t('product.category')}
+          all={t('product.allCategories')}
+          value={category}
+          source={categories}
+          options={(categories.data ?? []).map(({ id, name }) => ({ value: id, label: name }))}
+          onChange={(category_id) => set({ category_id })}
+        />
         {suppliers.data && suppliers.data.length > 0 && (
-          <select
-            aria-label={t('product.supplier')}
-            value={supplier ?? ''}
-            onChange={(event) => set({ supplier_id: event.target.value })}
-            className="input h-11 w-auto max-w-full py-0"
-          >
-            <option value="">{t('product.allSuppliers')}</option>
-            {suppliers.data.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
+          <FilterCombobox
+            label={t('product.supplier')}
+            all={t('product.allSuppliers')}
+            value={supplier}
+            options={suppliers.data.map(option.named)}
+            onChange={(supplier_id) => set({ supplier_id })}
+          />
         )}
         <StatusFilter value={isActive} onChange={(value) => set({ is_active: value })} />
       </div>
