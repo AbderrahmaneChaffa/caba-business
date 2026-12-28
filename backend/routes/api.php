@@ -173,6 +173,16 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
         });
 
         Route::get('/activity', \App\Http\Controllers\Api\ActivityController::class)->middleware('permission:view_audit_logs')->name('activity');
+
+        // Notifications (phase 13) : chacun lit et regle les siennes, quel que soit son role
+        Route::controller(\App\Http\Controllers\Api\NotificationController::class)->prefix('notifications')->name('notifications.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/count', 'count')->name('count');
+            Route::put('/read', 'readAll')->name('read-all');
+            Route::get('/preferences', 'preferences')->name('preferences');
+            Route::put('/preferences', 'updatePreferences')->name('preferences.update');
+            Route::put('/{notification}/read', 'read')->whereUuid('notification')->name('read');
+        });
     });
 
     // ========================================================================

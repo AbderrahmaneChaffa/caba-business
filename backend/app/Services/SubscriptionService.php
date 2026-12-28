@@ -33,7 +33,7 @@ class SubscriptionService
 {
     public const DISK = 'private';
 
-    public function __construct(private readonly PlanLimits $limits, private readonly PaymentProvider $provider)
+    public function __construct(private readonly PlanLimits $limits, private readonly PaymentProvider $provider, private readonly Notifier $notifier)
     {
     }
 
@@ -426,6 +426,7 @@ class SubscriptionService
     /** @param  array<string, mixed>  $details */
     private function tell(Workspace $workspace, string $kind, array $details = []): void
     {
+        $this->notifier->tell($workspace->id, 'subscription', ['kind' => $kind, ...$details]);
         $owner = $workspace->owner;
         // Aucune boite aux lettres n'existe pour les comptes de demonstration
         if ($owner && !str_ends_with($owner->email, '@' . DemoAccounts::DOMAIN)) {

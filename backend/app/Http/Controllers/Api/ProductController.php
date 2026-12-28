@@ -9,6 +9,7 @@ use App\Http\Resources\ProductResource;
 use App\Models\Currency;
 use App\Models\InventoryBatch;
 use App\Models\Product;
+use App\Models\PurchaseItem;
 use App\Models\Unit;
 use App\Models\Workspace;
 use App\Rules\InWorkspace;
@@ -66,13 +67,24 @@ class ProductController extends Controller
     /** Produits actifs qui correspondent a une recherche, avec de quoi remplir une ligne d'achat ou de vente. */
     public function options(Request $request): AnonymousResourceCollection
     {
-        $search = $request->validate(['search' => ['nullable', 'string', 'max:100']])['search'] ?? null;
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            // Les plus recemment achetes ou ajoutes, gardes sur l'appareil pour saisir sans connexion
+            'recent' => ['nullable', 'integer', 'min:1', 'max:500'],
+        ]);
+        $search = $filters['search'] ?? null;
+        $recent = $filters['recent'] ?? null;
+        $lastPurchases = fn () => PurchaseItem::query()->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->groupBy('purchase_items.product_id')->select('purchase_items.product_id')->selectRaw('max(purchases.order_date) as last_purchase');
 
         return ProductResource::collection(
             Product::with(['baseUnit', 'packagings.unit', 'variants' => fn ($query) => $query->where('is_active', true)])
                 ->where('is_active', true)
                 ->when($search, fn ($query) => $this->search($query, $search, ['name', 'name_fr', 'name_ar', 'code', 'barcode']))
-                ->orderBy('name')->orderBy('id')->limit(20)->get()
+                ->when($recent, fn ($query) => $query->select('products.*')
+                    ->leftJoinSub($lastPurchases(), 'bought', 'bought.product_id', '=', 'products.id')
+                    ->orderByRaw('greatest(bought.last_purchase, products.created_at::date) desc'))
+                ->orderBy('name')->orderBy('products.id')->limit($recent ?? 20)->get()
         );
     }
 

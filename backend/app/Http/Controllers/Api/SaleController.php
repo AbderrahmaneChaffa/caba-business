@@ -56,11 +56,15 @@ class SaleController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $data = $this->validated($request);
-        $data['sale_date'] ??= $this->today();
-        $data['currency_id'] = Currency::where('code', 'DZD')->value('id');
+        $sale = $this->once($request, Sale::class, function () use ($request) {
+            $data = $this->validated($request);
+            $data['sale_date'] ??= $this->today();
+            $data['currency_id'] = Currency::where('code', 'DZD')->value('id');
 
-        return $this->resource($this->save(null, $data, $request))->response()->setStatusCode(201);
+            return $this->save(null, $data, $request);
+        });
+
+        return $this->resource($sale)->response()->setStatusCode(201);
     }
 
     public function show(Workspace $workspace, string $sale): SaleResource
@@ -123,10 +127,14 @@ class SaleController extends Controller
     /** Argent recu, ou rendu au client apres un retour. */
     public function pay(Request $request, Workspace $workspace, string $sale): JsonResponse
     {
-        $data = $request->validate(['type' => ['sometimes', 'in:payment,refund'], ...$this->paymentRules()]);
-        $data['payment_date'] ??= $this->today();
+        $sale = $this->once($request, Sale::class, function () use ($request, $sale) {
+            $data = $request->validate(['type' => ['sometimes', 'in:payment,refund'], ...$this->paymentRules()]);
+            $data['payment_date'] ??= $this->today();
 
-        return $this->resource($this->sales->pay($sale, $data, $request->user()))->response()->setStatusCode(201);
+            return $this->sales->pay($sale, $data, $request->user());
+        });
+
+        return $this->resource($sale)->response()->setStatusCode(201);
     }
 
     public function cancelPayment(Request $request, Workspace $workspace, string $sale, string $payment): SaleResource

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SaleResource;
+use App\Models\Sale;
 use App\Models\SaleReturn;
 use App\Models\Workspace;
 use App\Rules\InWorkspace;
@@ -21,6 +22,21 @@ class SaleReturnController extends Controller
     }
 
     public function store(Request $request, Workspace $workspace, string $sale): JsonResponse
+    {
+        $sale = $this->once($request, Sale::class, fn () => $this->returns->create($sale, $this->validated($request), $request->user()));
+
+        return SaleResource::detailed($sale)->response()->setStatusCode(201);
+    }
+
+    public function cancel(Request $request, Workspace $workspace, string $sale, string $return): SaleResource
+    {
+        $reason = $request->validate(['reason' => ['required', 'string', 'max:500']])['reason'];
+
+        return SaleResource::detailed($this->returns->cancel($sale, $return, $reason, $request->user()));
+    }
+
+    /** @return array<string, mixed> */
+    private function validated(Request $request): array
     {
         $data = $request->validate([
             'return_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:' . $this->today()],
@@ -43,13 +59,6 @@ class SaleReturnController extends Controller
             throw new ApiException(403, 'ACCESS_DENIED', 'This action requires the following permission: manage_sale_payments');
         }
 
-        return SaleResource::detailed($this->returns->create($sale, $data, $request->user()))->response()->setStatusCode(201);
-    }
-
-    public function cancel(Request $request, Workspace $workspace, string $sale, string $return): SaleResource
-    {
-        $reason = $request->validate(['reason' => ['required', 'string', 'max:500']])['reason'];
-
-        return SaleResource::detailed($this->returns->cancel($sale, $return, $reason, $request->user()));
+        return $data;
     }
 }

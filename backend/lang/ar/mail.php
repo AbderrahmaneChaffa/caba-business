@@ -76,4 +76,21 @@ return [
             'next' => 'يمكنك إرسال إثبات آخر من صفحة الاشتراك.',
         ],
     ],
+    'summary' => [
+        'subject' => 'ملخص الصباح · :workspace',
+        'intro' => 'هذا ما يحتاج إلى انتباهك في « :workspace ».',
+        'action' => 'عرض إشعاراتي',
+        'stop' => 'يصلك هذا الملخص لأنك طلبته. يمكنك إيقافه من الإشعارات > اختياراتي.',
+        'dinar' => 'دج',
+        'expense_submitted' => 'مصروف ينتظر الموافقة: :code، :amount، أدخله :by.',
+        'expense_decided' => [
+            'approved' => 'وافق :by على مصروفك :code (:amount).',
+            'rejected' => 'رفض :by مصروفك :code (:amount). السبب: :reason',
+            'cancelled' => 'ألغى :by مصروفك :code (:amount). السبب: :reason',
+        ],
+        'late_customers' => 'مبيعات تجاوزت أجل الدفع: :count، بمبلغ :total للتحصيل (:names).',
+        'late_purchases' => 'مشتريات منتظرة لم تصل بعد: :count (:names).',
+        'low_stock' => 'منتجات عند حد التنبيه أو دونه: :count (:names).',
+        'member_joined' => 'انضم :name إلى الفريق.',
+    ],
 ];

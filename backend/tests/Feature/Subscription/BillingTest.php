@@ -174,7 +174,8 @@ test('une periode finie laisse sept jours, puis tout se lit mais rien ne s enreg
 test('un essai fini ferme toutes les ecritures et aucune lecture', function () {
     $this->travel(15)->days();
     $role = Role::where('name', 'staff')->whereNull('workspace_id')->sole()->id;
-    $open = ['subscription', 'payments', 'switch', 'members', 'invitations', 'support-accesses'];
+    // « notifications » : marquer les siennes comme lues ne change rien a l'activite de l'espace
+    $open = ['subscription', 'payments', 'switch', 'members', 'invitations', 'support-accesses', 'notifications'];
     $checked = ['read' => 0, 'write' => 0];
 
     foreach (Route::getRoutes() as $route) {

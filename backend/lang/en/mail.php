@@ -76,4 +76,21 @@ return [
             'next' => 'You can send another one from the Subscription page.',
         ],
     ],
+    'summary' => [
+        'subject' => 'Your morning summary · :workspace',
+        'intro' => 'Here is what needs your attention in “:workspace”.',
+        'action' => 'See my notifications',
+        'stop' => 'You receive this summary because you asked for it. You can stop it in Notifications > My choices.',
+        'dinar' => 'DA',
+        'expense_submitted' => 'Expense to approve: :code, :amount, entered by :by.',
+        'expense_decided' => [
+            'approved' => 'Your expense :code (:amount) was approved by :by.',
+            'rejected' => 'Your expense :code (:amount) was rejected by :by. Reason: :reason',
+            'cancelled' => 'Your expense :code (:amount) was cancelled by :by. Reason: :reason',
+        ],
+        'late_customers' => 'Sales past their due date: :count, with :total to collect (:names).',
+        'late_purchases' => 'Purchases expected and not received yet: :count (:names).',
+        'low_stock' => 'Products at or below their alert level: :count (:names).',
+        'member_joined' => ':name joined the team.',
+    ],
 ];

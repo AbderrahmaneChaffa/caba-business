@@ -11,7 +11,7 @@ final class ReadOnlyAccess
     private const ROUTES = [
         'workspaces.subscription.*', 'workspaces.payments.*', 'workspaces.switch', 'workspaces.destroy',
         'workspaces.members.update', 'workspaces.members.destroy', 'workspaces.invitations.destroy',
-        'workspaces.support-accesses.update', 'user.*', 'auth.*',
+        'workspaces.support-accesses.update', 'workspaces.notifications.*', 'user.*', 'auth.*',
     ];
 
     /** Permissions qui servent aussi a consulter : les autres disparaissent de l'interface. */

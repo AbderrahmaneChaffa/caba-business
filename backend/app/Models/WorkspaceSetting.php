@@ -22,6 +22,7 @@ class WorkspaceSetting extends Model
         'integration_settings',
         'ai_settings',
         'custom_fields',
+        'alert_state',
     ];
 
     protected $casts = [
@@ -35,6 +36,7 @@ class WorkspaceSetting extends Model
         'integration_settings' => 'array',
         'ai_settings' => 'array',
         'custom_fields' => 'array',
+        'alert_state' => 'array',
     ];
 
     public function workspace(): BelongsTo

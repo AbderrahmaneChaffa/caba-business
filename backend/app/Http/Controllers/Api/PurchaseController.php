@@ -54,9 +54,9 @@ class PurchaseController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $data = $this->validated($request);
+        $purchase = $this->once($request, Purchase::class, fn () => $this->save(null, $this->validated($request), $request));
 
-        return $this->resource($this->save(null, $data, $request))->response()->setStatusCode(201);
+        return $this->resource($purchase)->response()->setStatusCode(201);
     }
 
     public function show(Workspace $workspace, string $purchase): PurchaseResource
@@ -110,7 +110,7 @@ class PurchaseController extends Controller
 
     public function pay(Request $request, Workspace $workspace, string $purchase): JsonResponse
     {
-        $data = $request->validate([
+        $rules = [
             'payment_method_id' => ['required', ...InWorkspace::shared('payment_methods')],
             'currency_id' => ['required', ...InWorkspace::shared('currencies')],
             'amount' => ['required', 'decimal:0,6', 'gt:0', 'lt:1000000000000'],
@@ -119,9 +119,10 @@ class PurchaseController extends Controller
             'payment_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:' . $this->today()],
             'reference' => ['nullable', 'string', 'max:150'],
             'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
+        ];
+        $purchase = $this->once($request, Purchase::class, fn () => $this->purchases->pay($purchase, $request->validate($rules), $request->user()));
 
-        return $this->resource($this->purchases->pay($purchase, $data, $request->user()))->response()->setStatusCode(201);
+        return $this->resource($purchase)->response()->setStatusCode(201);
     }
 
     public function cancelPayment(Request $request, Workspace $workspace, string $purchase, string $payment): PurchaseResource

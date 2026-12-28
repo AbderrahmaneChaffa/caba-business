@@ -37,7 +37,7 @@ class StockTransferController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate([
+        $rules = [
             'from_warehouse_id' => ['required', ...InWorkspace::owned('warehouses', true)],
             'to_warehouse_id' => ['required', 'different:from_warehouse_id', ...InWorkspace::owned('warehouses', true)],
             'transfer_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:' . $this->today()],
@@ -50,9 +50,10 @@ class StockTransferController extends Controller
             'items.*.variant_id' => ['nullable', 'uuid'],
             'items.*.unit_id' => ['nullable', ...InWorkspace::shared('units')],
             'items.*.quantity' => ['required', 'decimal:0,6', 'gt:0', 'lt:1000000000'],
-        ]);
+        ];
+        $transfer = $this->once($request, InventoryTransfer::class, fn () => $this->stock->transfer($request->validate($rules), $request->user()));
 
-        return $this->resource($this->stock->transfer($data, $request->user()))->response()->setStatusCode(201);
+        return $this->resource($transfer)->response()->setStatusCode(201);
     }
 
     public function receive(Request $request, Workspace $workspace, string $transfer): StockTransferResource

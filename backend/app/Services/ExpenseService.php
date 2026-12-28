@@ -26,6 +26,7 @@ class ExpenseService
         private readonly ExchangeRateService $rates,
         private readonly CostUpdater $costs,
         private readonly CodeGenerator $codes,
+        private readonly Notifier $notifier,
     ) {
     }
 
@@ -42,6 +43,7 @@ class ExpenseService
                 $expense->ensureStatus('submitted', 'approved', 'rejected');
             }
             $before = $expense->only(['trip_id', 'purchase_id']);
+            $wasStatus = $expense->exists ? $expense->status : null; // « submitted » est aussi la valeur par defaut
 
             $expense->fill(Arr::except($data, ['exchange_rate', 'parts']));
             $this->attach($expense);
@@ -66,6 +68,7 @@ class ExpenseService
                 'rejected_by' => null, 'rejected_at' => null, 'rejection_reason' => null,
             ]);
             $expense->save();
+            $this->tell($expense, $wasStatus, $user);
 
             return $this->refresh($expense, $before);
         });
@@ -90,12 +93,12 @@ class ExpenseService
 
     public function approve(string $id, User $user): Expense
     {
-        return $this->change($id, ['submitted', 'rejected'], fn (Expense $expense) => $this->approval($expense, $user));
+        return $this->change($id, $user, ['submitted', 'rejected'], fn (Expense $expense) => $this->approval($expense, $user));
     }
 
     public function reject(string $id, string $reason, User $user): Expense
     {
-        return $this->change($id, ['submitted'], fn () => [
+        return $this->change($id, $user, ['submitted'], fn () => [
             'status' => 'rejected', 'rejected_by' => $user->id, 'rejected_at' => now(), 'rejection_reason' => $reason,
         ]);
     }
@@ -103,7 +106,7 @@ class ExpenseService
     /** Une depense approuvee ne s'efface pas : elle s'annule et reste visible. */
     public function cancel(string $id, string $reason, User $user): Expense
     {
-        return $this->change($id, ['approved'], fn () => [
+        return $this->change($id, $user, ['approved'], fn () => [
             'status' => 'cancelled', 'cancelled_by' => $user->id, 'cancelled_at' => now(), 'cancel_reason' => $reason,
         ]);
     }
@@ -160,14 +163,35 @@ class ExpenseService
     }
 
     /** @param  list<string>  $from */
-    private function change(string $id, array $from, \Closure $changes): Expense
+    private function change(string $id, User $user, array $from, \Closure $changes): Expense
     {
-        return $this->transaction($id, [], function (Expense $expense) use ($from, $changes) {
+        return $this->transaction($id, [], function (Expense $expense) use ($user, $from, $changes) {
             $expense->ensureStatus(...$from);
+            $wasStatus = $expense->status;
             $expense->update($changes($expense));
+            $this->tell($expense, $wasStatus, $user);
 
             return $this->refresh($expense);
         });
+    }
+
+    /** Ceux qui approuvent apprennent qu'une depense attend ; son auteur, ce qu'elle devient. */
+    private function tell(Expense $expense, ?string $wasStatus, User $by): void
+    {
+        if ($expense->status === $wasStatus) {
+            return;
+        }
+        $facts = [
+            'expense_id' => $expense->id, 'code' => $expense->code, 'by' => $by->name,
+            'amount' => (string) $expense->amount, 'currency' => Currency::whereKey($expense->currency_id)->value('code'),
+        ];
+        if ($expense->status === 'submitted') {
+            $this->notifier->tell($expense->workspace_id, 'expense_submitted', $facts, except: $by->id);
+        } elseif ($expense->created_by && $expense->created_by !== $by->id) {
+            $this->notifier->tell($expense->workspace_id, 'expense_decided', [
+                ...$facts, 'decision' => $expense->status, 'reason' => $expense->rejection_reason ?? $expense->cancel_reason,
+            ], only: $expense->created_by);
+        }
     }
 
     /** @return array<string, mixed> */

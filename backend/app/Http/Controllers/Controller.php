@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\OnceOnly;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Bus\DispatchesJobs;
@@ -34,6 +37,21 @@ class Controller extends BaseController
                 'details' => $errors,
             ],
         ], 422);
+    }
+
+    /**
+     * Saisie qui ne doit compter qu'une fois, meme envoyee deux fois. La validation fait partie de l'ecriture :
+     * au second envoi, un code deja utilise n'est pas une erreur.
+     *
+     * @template T of Model
+     *
+     * @param  class-string<T>  $model
+     * @param  Closure(): T  $write
+     * @return T
+     */
+    protected function once(Request $request, string $model, Closure $write): Model
+    {
+        return app(OnceOnly::class)->run($request, $model, $write);
     }
 
     protected function perPage(Request $request): int

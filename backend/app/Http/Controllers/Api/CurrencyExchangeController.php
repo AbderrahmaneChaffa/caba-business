@@ -48,7 +48,7 @@ class CurrencyExchangeController extends Controller
         $base = $this->rates->base();
         $request->mergeIfMissing(['paid_currency_id' => $base->id]);
 
-        $data = $request->validate([
+        $rules = [
             'trip_id' => ['nullable', ...InWorkspace::owned('trips', true)],
             'exchange_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:' . $this->today()],
             'paid_currency_id' => ['required', ...InWorkspace::shared('currencies')],
@@ -60,9 +60,8 @@ class CurrencyExchangeController extends Controller
             'official_rate' => ['nullable', 'decimal:0,8', 'gt:0', 'lt:1000000000'],
             'provider' => ['nullable', 'string', 'max:150'],
             'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        $exchange = $this->notebook->record($data, $request->user());
+        ];
+        $exchange = $this->once($request, CurrencyExchange::class, fn () => $this->notebook->record($request->validate($rules), $request->user()));
 
         return (new CurrencyExchangeResource($exchange->refresh()->load(self::RELATIONS)))->response()->setStatusCode(201);
     }

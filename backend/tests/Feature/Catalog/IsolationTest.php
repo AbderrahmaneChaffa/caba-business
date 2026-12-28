@@ -215,6 +215,9 @@ test('toute route d\'un espace exige connexion, appartenance et permission decla
     $withoutPermission = [
         'currencies.index', 'payment-methods.index', 'units.index',
         'workspaces.show', 'workspaces.destroy', 'workspaces.switch',
+        // Chacun lit et regle ses propres notifications : NotificationTest verifie que celles d'un autre restent fermees
+        'workspaces.notifications.index', 'workspaces.notifications.count', 'workspaces.notifications.read', 'workspaces.notifications.read-all',
+        'workspaces.notifications.preferences', 'workspaces.notifications.preferences.update',
     ];
 
     $routes = collect(Route::getRoutes())->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/workspaces/{workspace}'));

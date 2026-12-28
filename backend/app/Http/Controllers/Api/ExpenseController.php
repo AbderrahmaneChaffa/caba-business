@@ -53,7 +53,9 @@ class ExpenseController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        return $this->resource($this->save(null, $request))->response()->setStatusCode(201);
+        $expense = $this->once($request, Expense::class, fn () => $this->save(null, $request));
+
+        return $this->resource($expense)->response()->setStatusCode(201);
     }
 
     public function show(Workspace $workspace, string $expense): ExpenseResource

@@ -8,6 +8,7 @@ use App\Models\PlatformLog;
 use App\Models\SupportAccess;
 use App\Models\Workspace;
 use App\Notifications\SupportAccessRequested;
+use App\Services\Notifier;
 use App\Services\WorkspaceInspector;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,11 +20,11 @@ use Illuminate\Support\Facades\DB;
  */
 class SupportController extends Controller
 {
-    public function store(Request $request, Workspace $workspace): JsonResponse
+    public function store(Request $request, Workspace $workspace, Notifier $notifier): JsonResponse
     {
         $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:500']]);
 
-        $access = DB::transaction(function () use ($request, $workspace, $data) {
+        $access = DB::transaction(function () use ($request, $workspace, $data, $notifier) {
             Workspace::whereKey($workspace->id)->lock('for no key update')->first();
             $this->closeExpired($workspace);
             if (SupportAccess::where('workspace_id', $workspace->id)->whereIn('status', ['pending', 'approved'])->exists()) {
@@ -31,6 +32,7 @@ class SupportController extends Controller
             }
             $access = SupportAccess::create(['workspace_id' => $workspace->id, 'requested_by' => $request->user()->id, 'reason' => $data['reason']]);
             PlatformLog::record(PlatformLog::ADMIN, 'support_requested', $access, reason: $data['reason']);
+            $notifier->tell($workspace->id, 'support_requested', ['reason' => $data['reason']]);
 
             return $access;
         });

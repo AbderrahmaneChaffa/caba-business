@@ -76,4 +76,21 @@ return [
             'next' => 'Vous pouvez en envoyer un autre depuis la page Abonnement.',
         ],
     ],
+    'summary' => [
+        'subject' => 'Votre résumé du matin · :workspace',
+        'intro' => 'Voici ce qui demande votre attention dans « :workspace ».',
+        'action' => 'Voir mes notifications',
+        'stop' => 'Vous recevez ce résumé parce que vous l\'avez demandé. Vous pouvez l\'arrêter dans Notifications > Mes choix.',
+        'dinar' => 'DA',
+        'expense_submitted' => 'Dépense à approuver : :code, :amount, saisie par :by.',
+        'expense_decided' => [
+            'approved' => 'Votre dépense :code (:amount) a été approuvée par :by.',
+            'rejected' => 'Votre dépense :code (:amount) a été refusée par :by. Motif : :reason',
+            'cancelled' => 'Votre dépense :code (:amount) a été annulée par :by. Motif : :reason',
+        ],
+        'late_customers' => 'Ventes dont l\'échéance est passée : :count, soit :total à encaisser (:names).',
+        'late_purchases' => 'Achats attendus et pas encore reçus : :count (:names).',
+        'low_stock' => 'Produits au seuil d\'alerte ou en dessous : :count (:names).',
+        'member_joined' => ':name a rejoint l\'équipe.',
+    ],
 ];

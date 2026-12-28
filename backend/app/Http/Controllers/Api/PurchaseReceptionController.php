@@ -28,7 +28,7 @@ class PurchaseReceptionController extends Controller
 
     public function store(Request $request, Workspace $workspace, string $purchase): JsonResponse
     {
-        $data = $request->validate([
+        $rules = [
             'received_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:' . $this->today()],
             'warehouse_id' => ['nullable', ...InWorkspace::owned('warehouses', true)],
             'notes' => ['nullable', 'string', 'max:1000'],
@@ -37,9 +37,10 @@ class PurchaseReceptionController extends Controller
             'items.*.purchase_item_id' => ['required', 'uuid', 'distinct'],
             'items.*.unit_id' => ['nullable', 'uuid'],
             'items.*.quantity' => ['required', 'decimal:0,6', 'gte:0', 'lt:1000000000'],
-        ]);
+        ];
+        $purchase = $this->once($request, Purchase::class, fn () => $this->receptions->receive($purchase, $request->validate($rules), $request->user()));
 
-        return $this->list($this->receptions->receive($purchase, $data, $request->user()))->response()->setStatusCode(201);
+        return $this->list($purchase)->response()->setStatusCode(201);
     }
 
     public function cancel(Request $request, Workspace $workspace, string $purchase, string $reception): AnonymousResourceCollection

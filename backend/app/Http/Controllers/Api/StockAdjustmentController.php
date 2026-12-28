@@ -36,7 +36,7 @@ class StockAdjustmentController extends Controller
     public function store(Request $request, StockService $stock): JsonResponse
     {
         $type = $request->input('type');
-        $data = $request->validate([
+        $rules = [
             'warehouse_id' => ['nullable', ...InWorkspace::owned('warehouses', true)],
             'product_id' => ['required', ...InWorkspace::owned('products', true)],
             'variant_id' => ['nullable', 'uuid'],
@@ -48,8 +48,8 @@ class StockAdjustmentController extends Controller
             'unit_cost' => ['nullable', 'prohibited_if:type,decrease', 'decimal:0,6', 'gte:0', 'lt:1000000000'],
             'adjustment_date' => ['sometimes', 'required', 'date_format:Y-m-d', 'before_or_equal:' . $this->today()],
             'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
-        $adjustment = $stock->adjust(['adjustment_date' => $this->today(), ...$data], $request->user());
+        ];
+        $adjustment = $this->once($request, InventoryAdjustment::class, fn () => $stock->adjust(['adjustment_date' => $this->today(), ...$request->validate($rules)], $request->user()));
 
         return (new StockAdjustmentResource($adjustment->refresh()->load(self::RELATIONS)))->response()->setStatusCode(201);
     }
