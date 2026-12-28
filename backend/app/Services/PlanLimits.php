@@ -3,12 +3,12 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
-use App\Models\Document;
 use App\Models\Plan;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Limites de l'offre souscrite. Sans abonnement, celles de l'offre gratuite s'appliquent.
@@ -33,9 +33,16 @@ class PlanLimits
     {
         $maximum = $this->maximum('max_storage_mb');
 
-        if ($maximum !== null && Document::sum('file_size') + $bytes > $maximum * 1024 * 1024) {
+        if ($maximum !== null && self::storageOf(CurrentWorkspace::id()) + $bytes > $maximum * 1024 * 1024) {
             throw new ApiException(403, 'QUOTA_EXCEEDED', "Your plan allows {$maximum} MB of files.");
         }
+    }
+
+    /** Octets occupes par les pieces jointes et les photos des produits. */
+    public static function storageOf(string $workspaceId): int
+    {
+        return (int) DB::table('documents')->where('workspace_id', $workspaceId)->sum('file_size')
+            + (int) DB::table('product_images')->where('workspace_id', $workspaceId)->sum('file_size');
     }
 
     /**

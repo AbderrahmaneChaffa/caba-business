@@ -26,8 +26,18 @@ final class RowSecurity
         DB::statement("create policy common_rows on {$table} for select using (workspace_id is null)");
     }
 
+    /**
+     * Ouvre aussi certaines lignes aux visiteurs de Caba Market, en lecture seule. Sans cela, une table
+     * protegee est vide pour eux.
+     */
+    public static function publish(string $table, string $condition): void
+    {
+        DB::statement("create policy market_rows on {$table} for select using ((select app_market()) and ({$condition}))");
+    }
+
     public static function release(string $table): void
     {
+        DB::statement("drop policy if exists market_rows on {$table}");
         DB::statement("drop policy if exists workspace_rows on {$table}");
         DB::statement("drop policy if exists common_rows on {$table}");
         DB::statement("alter table {$table} disable row level security");

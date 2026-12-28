@@ -326,6 +326,26 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 - Un seul serveur, sans relève automatique. S'il tombe, on réinstalle et on restaure.
 - Recopier les sauvegardes sur une autre machine reste à mettre en place par la personne qui gère le serveur.
 
+## Version 1.2 : Caba Market
+
+La place de marché publique, posée sur les produits, le stock et les ventes existants. [Conception, règles et décisions à prendre](docs/CABA_MARKET.md).
+
+| # | Étape | État |
+|---|---|---|
+| 1 | Architecture | Terminée |
+| 2 | Boutiques | Terminée |
+| 3 | Publication des produits | Terminée |
+| 4 | Interface publique | En cours |
+| 5 | Recherche et navigation | En cours |
+| 6 | Panier et commandes | À faire |
+| 7 | Stock et ventes | À faire |
+| 8 | Espace client | À faire |
+| 9 | Administration | À faire |
+| 10 | Livraison et paiements | À faire |
+| 11 | Sécurité, performances, ergonomie | À faire |
+
+Une étape est terminée quand ses tests passent et que son parcours a été fait dans un navigateur.
+
 ## Après la version 1.0
 
 Rien de ceci n'est commencé. L'ordre dépendra de vos premiers clients.

@@ -13,6 +13,7 @@ import {
   ShoppingBag,
   ShoppingCart,
   Sparkles,
+  Store,
   TrendingUp,
   Truck,
   Users,
@@ -51,6 +52,12 @@ export const OPEN_MODULES: OpenModule[] = [
   },
   { label: 'module.expenses', href: '/expenses', icon: Receipt, permissions: ['view_expenses'] },
   { label: 'module.sales', href: '/sales', icon: ShoppingCart, permissions: ['view_sales'] },
+  {
+    label: 'module.store',
+    href: '/store',
+    icon: Store,
+    permissions: ['manage_store', 'manage_listings', 'view_market_orders'],
+  },
   {
     label: 'module.invoices',
     href: '/invoices',

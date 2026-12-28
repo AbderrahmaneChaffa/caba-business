@@ -45,6 +45,8 @@ class AuditLog extends Model
         Role::class => 'role',
         Subscription::class => 'subscription',
         PaymentProof::class => 'subscriptionPayment',
+        Store::class => 'store',
+        Listing::class => 'listing',
         'workspace' => 'workspace',
     ];
 

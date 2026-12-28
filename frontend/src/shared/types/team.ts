@@ -74,6 +74,8 @@ export const ACTIVITY_TYPES = [
   'subscription',
   'subscriptionPayment',
   'report',
+  'store',
+  'listing',
 ] as const;
 
 export interface Activity {

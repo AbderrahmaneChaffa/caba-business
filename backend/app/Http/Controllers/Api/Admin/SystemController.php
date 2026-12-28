@@ -43,7 +43,7 @@ class SystemController extends Controller
             ],
             'queue' => ['pending' => rescue(fn () => Queue::size(), null, false), 'failed' => DB::table('failed_jobs')->count()],
             'database_mb' => (int) round(DB::scalar('select pg_database_size(current_database())') / 1024 / 1024),
-            'documents_mb' => (int) ceil(DB::table('documents')->sum('file_size') / 1024 / 1024),
+            'documents_mb' => (int) ceil((DB::table('documents')->sum('file_size') + DB::table('product_images')->sum('file_size')) / 1024 / 1024),
             'disk_free_gb' => (int) floor((disk_free_space(storage_path()) ?: 0) / 1024 ** 3),
             'migrations' => ['applied' => $applied, 'pending' => max(0, count(glob(database_path('migrations/*.php'))) - $applied)],
             'versions' => ['php' => PHP_VERSION, 'laravel' => app()->version()],
@@ -91,10 +91,14 @@ class SystemController extends Controller
             // Chiffres, lettres et espaces : un RIB, un RIP ou un numero CCP avec sa cle
             'transfer_account' => ['sometimes', 'nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9 \/-]+$/'],
             'transfer_note' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'market_open' => ['sometimes', 'boolean'],
+            'market_review_stores' => ['sometimes', 'boolean'],
+            'market_review_listings' => ['sometimes', 'boolean'],
+            'market_order_hours' => ['sometimes', 'integer', 'between:1,720'],
         ]);
         DB::transaction(function () use ($data) {
             $before = SystemSetting::current();
-            SystemSetting::store([...$data, ...array_map('boolval', Arr::only($data, ['registrations_open', 'ai_enabled']))]);
+            SystemSetting::store([...$data, ...array_map('boolval', Arr::only($data, ['registrations_open', 'ai_enabled', 'market_open', 'market_review_stores', 'market_review_listings']))]);
             $after = SystemSetting::current();
             if ($changed = array_diff_assoc(array_map('json_encode', $after), array_map('json_encode', $before))) {
                 PlatformLog::record(PlatformLog::ADMIN, 'settings_updated', details: ['before' => array_intersect_key($before, $changed), 'after' => array_intersect_key($after, $changed)]);

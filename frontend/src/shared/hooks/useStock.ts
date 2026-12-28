@@ -81,6 +81,7 @@ export function useStockActions() {
           'expenses',
           'dashboard',
           'profitability',
+          'listings',
         ].map((resource) =>
           queryClient.invalidateQueries({ queryKey: queryKeys.business(workspaceId, resource) })
         )

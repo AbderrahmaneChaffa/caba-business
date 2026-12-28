@@ -104,7 +104,7 @@ export default defineConfig({
         ],
         // Les réponses de l'API ne sont jamais mises en cache : elles contiennent les données
         // d'un espace de travail et survivraient à la déconnexion sur un appareil partagé.
-        navigateFallbackDenylist: [/^\/api\//, /^\/sanctum\//, /^\/health/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/sanctum\//, /^\/health/, /^\/media\//],
       },
     }),
   ],
@@ -127,6 +127,7 @@ export default defineConfig({
     proxy: {
       '/api': { target: 'http://nginx', changeOrigin: true },
       '/sanctum': { target: 'http://nginx', changeOrigin: true },
+      '/media': { target: 'http://nginx', changeOrigin: true },
     },
   },
   build: {

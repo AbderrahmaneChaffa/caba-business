@@ -16,6 +16,7 @@ import { admin } from './modules/admin';
 import { team } from './modules/team';
 import { platform } from './modules/platform';
 import { subscription } from './modules/subscription';
+import { store } from './modules/store';
 import { trips } from './modules/trips';
 
 export const en: Messages = {
@@ -517,6 +518,7 @@ export const en: Messages = {
 
   ...assistant.en,
   ...trips.en,
+  ...store.en,
   ...inventory.en,
   ...purchases.en,
   ...sales.en,

@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ExchangeRateResource;
 use App\Http\Resources\ProductResource;
+use App\Market\ListingService;
 use App\Models\Currency;
 use App\Models\InventoryBatch;
 use App\Models\Product;
@@ -38,6 +39,7 @@ class ProductController extends Controller
         private readonly UnitConverter $units,
         private readonly CostUpdater $costs,
         private readonly StockLedger $stock,
+        private readonly ListingService $listings,
     ) {
     }
 
@@ -146,6 +148,7 @@ class ProductController extends Controller
         DB::transaction(function () use ($product) {
             $product->variants->each->delete(); // leurs codes redeviennent libres
             $product->delete();
+            $product->images->each->delete();
         });
 
         return response()->noContent();
@@ -222,6 +225,9 @@ class ProductController extends Controller
             if ($product->$relation && !$this->units->factor($product, $product->$relation)) {
                 throw ValidationException::withMessages([$field => __('validation.packaging_required')]);
             }
+        }
+        if (!$product->wasRecentlyCreated) {
+            $this->listings->productChanged($product);
         }
 
         return $product;

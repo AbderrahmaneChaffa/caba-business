@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\Workspace;
+use Closure;
 use LogicException;
 
 /**
@@ -28,5 +30,62 @@ final class CurrentWorkspace
     {
         app()->forgetInstance('current_workspace_id');
         app()->forgetInstance('current_workspace');
+        app()->forgetInstance('market_visitor');
+    }
+
+    /** Visiteur de Caba Market : la base ne lui donne que ce qui est publie (RowSecurity::publish). */
+    public static function enterMarket(): void
+    {
+        self::leave();
+        app()->instance('market_visitor', true);
+    }
+
+    public static function isMarketVisitor(): bool
+    {
+        return app()->bound('market_visitor') && !self::idOrNull();
+    }
+
+    /**
+     * Travaille dans un espace choisi par l'application (commande d'un visiteur, tache planifiee), puis
+     * revient ou l'on etait.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $work
+     * @return T
+     */
+    public static function within(Workspace $workspace, Closure $work): mixed
+    {
+        return self::elsewhere($work, ['current_workspace_id' => $workspace->id, 'current_workspace' => $workspace]);
+    }
+
+    /**
+     * Regarde toute la plateforme, le temps d'une verification qui ne revele rien : une adresse web deja prise,
+     * par exemple. Ce qui est lu ici ne doit jamais etre renvoye.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $work
+     * @return T
+     */
+    public static function everywhere(Closure $work): mixed
+    {
+        return self::elsewhere($work, []);
+    }
+
+    /** @param  array<string, mixed>  $context */
+    private static function elsewhere(Closure $work, array $context): mixed
+    {
+        $keys = array_filter(['current_workspace_id', 'current_workspace', 'market_visitor'], fn (string $key) => app()->bound($key) && app()->isShared($key));
+        $before = array_combine($keys, array_map(app(...), $keys));
+        self::leave();
+        array_walk($context, fn (mixed $value, string $key) => app()->instance($key, $value));
+
+        try {
+            return $work();
+        } finally {
+            self::leave();
+            array_walk($before, fn (mixed $value, string $key) => app()->instance($key, $value));
+        }
     }
 }

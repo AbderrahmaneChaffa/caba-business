@@ -27,6 +27,7 @@ final class Features
         return array_map(fn (array $feature) => match (true) {
             !$feature['developed'] => self::COMING_SOON,
             ($feature['needs'] ?? null) === 'ai' => $ai,
+            ($feature['needs'] ?? null) === 'market' => SystemSetting::current()['market_open'] ? self::AVAILABLE : self::COMING_SOON,
             default => self::AVAILABLE,
         }, config('features'));
     }

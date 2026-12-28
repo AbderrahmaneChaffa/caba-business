@@ -238,6 +238,10 @@ export interface PlatformSettings {
 
 /** Fonctions annoncées dont l'ouverture dépend du serveur (backend/config/features.php). */
 export type FeatureId =
+  | AiFeatureId
+  /** Boutique en ligne : annoncée pour plus tard tant que Caba Market est fermé au public. */
+  | 'online_store';
+export type AiFeatureId =
   | 'voice_entry'
   | 'invoice_reading'
   | 'business_assistant'

@@ -163,7 +163,7 @@ test('chacun choisit ses evenements ; l\'e-mail du matin les reunit en un seul m
         ['event' => 'late_purchases', 'app' => true, 'email' => false, 'email_possible' => true],
         ['event' => 'low_stock', 'app' => true, 'email' => false, 'email_possible' => true],
     ]);
-    expect($this->company->get('notifications/preferences')->json('data.*.event'))->toHaveCount(8);
+    expect($this->company->get('notifications/preferences')->json('data.*.event'))->toHaveCount(10);
     // Un evenement que le role ne permet pas de connaitre ne se regle pas
     $this->company->put('notifications/preferences', ['preferences' => [['event' => 'late_customers', 'app' => true, 'email' => true]]], 'staff')->assertUnprocessable();
 

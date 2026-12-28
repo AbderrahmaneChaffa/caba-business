@@ -10,6 +10,7 @@ const FEATURES = [
   { name: 'voice_assistant', needs: 'voice_entry' },
   { name: 'ocr', needs: 'invoice_reading' },
   { name: 'multi_currency' },
+  { name: 'online_store', needs: 'online_store' },
   { name: 'priority_support' },
 ] as const satisfies { name: string; needs?: FeatureId }[];
 

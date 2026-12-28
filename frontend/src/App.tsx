@@ -124,6 +124,13 @@ const Reports = lazy(() =>
 const ReportPage = lazy(() =>
   import('./modules/reports/ReportPage').then((m) => ({ default: m.ReportPage }))
 );
+const Store = lazy(() => import('./modules/store/Store').then((m) => ({ default: m.Store })));
+const NewListing = lazy(() =>
+  import('./modules/store/ListingPage').then((m) => ({ default: m.NewListing }))
+);
+const ListingPage = lazy(() =>
+  import('./modules/store/ListingPage').then((m) => ({ default: m.ListingPage }))
+);
 const Subscriptions = lazy(() =>
   import('./modules/subscriptions/Subscriptions').then((m) => ({ default: m.Subscriptions }))
 );
@@ -267,6 +274,11 @@ export function AppRoutes() {
                   <Route path="sales/new" element={<SaleForm />} />
                   <Route path="sales/:id" element={<SalePage />} />
                   <Route path="sales/:id/edit" element={<SaleForm />} />
+                </Route>
+                <Route element={<RequireModule href="/store" />}>
+                  <Route path="store" element={<Store />} />
+                  <Route path="store/listings/new" element={<NewListing />} />
+                  <Route path="store/listings/:id" element={<ListingPage />} />
                 </Route>
                 <Route element={<RequireModule href="/invoices" />}>
                   <Route path="invoices" element={<Invoices />} />

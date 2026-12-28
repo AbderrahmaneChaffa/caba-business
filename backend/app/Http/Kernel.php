@@ -60,6 +60,7 @@ class Kernel extends HttpKernel
         'role' => \App\Http\Middleware\CheckRole::class,
         'permission' => \App\Http\Middleware\CheckPermission::class,
         'feature' => \App\Http\Middleware\CheckFeatureAccess::class,
+        'market' => \App\Http\Middleware\EnterMarket::class,
     ];
 
     /**

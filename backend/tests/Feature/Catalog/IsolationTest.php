@@ -195,9 +195,9 @@ test('le role staff gere fournisseurs et produits, sans recevoir d\'autre droit'
     expect($granted)->toBe([
         'create_expenses', 'create_products', 'create_purchases', 'create_sales', 'create_suppliers',
         'edit_expenses', 'edit_products', 'edit_purchases', 'edit_sales', 'edit_suppliers',
-        'manage_customers', 'manage_ocr', 'manage_product_variants', 'receive_purchases',
+        'manage_customers', 'manage_market_orders', 'manage_ocr', 'manage_product_variants', 'receive_purchases',
         'use_ai_extraction', 'use_voice_assistant',
-        'view_ai_usage', 'view_dashboard', 'view_expenses', 'view_inventory', 'view_low_stock_alerts', 'view_products',
+        'view_ai_usage', 'view_dashboard', 'view_expenses', 'view_inventory', 'view_low_stock_alerts', 'view_market_orders', 'view_products',
         'view_purchases', 'view_reports', 'view_sales', 'view_suppliers', 'view_trips', 'view_users', 'view_workspace',
     ]);
 });

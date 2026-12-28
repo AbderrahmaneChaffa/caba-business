@@ -149,6 +149,35 @@ Ventes et paiements : [SaleService](../backend/app/Services/SaleService.php). Re
 
 Pas encore géré : acompte sur un brouillon, geste commercial sans retour de marchandise, paiement global réparti sur plusieurs ventes, suivi de la livraison, vente en devise.
 
+## Boutique en ligne
+
+La [conception de Caba Market](CABA_MARKET.md) explique le pourquoi. Voici les règles appliquées.
+
+### Boutique
+
+- Une boutique par espace. Elle est visible si elle est ouverte, si l'accès de l'espace est complet et si son offre comprend la vente en ligne.
+- Pour demander l'ouverture, il faut un nom, un téléphone, une wilaya, une adresse, et au moins la livraison ou le retrait. La livraison demande un tarif pour une wilaya au moins.
+- L'administration accepte ou renvoie la demande avec un motif. Un réglage permet d'ouvrir sans accord.
+- L'adresse web ne change plus après la première ouverture.
+- Une boutique suspendue par l'administration ne peut pas être rouverte par son propriétaire.
+
+### Annonce
+
+- Un produit a une seule annonce, dans une seule unité de vente. L'annonce cite le produit : ni le stock ni le coût n'y sont recopiés.
+- Le prix public se saisit dans l'annonce. Changer le prix de vente interne ne le change pas.
+- Une promotion est toujours plus basse que le prix public. Hors de ses dates, le prix public s'applique.
+- Disponible en ligne = stock du dépôt de la boutique, en unités de vente entières, sans dépasser la quantité maximale choisie. Sans dépôt choisi, c'est le dépôt par défaut.
+- La quantité maximale baisse à chaque vente en ligne. Elle est enregistrée seulement si on la modifie, pour ne pas effacer une vente arrivée pendant la saisie.
+- Pour publier, il faut un produit actif et vendable, un prix, une catégorie et une photo. Un produit à variantes demande au moins une variante proposée. Une annonce en ligne garde toujours au moins une photo.
+- Un produit archivé ou supprimé retire son annonce de la vitrine.
+- Une annonce retirée par l'administration ne se modifie plus et ne se republie pas.
+
+### Photos
+
+- JPEG, PNG ou WebP, 10 Mo au plus, 8 par produit. Le serveur contrôle le contenu, redessine l'image en deux tailles et ne garde pas l'original.
+- L'adresse publique d'une photo est tirée au hasard et ne contient aucun identifiant interne.
+- Les photos comptent dans l'espace de stockage de l'offre.
+
 ## Factures, avoirs et créances
 
 Émission et numérotation : [InvoiceService](../backend/app/Services/InvoiceService.php). Contenu imprimé : [InvoiceContent](../backend/app/Services/InvoiceContent.php).

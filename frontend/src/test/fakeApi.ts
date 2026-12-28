@@ -167,6 +167,7 @@ export const makePlatform = (overrides: Partial<PlatformSettings> = {}): Platfor
     business_assistant: 'available',
     document_recognition: 'coming_soon',
     price_suggestions: 'coming_soon',
+    online_store: 'available',
   },
   ...overrides,
 });

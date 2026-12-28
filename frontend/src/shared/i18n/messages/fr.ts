@@ -15,6 +15,7 @@ import { admin } from './modules/admin';
 import { team } from './modules/team';
 import { platform } from './modules/platform';
 import { subscription } from './modules/subscription';
+import { store } from './modules/store';
 import { trips } from './modules/trips';
 
 /** Textes de référence. ar.ts et en.ts doivent couvrir les mêmes clés (vérifié à la compilation). */
@@ -528,6 +529,7 @@ export const fr = {
 
   ...assistant.fr,
   ...trips.fr,
+  ...store.fr,
   ...inventory.fr,
   ...purchases.fr,
   ...sales.fr,

@@ -48,6 +48,8 @@ export const queryKeys = {
   /** Réglages publics de la plateforme et annonces. */
   platform: (...parts: unknown[]) => ['platform', ...parts] as const,
   admin: (...parts: unknown[]) => ['admin', ...parts] as const,
+  /** Pages publiques de Caba Market : rien d'un espace ne s'y trouve. */
+  market: (...parts: unknown[]) => ['market', ...parts] as const,
 
   // Auth
   auth: {

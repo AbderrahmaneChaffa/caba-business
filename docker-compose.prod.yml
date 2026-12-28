@@ -197,6 +197,8 @@ services:
     volumes:
       - certificates:/etc/letsencrypt:ro
       - acme:/var/www/certbot:ro
+      # Lecture seule ; app.conf ne donne une adresse qu'au dossier « media »
+      - app_files:/var/www/html/storage/app:ro
     networks: [web]
     depends_on: [php-fpm]
     healthcheck:

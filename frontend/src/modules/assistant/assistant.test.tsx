@@ -487,6 +487,7 @@ describe('disponibilité', () => {
     business_assistant: 'coming_soon',
     document_recognition: 'coming_soon',
     price_suggestions: 'coming_soon',
+    online_store: 'coming_soon',
   } as const;
   const planned = () => screen.getByRole('region', { name: 'Ce que l’assistant fera pour vous' });
 

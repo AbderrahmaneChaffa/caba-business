@@ -5,6 +5,19 @@
 
 ---
 
+## [1.2.0] - en cours (Caba Market)
+
+La vitrine publique reste fermée tant que l'administration ne l'ouvre pas. [Conception](docs/CABA_MARKET.md).
+
+### Ajouté
+- **Boutique en ligne** dans l'espace du commerçant : nom, adresse web, logo, bannière, coordonnées, livraison, retrait, et un tarif par wilaya livrée. L'écran liste ce qui manque avant de demander l'ouverture.
+- **Annonces** : un produit du catalogue se met en vente en ligne sans être ressaisi. Titre, description, caractéristiques, prix public, promotion datée, variantes, quantité maximale.
+- **Photos des produits**, redessinées par le serveur : l'original et sa position GPS ne sont pas gardés.
+- Trois droits : gérer la boutique, gérer les annonces, traiter les commandes en ligne.
+
+### Sécurité
+- Une portée « visiteur » dans PostgreSQL : coûts, achats, voyages, fournisseurs, marges et ventes n'y existent pas, même si le code les demandait par erreur.
+
 ## [1.1.0] - 2026-12-28 (sélections, fonctions d'IA annoncées)
 
 ### Modifié

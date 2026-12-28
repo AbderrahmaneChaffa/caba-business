@@ -87,6 +87,12 @@ class PermissionSeeder extends Seeder
             ['name' => 'manage_invoices', 'group' => 'sales', 'description' => 'Generate and manage invoices', 'is_system' => true],
             ['name' => 'manage_returns', 'group' => 'sales', 'description' => 'Handle returns and refunds', 'is_system' => true],
 
+            // Caba Market
+            ['name' => 'manage_store', 'group' => 'market', 'description' => 'Manage the online store', 'is_system' => true],
+            ['name' => 'manage_listings', 'group' => 'market', 'description' => 'Publish products on Caba Market', 'is_system' => true],
+            ['name' => 'view_market_orders', 'group' => 'market', 'description' => 'View Caba Market orders', 'is_system' => true],
+            ['name' => 'manage_market_orders', 'group' => 'market', 'description' => 'Accept and process Caba Market orders', 'is_system' => true],
+
             // Financial
             ['name' => 'view_financial_reports', 'group' => 'financial', 'description' => 'View financial reports and dashboards', 'is_system' => true],
             ['name' => 'manage_landed_costs', 'group' => 'financial', 'description' => 'Calculate and manage landed costs', 'is_system' => true],

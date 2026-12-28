@@ -77,6 +77,20 @@ export function useNoticeText() {
           to: '/subscriptions',
         };
       }
+      case 'store_status': {
+        const { store, action, reason } = notice.data;
+        return {
+          text: t(`notice.store_status.${action}`, { name: store, label: reason ?? '' }),
+          to: '/store',
+        };
+      }
+      case 'listing_status': {
+        const { listing_id, title, action, reason } = notice.data;
+        return {
+          text: t(`notice.listing_status.${action}`, { name: title, label: reason ?? '' }),
+          to: `/store/listings/${listing_id}`,
+        };
+      }
     }
   };
 }

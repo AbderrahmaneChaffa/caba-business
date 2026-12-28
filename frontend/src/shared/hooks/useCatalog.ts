@@ -29,7 +29,7 @@ import { useSendKey } from './useSendKey';
 /** Ce que l'écriture d'une ressource peut changer ailleurs : noms affichés, nombre de produits… */
 const DEPENDENTS: Record<
   Resource,
-  (Resource | 'suggestedRate' | 'dashboard' | 'stock' | 'invoices' | 'profitability')[]
+  (Resource | 'suggestedRate' | 'dashboard' | 'stock' | 'invoices' | 'profitability' | 'listings')[]
 > = {
   currencies: ['exchangeRates', 'suppliers', 'trips', 'currencyExchanges', 'purchases', 'expenses'],
   units: ['products', 'purchases', 'sales', 'stock', 'profitability'],
@@ -48,6 +48,7 @@ const DEPENDENTS: Record<
     'sales',
     'dashboard',
     'profitability',
+    'listings',
   ],
   trips: ['exchangeRates', 'currencyExchanges', 'purchases', 'expenses', 'profitability'],
   currencyExchanges: ['exchangeRates', 'suggestedRate'],
@@ -55,7 +56,7 @@ const DEPENDENTS: Record<
   // Bilan du voyage, historique de prix du produit, totaux du tableau de bord, marchandise reçue
   purchases: ['trips', 'products', 'expenses', 'dashboard', 'stock', 'profitability'],
   // Solde du client, pièces sorties, chiffre d'affaires, état de paiement des factures
-  sales: ['customers', 'stock', 'dashboard', 'invoices', 'profitability'],
+  sales: ['customers', 'stock', 'dashboard', 'invoices', 'profitability', 'listings'],
   // Une dépense tardive change le coût des pièces encore en stock
   expenses: ['trips', 'purchases', 'dashboard', 'stock', 'profitability'],
 };

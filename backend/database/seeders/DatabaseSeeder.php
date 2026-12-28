@@ -32,5 +32,8 @@ class DatabaseSeeder extends Seeder
 
         // System settings
         $this->call(SystemSettingsSeeder::class);
+
+        // Caba Market
+        $this->call(MarketCategorySeeder::class);
     }
 }

@@ -8,6 +8,8 @@ export const NOTICE_EVENTS = [
   'member_joined',
   'support_requested',
   'subscription',
+  'store_status',
+  'listing_status',
 ] as const;
 export type NoticeEvent = (typeof NOTICE_EVENTS)[number];
 
@@ -50,6 +52,17 @@ export interface NoticeFacts {
     plan?: string;
     date?: string;
     reason?: string;
+  };
+  store_status: {
+    store: string;
+    action: 'approve' | 'send_back' | 'suspend' | 'restore';
+    reason: string | null;
+  };
+  listing_status: {
+    listing_id: string;
+    title: string;
+    action: 'approve' | 'reject' | 'remove' | 'restore';
+    reason: string | null;
   };
 }
 

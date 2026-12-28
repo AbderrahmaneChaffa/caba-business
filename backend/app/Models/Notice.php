@@ -22,9 +22,11 @@ class Notice extends Model
         'expense_decided' => ['view_expenses'],
         'late_customers' => ['manage_sale_payments'],
         'late_purchases' => ['receive_purchases'],
+        'listing_status' => ['manage_listings'],
         'low_stock' => ['view_low_stock_alerts'],
         'member_joined' => ['manage_users'],
         'support_requested' => ['manage_workspace'],
+        'store_status' => ['manage_store'],
         'subscription' => ['manage_subscription'],
     ];
 

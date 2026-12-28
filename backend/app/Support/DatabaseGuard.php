@@ -21,6 +21,9 @@ final class DatabaseGuard
     /** Hors d'un espace : connexion, administration de la plateforme, taches planifiees. */
     public const EVERYWHERE = '*';
 
+    /** Visiteur de Caba Market : seulement ce qui est publie. */
+    public const MARKET = 'market';
+
     private const OWNER = 'owner';
 
     private const STRUCTURE = '/(^|;)\s*(create|alter|drop|truncate|comment|grant|revoke|do)\b/i';
@@ -66,7 +69,7 @@ final class DatabaseGuard
 
     private function current(): string
     {
-        return CurrentWorkspace::idOrNull() ?? self::EVERYWHERE;
+        return CurrentWorkspace::idOrNull() ?? (CurrentWorkspace::isMarketVisitor() ? self::MARKET : self::EVERYWHERE);
     }
 
     private function apply(Connection $connection, string $scope): void

@@ -4,6 +4,7 @@ export * from './admin';
 export * from './assistant';
 export * from './catalog';
 export * from './inventory';
+export * from './market';
 export * from './invoices';
 export * from './notifications';
 export * from './profitability';

@@ -251,7 +251,8 @@ test('sans cle valable, les fonctions d\'IA sont annoncees pour plus tard et auc
 
 test('l\'etat des fonctions suit la cle, le reglage et ce qui est vraiment developpe', function () {
     $states = fn () => $this->getJson('/api/v1/platform')->assertOk()->json('data.features');
-    $soon = ['document_recognition' => 'coming_soon', 'price_suggestions' => 'coming_soon'];
+    // La vente en ligne n'est pas une fonction d'IA : elle attend l'ouverture de Caba Market
+    $soon = ['document_recognition' => 'coming_soon', 'price_suggestions' => 'coming_soon', 'online_store' => 'coming_soon'];
 
     expect($states())->toBe(['voice_entry' => 'available', 'invoice_reading' => 'available', 'business_assistant' => 'available', ...$soon]);
     SystemSetting::store(['ai_enabled' => false]);

@@ -34,6 +34,7 @@ const SWITCHES = [
   'voice_assistant',
   'ocr',
   'multi_currency',
+  'online_store',
   'priority_support',
 ] as const;
 

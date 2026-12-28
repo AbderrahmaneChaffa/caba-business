@@ -6,7 +6,7 @@
  *
  * - developed : false tant que la fonction n'existe pas encore. Passer a true quand elle est developpee et testee.
  * - needs     : « ai » si elle appelle un service d'intelligence artificielle. Sans cle valable, elle reste
- *               annoncee pour plus tard et aucun appel ne part.
+ *               annoncee pour plus tard et aucun appel ne part. « market » : ouverte avec Caba Market.
  *
  * Aucune fonction de gestion (achats, couts de revient, stock, ventes, rapports) ne depend de cette liste.
  */
@@ -18,4 +18,6 @@ return [
     'document_recognition' => ['developed' => false, 'needs' => 'ai'],
     // A ne pas confondre avec les prix conseilles, calcules par l'application et deja disponibles
     'price_suggestions' => ['developed' => false, 'needs' => 'ai'],
+    // Les commercants preparent leur boutique avant l'ouverture au public (Administration > Reglages)
+    'online_store' => ['developed' => true, 'needs' => 'market'],
 ];

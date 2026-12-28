@@ -2,6 +2,11 @@
 
 namespace App\Providers;
 
+use App\Market\StoreService;
+use App\Models\Plan;
+use App\Models\Store;
+use App\Models\Subscription;
+use App\Models\Workspace;
 use App\Services\PlatformHealth;
 use App\Support\DatabaseGuard;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -103,6 +108,12 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function registerObservers(): void
     {
-        // Observers will be added as models are created
+        // Une boutique en ligne suit l'etat de son espace et de son offre
+        $refresh = fn (?string $workspace) => $workspace && $this->app->make(StoreService::class)->refresh($workspace);
+        Workspace::saved(fn (Workspace $workspace) => $refresh($workspace->id));
+        Workspace::deleted(fn (Workspace $workspace) => $refresh($workspace->id));
+        Subscription::saved(fn (Subscription $subscription) => $refresh($subscription->workspace_id));
+        Plan::updated(fn (Plan $plan) => $plan->wasChanged('features')
+            && Store::withoutGlobalScope('workspace')->pluck('workspace_id')->each($refresh));
     }
 }

@@ -15,6 +15,9 @@ class ApiRateLimiter
 
     private const STRICT_PER_MINUTE = 5;
 
+    /** Vitrine de Caba Market, par adresse IP : beaucoup de visiteurs d'un operateur mobile partagent la meme. */
+    private const MARKET_PER_MINUTE = 600;
+
     /** Connexions depuis une meme adresse IP, tous comptes confondus. */
     private const LOGINS_PER_MINUTE = 20;
 
@@ -84,6 +87,10 @@ class ApiRateLimiter
         }
         if (in_array($route, self::STRICT_ROUTES, true)) {
             return ["strict:{$route}:{$request->ip()}" => self::STRICT_PER_MINUTE];
+        }
+
+        if ($request->isMethodSafe() && str_starts_with($route, 'market.')) {
+            return ["market:{$request->ip()}" => self::MARKET_PER_MINUTE];
         }
 
         $user = $request->user('sanctum');

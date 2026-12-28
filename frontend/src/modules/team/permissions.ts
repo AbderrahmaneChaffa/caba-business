@@ -75,6 +75,10 @@ export const PERMISSION_GROUPS = [
       'delete_sales',
     ],
   },
+  {
+    id: 'market',
+    names: ['manage_store', 'manage_listings', 'view_market_orders', 'manage_market_orders'],
+  },
   { id: 'reports', names: ['view_reports', 'export_reports', 'view_financial_reports'] },
   { id: 'assistant', names: ['use_ai_extraction', 'use_voice_assistant', 'view_ai_usage'] },
   { id: 'team', names: ['view_users', 'manage_users', 'view_roles', 'manage_roles'] },
@@ -101,6 +105,7 @@ const NEEDS: Partial<Record<PermissionName, PermissionName>> = {
   manage_price_suggestions: 'manage_landed_costs',
   manage_profitability: 'manage_landed_costs',
   manage_roles: 'view_roles',
+  manage_market_orders: 'view_market_orders',
 };
 for (const { names } of PERMISSION_GROUPS) {
   const view = names[0];

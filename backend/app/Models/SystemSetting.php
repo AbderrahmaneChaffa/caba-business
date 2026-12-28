@@ -24,6 +24,12 @@ class SystemSetting extends Model
         'transfer_bank' => ['string', null],
         'transfer_account' => ['string', null],
         'transfer_note' => ['string', null],
+        // Caba Market : ferme au public tant que l'administration ne l'ouvre pas
+        'market_open' => ['boolean', false],
+        'market_review_stores' => ['boolean', true],
+        'market_review_listings' => ['boolean', false],
+        // Une commande sans reponse est annulee, et ses pieces redeviennent disponibles
+        'market_order_hours' => ['integer', 72],
     ];
 
     protected $guarded = [];
@@ -36,6 +42,7 @@ class SystemSetting extends Model
         return collect(self::EDITABLE)->map(fn (array $setting, string $key) => match (true) {
             !$stored->has($key) => $setting[1],
             $setting[0] === 'boolean' => $stored[$key] === 'true',
+            $setting[0] === 'integer' => (int) $stored[$key],
             default => $stored[$key],
         })->all();
     }

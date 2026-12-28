@@ -15,6 +15,8 @@ import { ProductStockCard } from '../inventory/ProductStockCard';
 import { ProductPrices } from '../profitability/ProductPrices';
 import { PriceHistory } from '../purchases/PriceHistory';
 import { ProductSales } from '../sales/ProductSales';
+import { ProductOnline } from '../store/ProductOnline';
+import { ProductPhotos } from '../store/ProductPhotos';
 import { CostPreviewCard } from './CostPreviewCard';
 
 export function ProductPage() {
@@ -101,6 +103,12 @@ function ProductDetails({ product, units }: { product: Product; units: Unit[] })
           ]}
         />
       </DetailSection>
+
+      <DetailSection id="product-photos" title={t('listing.photos')}>
+        <ProductPhotos productId={product.id} canEdit={can('edit_products', 'manage_listings')} />
+      </DetailSection>
+
+      {can('manage_listings') && <ProductOnline productId={product.id} />}
 
       <DetailSection id="product-units" title={t('product.units')}>
         <Details

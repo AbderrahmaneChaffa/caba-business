@@ -30,7 +30,7 @@ class WorkspaceInspector
     {
         $limits = $this->limits->of($workspace);
         $count = fn (string $table) => DB::table($table)->where('workspace_id', $workspace->id)->whereNull('deleted_at')->count();
-        $bytes = (int) DB::table('documents')->where('workspace_id', $workspace->id)->sum('file_size');
+        $bytes = PlanLimits::storageOf($workspace->id);
 
         return [
             'users' => ['used' => $workspace->members()->where('status', 'active')->count(), 'maximum' => $limits['max_users'] ?? null],

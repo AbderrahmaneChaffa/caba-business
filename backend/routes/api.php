@@ -40,6 +40,20 @@ Route::get('/invitations/{token}', [\App\Http\Controllers\Api\InvitationAcceptan
 Route::get('/platform', [\App\Http\Controllers\Api\PlatformController::class, 'show'])->name('platform.show');
 Route::get('/plans', [\App\Http\Controllers\Api\PlanController::class, 'index'])->name('plans.index');
 
+// Caba Market, pages publiques : sans compte. « market » limite la base a ce qui est publie
+Route::prefix('market')->name('market.')->controller(\App\Http\Controllers\Api\Market\MarketController::class)->group(function () {
+    Route::get('/', 'show')->name('show');
+    Route::middleware('market')->group(function () {
+        Route::get('/stores', 'stores')->name('stores.index');
+        Route::get('/stores/{slug}', 'store')->name('stores.show');
+        Route::controller(\App\Http\Controllers\Api\Market\ListingController::class)->group(function () {
+            Route::get('/home', 'home')->name('home');
+            Route::get('/listings', 'index')->name('listings.index');
+            Route::get('/listings/{slug}', 'show')->name('listings.show');
+        });
+    });
+});
+
 // ========================================================================
 // COMPTE (connecte ; adresse e-mail pas encore verifiee acceptee)
 // ========================================================================
@@ -517,6 +531,44 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
                 Route::post('/', 'store')->name('store');
                 Route::post('/{payment}/proof', 'storeProof')->name('proof.store');
                 Route::delete('/{payment}', 'destroy')->name('destroy');
+            });
+        });
+    });
+
+    // ========================================================================
+    // CABA MARKET : boutique en ligne de l'espace. Les pages publiques sont en haut du fichier
+    // ========================================================================
+    Route::prefix('/workspaces/{workspace}')->group(function () {
+        Route::controller(\App\Http\Controllers\Api\StoreController::class)->prefix('store')->name('store.')->group(function () {
+            Route::get('/', 'show')->middleware('permission:manage_store,manage_listings,view_market_orders')->name('show');
+            Route::middleware(['permission:manage_store', 'feature:online_store'])->group(function () {
+                Route::put('/', 'update')->name('update');
+                Route::put('/rates', 'updateRates')->name('rates');
+                Route::put('/status', 'updateStatus')->name('status');
+                Route::post('/images/{place}', 'storeImage')->whereIn('place', ['logo', 'banner'])->name('images.store');
+                Route::delete('/images/{place}', 'destroyImage')->whereIn('place', ['logo', 'banner'])->name('images.destroy');
+            });
+        });
+        Route::controller(\App\Http\Controllers\Api\ListingController::class)->group(function () {
+            Route::middleware('permission:manage_listings')->group(function () {
+                Route::get('/store/listings', 'index')->name('listings.index');
+                Route::get('/store/listings/candidates', 'candidates')->name('listings.candidates');
+                Route::get('/store/listings/{listing}', 'show')->name('listings.show');
+                Route::get('/products/{product}/listing', 'ofProduct')->name('listings.of-product');
+                Route::middleware('feature:online_store')->group(function () {
+                    Route::post('/store/listings', 'store')->name('listings.store');
+                    Route::put('/store/listings/{listing}', 'update')->name('listings.update');
+                    Route::put('/store/listings/{listing}/status', 'updateStatus')->name('listings.status');
+                    Route::delete('/store/listings/{listing}', 'destroy')->name('listings.destroy');
+                });
+            });
+        });
+        Route::controller(\App\Http\Controllers\Api\ProductImageController::class)->prefix('products/{product}/images')->name('products.images.')->group(function () {
+            Route::get('/', 'index')->middleware('permission:view_products,manage_listings')->name('index');
+            Route::middleware('permission:edit_products,manage_listings')->group(function () {
+                Route::post('/', 'store')->name('store');
+                Route::put('/', 'update')->name('update');
+                Route::delete('/{image}', 'destroy')->name('destroy');
             });
         });
     });

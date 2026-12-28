@@ -182,8 +182,8 @@ test('un essai fini ferme toutes les ecritures et aucune lecture', function () {
         if (!str_starts_with($route->uri(), 'api/v1/workspaces/{workspace}/')) {
             continue;
         }
-        // Un role est cherche avant tout controle : il en faut un vrai
-        $path = strtr(Str::after($route->uri(), '{workspace}/'), ['{role}' => $role]);
+        // Un role est cherche avant tout controle, et une image n'a que deux emplacements : il en faut de vrais
+        $path = strtr(Str::after($route->uri(), '{workspace}/'), ['{role}' => $role, '{place}' => 'logo']);
         $path = preg_replace('/\{\w+\??\}/', (string) Str::uuid(), $path);
         $method = $route->methods()[0];
         if ($method !== 'GET' && Str::startsWith($path, $open)) {

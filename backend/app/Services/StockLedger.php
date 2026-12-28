@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
+use App\Market\ListingStock;
 use App\Models\InventoryBatch;
 use App\Models\Product;
 use App\Models\PurchaseItem;
@@ -41,6 +42,12 @@ class StockLedger
     public function onHand(string $product, ?string $variant, string $warehouse): BigDecimal
     {
         return BigDecimal::of(InventoryBatch::of($product, $variant)->where('warehouse_id', $warehouse)->where('status', 'active')->sum('quantity_remaining'));
+    }
+
+    /** Ce qui peut encore etre vendu depuis un depot. */
+    public function available(string $product, ?string $variant, string $warehouse): BigDecimal
+    {
+        return $this->onHand($product, $variant, $warehouse);
     }
 
     /**
@@ -294,7 +301,7 @@ class StockLedger
     {
         $after = $this->onHand($batch->product_id, $batch->variant_id, $batch->warehouse_id);
 
-        return StockMovement::create([
+        $movement = StockMovement::create([
             ...$batch->only(['warehouse_id', 'product_id', 'variant_id', 'unit_cost']),
             ...$source,
             'batch_id' => $batch->id,
@@ -305,6 +312,11 @@ class StockLedger
             'total_cost' => (string) ($value ?? $quantity->multipliedBy($batch->unit_cost))->toScale(self::SCALE, RoundingMode::HalfEven),
             'created_by' => Auth::id(),
         ]);
+        if (!$quantity->isZero()) {
+            app(ListingStock::class)->refresh([$batch->product_id]);
+        }
+
+        return $movement;
     }
 
     /** Date du jour de l'entreprise ; celle de l'application hors requete. */

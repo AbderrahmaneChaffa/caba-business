@@ -9,9 +9,9 @@ import {
 import { FeatureBadge } from '../../shared/components/FeatureBadge';
 import { useFeatures } from '../../shared/hooks/useFeatures';
 import { useI18n } from '../../shared/i18n/I18nProvider';
-import type { FeatureId } from '../../shared/types';
+import type { AiFeatureId } from '../../shared/types';
 
-const FEATURES: { id: FeatureId; icon: LucideIcon }[] = [
+const FEATURES: { id: AiFeatureId; icon: LucideIcon }[] = [
   { id: 'voice_entry', icon: Mic },
   { id: 'invoice_reading', icon: FileScan },
   { id: 'document_recognition', icon: FileSearch },

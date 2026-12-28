@@ -29,6 +29,9 @@ node_modules/
 !/backend/storage/logs/.gitkeep
 !/backend/storage/framework/*/.gitkeep
 !/backend/storage/app/.gitkeep
+!/backend/storage/app/media/
+/backend/storage/app/media/*
+!/backend/storage/app/media/.gitkeep
 /backend/public/build/
 /backend/public/hot
 /backend/public/storage
