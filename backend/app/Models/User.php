@@ -62,6 +62,7 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
         'email_verified_at',
         'is_active',
         'last_login_at',
+        'account',
     ];
 
     /**
@@ -170,6 +171,20 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
     public function preferredLocale(): string
     {
         return $this->locale ?? config('app.locale');
+    }
+
+    /** Compte ouvert depuis Caba Market, qui ne travaille dans aucun espace. */
+    public function isCustomer(): bool
+    {
+        return $this->account === 'customer';
+    }
+
+    /** Un acheteur qui ouvre un espace, ou en rejoint un, arrive desormais dans Caba Business. */
+    public function becomeMerchant(): void
+    {
+        if ($this->isCustomer()) {
+            $this->update(['account' => 'merchant']);
+        }
     }
 
     /** Peut recevoir un e-mail de la plateforme. */

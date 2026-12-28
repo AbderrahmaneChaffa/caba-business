@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { clsx } from 'clsx';
-import { PackageSearch, Search, ShoppingCart } from 'lucide-react';
+import { PackageSearch, Search, ShoppingCart, UserRound } from 'lucide-react';
 import { useAuth } from '../../services/auth/AuthContext';
 import { LanguageSwitcher } from '../../shared/components/LanguageSwitcher';
 import { PWAUpdateBanner } from '../../shared/components/PWAUpdateBanner';
@@ -122,14 +122,31 @@ function CartLink() {
   );
 }
 
+function AccountLink() {
+  const { t } = useI18n();
+  const { isAuthenticated } = useAuth();
+  const label = t(isAuthenticated ? 'account.title' : 'login.submit');
+  return (
+    <Link
+      to={isAuthenticated ? '/market/account' : '/market/login'}
+      aria-label={label}
+      title={label}
+      className={ICON_LINK}
+    >
+      <UserRound className="h-5 w-5" aria-hidden="true" />
+      <span className="hidden xl:inline">{label}</span>
+    </Link>
+  );
+}
+
 /** En-tête et pied de page de toutes les pages publiques de Caba Market. */
 export function MarketLayout() {
   const { t } = useI18n();
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const isMerchant = Boolean(user?.current_workspace);
 
   return (
-    <div className="flex min-h-screen flex-col bg-white dark:bg-neutral-950">
+    <div className="caba-market flex min-h-screen flex-col bg-white dark:bg-neutral-950">
       <a
         href="#contenu"
         className="sr-only z-50 rounded-lg bg-white px-4 py-3 font-medium focus:not-sr-only focus:absolute focus:start-4 focus:top-4 dark:bg-neutral-900"
@@ -139,7 +156,7 @@ export function MarketLayout() {
       <PWAUpdateBanner />
       {/* Sur un téléphone, un en-tête fixe cacherait le quart des produits */}
       <header className="z-30 border-b bg-white dark:border-neutral-800 dark:bg-neutral-950 sm:sticky sm:top-0">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6 lg:flex-nowrap lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2.5 sm:gap-x-4 sm:px-6 lg:flex-nowrap lg:px-8">
           <Link to="/market" className="me-auto flex rounded-lg lg:me-4">
             <MarketLogo />
           </Link>
@@ -147,7 +164,7 @@ export function MarketLayout() {
             <SearchBar />
           </div>
           <div className="flex items-center gap-0.5 lg:ms-auto">
-            <LanguageSwitcher />
+            <LanguageSwitcher compact />
             <div className="hidden sm:block">
               <ThemeToggle />
             </div>
@@ -164,6 +181,7 @@ export function MarketLayout() {
             >
               <PackageSearch className="h-5 w-5" aria-hidden="true" />
             </Link>
+            <AccountLink />
             <CartLink />
           </div>
         </div>
@@ -188,6 +206,7 @@ export function MarketLayout() {
               { to: '/market/search?promo=1', label: t('market.promotions') },
               { to: '/market/shops', label: t('market.shops') },
               { to: '/market/orders', label: t('track.title') },
+              { to: '/market/account', label: t('account.title') },
             ]}
           />
           <FooterLinks
@@ -197,8 +216,13 @@ export function MarketLayout() {
                 ? [{ to: '/store', label: t('market.myWorkspace') }]
                 : [
                     { to: '/', label: 'Caba Business' },
-                    { to: '/register', label: t('market.openShop') },
-                    { to: '/login', label: t('market.merchantLogin') },
+                    // Un compte d'acheteur suffit pour ouvrir un espace : pas besoin d'un second
+                    ...(isAuthenticated
+                      ? [{ to: '/workspace/select', label: t('market.openShop') }]
+                      : [
+                          { to: '/register', label: t('market.openShop') },
+                          { to: '/login', label: t('market.merchantLogin') },
+                        ]),
                   ]
             }
           />

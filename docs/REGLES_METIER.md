@@ -211,6 +211,15 @@ Panier : [Basket](../backend/app/Market/Basket.php). Envoi : [Checkout](../backe
 - Suivre sa commande avec le lien reçu, ou avec le numéro et le téléphone. Cela fonctionne aussi quand Caba Market est fermé.
 - Recevoir un e-mail à chaque étape utile, s'il a donné une adresse.
 
+### Compte de l'acheteur
+
+- Il n'est jamais obligatoire. Il sert à retrouver ses commandes et à ne plus ressaisir son adresse.
+- S'inscrire sur Caba Market ne crée pas d'espace de travail et n'entame aucun essai. L'inscription des acheteurs suit l'ouverture de Caba Market ; celle des commerçants garde son propre réglage. Un compte d'acheteur ne peut pas ouvrir un espace quand les inscriptions des commerçants sont fermées.
+- Un commerçant ou un employé achète avec son compte habituel. Il y voit ses achats, jamais les commandes reçues par sa boutique.
+- La commande passée juste avant de créer le compte s'y ajoute seule. Une autre s'ajoute depuis sa page de suivi.
+- Dix adresses au plus, dont une habituelle qui remplit la commande suivante. Une commande garde l'adresse qu'elle avait : modifier ou supprimer une adresse ne la change pas.
+- La suppression d'un compte par la personne elle-même n'est pas encore proposée.
+
 ### Prévenir le commerçant
 
 - Une notification par commande, pour les membres qui peuvent les traiter. L'e-mail part aussitôt et regroupe les commandes reçues en dix minutes. Chacun peut l'arrêter dans Notifications > Mes choix.

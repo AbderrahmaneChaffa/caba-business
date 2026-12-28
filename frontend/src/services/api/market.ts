@@ -3,10 +3,12 @@ import type {
   Fulfilment,
   MarketHome,
   MarketInfo,
+  MyOrder,
   Offer,
   OfferCard,
   Paginated,
   PlacedOrder,
+  SavedAddress,
   Shop,
   ShopCard,
   TrackedOrder,
@@ -68,4 +70,30 @@ export const marketApi = {
     const [url, config] = order(number, key);
     return (await apiClient.post<{ data: TrackedOrder }>(`${url}/cancel`, {}, config)).data.data;
   },
+};
+
+/** Compte d'un acheteur. La base de données ne lui montre que ses commandes et ses adresses. */
+export const marketAccountApi = {
+  orders: async (params: ListParams) =>
+    (await apiClient.get<Paginated<MyOrder>>('/market/account/orders', { params })).data,
+  /** Rattache une commande passée sans compte. La refaire ne change rien. */
+  keepOrder: async (number: string, key: string) =>
+    (
+      await apiClient.put<{ data: TrackedOrder }>(
+        `/market/account/orders/${encodeURIComponent(number)}`,
+        {},
+        { headers: { 'X-Order-Key': key } }
+      )
+    ).data.data,
+  addresses: () => read<SavedAddress[]>('/account/addresses'),
+  /** Rend toutes les adresses : l'habituelle a pu changer. */
+  saveAddress: async (id: string | null, address: Omit<SavedAddress, 'id'>) =>
+    (
+      await apiClient.request<{ data: SavedAddress[] }>({
+        method: id ? 'put' : 'post',
+        url: `/market/account/addresses${id ? `/${id}` : ''}`,
+        data: address,
+      })
+    ).data.data,
+  deleteAddress: (id: string) => apiClient.delete(`/market/account/addresses/${id}`),
 };

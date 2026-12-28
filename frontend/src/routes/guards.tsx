@@ -15,7 +15,7 @@ import { homeOf } from './home';
 /**
  * Ces gardes n'organisent que la navigation. La protection des données est assurée par l'API.
  */
-export function RequireAuth() {
+export function RequireAuth({ login = '/login' }: { login?: string }) {
   const { isAuthenticated, isLoading, error, refresh } = useAuth();
   const { pathname, search } = useLocation();
   const leftByChoice = useAuthStore((state) => state.leftByChoice);
@@ -24,14 +24,14 @@ export function RequireAuth() {
   if (error) return <ServerUnreachable error={error} onRetry={refresh} />;
   if (!isAuthenticated)
     return (
-      <Navigate to="/login" replace state={leftByChoice ? null : { from: pathname + search }} />
+      <Navigate to={login} replace state={leftByChoice ? null : { from: pathname + search }} />
     );
   return <Outlet />;
 }
 
-export function RequireVerified() {
+export function RequireVerified({ verify = '/verify-email' }: { verify?: string }) {
   const { isVerified } = useAuth();
-  return isVerified ? <Outlet /> : <Navigate to="/verify-email" replace />;
+  return isVerified ? <Outlet /> : <Navigate to={verify} replace />;
 }
 
 export function RequireWorkspace() {
@@ -41,9 +41,9 @@ export function RequireWorkspace() {
   if (isLoading) return <LoadingScreen />;
   if (error) return <ServerUnreachable error={error} onRetry={retry} />;
   if (currentWorkspace) return <Outlet />;
-  // Un SuperAdmin n'appartient à aucun espace : lui en proposer un n'aurait pas de sens
-  const target = user?.is_super_admin && workspaces.length === 0 ? '/admin' : '/workspace/select';
-  return <Navigate to={target} replace />;
+  // Ni un SuperAdmin ni un acheteur n'appartient à un espace : leur en proposer un n'aurait pas de sens
+  const hasOtherHome = workspaces.length === 0 && homeOf(user) !== '/dashboard';
+  return <Navigate to={hasOtherHome ? homeOf(user) : '/workspace/select'} replace />;
 }
 
 /** Administration de la plateforme. Sans double authentification, elle propose de l'activer. */
@@ -67,11 +67,17 @@ export function RequireModule({ href }: { href: string }) {
 }
 
 /** Connexion et inscription : inutiles quand une session est ouverte. */
-export function GuestOnly() {
+export function GuestOnly({ home }: { home?: string }) {
   const { user, isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from;
+  /** `fromState` : ce que cette page savait déjà, et qu'elle doit retrouver. */
+  const { from, fromState } =
+    (location.state as { from?: string; fromState?: unknown } | null) ?? {};
 
   if (isLoading) return <LoadingScreen />;
-  return isAuthenticated ? <Navigate to={from ?? homeOf(user)} replace /> : <Outlet />;
+  return isAuthenticated ? (
+    <Navigate to={from ?? home ?? homeOf(user)} state={fromState} replace />
+  ) : (
+    <Outlet />
+  );
 }

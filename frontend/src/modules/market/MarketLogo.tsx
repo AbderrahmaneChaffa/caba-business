@@ -1,14 +1,7 @@
 import { clsx } from 'clsx';
 
 /** Le « C » de Caba Business, porté par un sac de courses. */
-export function MarketLogo({
-  inverted = false,
-  compact = false,
-}: {
-  inverted?: boolean;
-  /** Sur un téléphone, le nom laisse la place au panier et au compte. */
-  compact?: boolean;
-}) {
+export function MarketLogo({ inverted = false }: { inverted?: boolean }) {
   return (
     <span dir="ltr" className="inline-flex items-center gap-2">
       <svg viewBox="0 0 32 36" className="h-9 w-8 shrink-0" aria-hidden="true">
@@ -32,7 +25,6 @@ export function MarketLogo({
       <span
         className={clsx(
           'whitespace-nowrap text-lg font-bold tracking-tight',
-          compact && 'sr-only min-[420px]:not-sr-only',
           inverted ? 'text-white' : 'text-navy-950 dark:text-white'
         )}
       >

@@ -1,4 +1,4 @@
-<x-mail::message>
+<x-mail::message :brand="$brand ?? null">
 {{-- Greeting --}}
 @if (! empty($greeting))
 # {{ $greeting }}
@@ -40,7 +40,7 @@
 {{ $salutation }}
 @else
 @lang('Regards,')<br>
-{{ config('app.name') }}
+{{ $brand ?? config('app.name') }}
 @endif
 
 {{-- Subcopy --}}

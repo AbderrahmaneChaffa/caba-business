@@ -150,5 +150,8 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // Les composants communs prennent la couleur de Caba Market sur ses pages
+    ({ addVariant }) => addVariant('in-market', '.caba-market &'),
+  ],
 }

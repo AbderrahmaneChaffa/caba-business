@@ -18,6 +18,7 @@ import { QuantityInput } from './QuantityInput';
 import { ShopLogo } from './ShopCard';
 import { useCart, useCartStore, type KeptLine } from './useCart';
 import { useMarketTitle } from './useMarket';
+import { useUsualWilaya } from './account/useAccount';
 import { useWilaya } from './useWilaya';
 
 export function CartPage() {
@@ -54,6 +55,7 @@ function Contents({ cart, kept, isStale }: { cart: Cart; kept: KeptLine[]; isSta
   const remove = useCartStore((state) => state.remove);
   const names = useMarketNames();
   const { wilaya, setWilaya } = useWilaya();
+  useUsualWilaya();
   // Déjà retirés du panier pendant que la réponse arrivait
   const gone = kept.filter((line) =>
     cart.gone.some(

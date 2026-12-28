@@ -14,6 +14,13 @@ export const optionalText = (t: Translate, max = 191) =>
 export const optionalEmail = (t: Translate) =>
   z.union([z.literal(''), z.string().trim().email(t('validation.email'))]);
 
+/** L'API reconnaît un numéro algérien ou international ; ici, seulement un numéro entier. */
+export const phoneNumber = (t: Translate) =>
+  requiredText(t, 30).refine(
+    (phone) => /^[\d +().-]+$/.test(phone) && phone.replace(/\D/g, '').length >= 9,
+    t('checkout.phoneWrong')
+  );
+
 /** Nombre strictement positif, saisi avec une virgule ou un point. */
 export const positiveNumber = (t: Translate, decimals = 6) =>
   z.string().superRefine((value, context) => {

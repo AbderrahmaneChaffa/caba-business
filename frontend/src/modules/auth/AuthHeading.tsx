@@ -10,4 +10,4 @@ export function AuthHeading({ title, children }: { title: string; children?: Rea
 }
 
 export const LINK_CLASS =
-  'rounded font-medium text-teal-700 underline-offset-4 hover:underline dark:text-teal-400';
+  'rounded font-medium text-teal-700 underline-offset-4 hover:underline in-market:text-market-700 dark:text-teal-400 dark:in-market:text-market-400';

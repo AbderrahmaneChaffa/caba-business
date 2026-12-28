@@ -6,6 +6,7 @@ use App\Models\Notice;
 use App\Models\SystemSetting;
 use App\Notifications\MarketOrdersWaiting;
 use App\Notifications\MarketOrderUpdate;
+use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -258,7 +259,7 @@ test('l acheteur suit sa commande avec sa cle, ou son numero et son telephone, e
     $page = tracked($placed)->assertOk()->assertJsonPath('data.can_cancel', true)->assertJsonPath('data.contact_name', 'Amina Haddad');
     expect(array_keys($page->json('data')))->toEqualCanonicalizing([
         'number', 'status', 'fulfilment', 'total', 'created_at', 'payment_status', 'contact_name', 'contact_phone', 'contact_email', 'commune', 'address', 'note', 'wilaya',
-        'subtotal', 'delivery_fee', 'payment_method', 'carrier', 'tracking_number', 'status_reason', 'expires_at', 'paid_amount', 'can_cancel', 'store', 'items', 'events',
+        'subtotal', 'delivery_fee', 'payment_method', 'carrier', 'tracking_number', 'status_reason', 'expires_at', 'paid_amount', 'can_cancel', 'is_saved', 'store', 'items', 'events',
     ])->and(array_keys($page->json('data.items.0')))->toEqualCanonicalizing(['title', 'unit_names', 'quantity', 'unit_price', 'line_total', 'variant', 'slug', 'image'])
         ->and(array_keys($page->json('data.events.0')))->toEqualCanonicalizing(['status', 'actor', 'at']);
 
@@ -385,7 +386,7 @@ test('une commande n existe que pour sa boutique, et pour les roles prevus', fun
 
     // Meme hors de tout filtre, la base ne montre rien a un visiteur
     app()->forgetInstance('current_workspace_id');
-    app()->instance('market_visitor', true);
+    CurrentWorkspace::enterMarket();
     expect(DB::table('market_orders')->count() + DB::table('market_order_items')->count() + DB::table('market_order_events')->count())->toBe(0);
     app()->forgetInstance('market_visitor');
 });

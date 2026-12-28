@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import toast from 'react-hot-toast';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Mail, MessageCircle, Phone } from 'lucide-react';
-import { marketApi, queryKeys, toApiFailure } from '../../services/api';
+import { ArrowLeft, Mail, MessageCircle, Phone } from 'lucide-react';
+import { marketAccountApi, marketApi, queryKeys, toApiFailure } from '../../services/api';
+import { useAuth } from '../../services/auth/AuthContext';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
 import { ConfirmButton } from '../../shared/components/ConfirmButton';
@@ -56,12 +57,22 @@ function Tracking({ order, orderKey }: { order: TrackedOrder; orderKey: string }
   const { amount } = useAmounts();
   const status = useOrderStatus();
   const quantity = useOrderedQuantity();
+  const { isAuthenticated } = useAuth();
   useMarketTitle(t('order.title', { code: order.number }));
 
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
+          {isAuthenticated && order.is_saved && (
+            <Link
+              to="/market/account"
+              className="mb-2 inline-flex min-h-9 items-center gap-1.5 rounded text-sm text-neutral-600 hover:underline dark:text-neutral-400"
+            >
+              <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+              {t('account.orders')}
+            </Link>
+          )}
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl rtl:tracking-normal">
             {t('order.title', { code: order.number })}
           </h1>
@@ -72,7 +83,10 @@ function Tracking({ order, orderKey }: { order: TrackedOrder; orderKey: string }
             {t('track.placedOn', { date: formatDate(order.created_at, MOMENT) })}
           </p>
         </div>
-        {order.can_cancel && <Cancel order={order} orderKey={orderKey} />}
+        <div className="flex flex-wrap gap-3">
+          {isAuthenticated && !order.is_saved && <Keep order={order} orderKey={orderKey} />}
+          {order.can_cancel && <Cancel order={order} orderKey={orderKey} />}
+        </div>
       </div>
 
       <Notice order={order} />
@@ -168,6 +182,33 @@ function Notice({ order }: { order: TrackedOrder }) {
   return null;
 }
 
+/** Commande passée sans compte, ou avant de se connecter : la clé du lien prouve qu'elle est à la personne. */
+function Keep({ order, orderKey }: { order: TrackedOrder; orderKey: string }) {
+  const { t } = useI18n();
+  const queryClient = useQueryClient();
+  const errorMessage = useErrorMessage();
+  const [isSaving, setSaving] = useState(false);
+
+  const keep = async () => {
+    setSaving(true);
+    try {
+      const saved = await marketAccountApi.keepOrder(order.number, orderKey);
+      queryClient.setQueryData(queryKeys.market('order', order.number, orderKey), saved);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.market('account') });
+      toast.success(t('account.orderKept'));
+    } catch (error) {
+      toast.error(errorMessage(error), { duration: 8000 });
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Button variant="outline" loading={isSaving} onClick={() => void keep()}>
+      {t('account.keepOrder')}
+    </Button>
+  );
+}
+
 function Cancel({ order, orderKey }: { order: TrackedOrder; orderKey: string }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -177,6 +218,7 @@ function Cancel({ order, orderKey }: { order: TrackedOrder; orderKey: string }) 
   const cancel = async () => {
     try {
       queryClient.setQueryData(queryKey, await marketApi.cancelOrder(order.number, orderKey));
+      void queryClient.invalidateQueries({ queryKey: queryKeys.market('account') });
       toast.success(t('track.cancelled'));
     } catch (error) {
       toast.error(errorMessage(error), { duration: 8000 });

@@ -1,4 +1,6 @@
+import { Suspense, lazy } from 'react';
 import { Link, Outlet, Route, Routes } from 'react-router-dom';
+import { GuestOnly, RequireAuth, RequireVerified } from '../../routes/guards';
 import { Button } from '../../shared/components/Button';
 import { LanguageSwitcher } from '../../shared/components/LanguageSwitcher';
 import LoadingScreen from '../../shared/components/LoadingScreen';
@@ -20,6 +22,20 @@ import { Shops } from './Shops';
 import { TrackOrder } from './TrackOrder';
 import { useMarketTitle } from './useMarket';
 
+// Un visiteur qui regarde des produits ne télécharge pas les pages de compte
+const AccountPage = lazy(() => import('./account/AccountPage'));
+const Login = lazy(() => import('../auth/Login').then((m) => ({ default: m.Login })));
+const Register = lazy(() => import('../auth/Register').then((m) => ({ default: m.Register })));
+const ForgotPassword = lazy(() =>
+  import('../auth/ForgotPassword').then((m) => ({ default: m.ForgotPassword }))
+);
+const ResetPassword = lazy(() =>
+  import('../auth/ResetPassword').then((m) => ({ default: m.ResetPassword }))
+);
+const EmailVerification = lazy(() =>
+  import('../auth/EmailVerification').then((m) => ({ default: m.EmailVerification }))
+);
+
 /** Pages publiques de Caba Market. Un seul fichier, que les commerçants n'ont pas à télécharger. */
 export default function MarketRoutes() {
   const { t } = useI18n();
@@ -34,6 +50,7 @@ export default function MarketRoutes() {
         <Route element={<ClosedLayout />}>
           <Route path="orders" element={<FindOrder />} />
           <Route path="orders/:number" element={<TrackOrder />} />
+          {accountRoutes(false)}
         </Route>
         <Route path="*" element={<Closed />} />
       </Routes>
@@ -51,9 +68,47 @@ export default function MarketRoutes() {
         <Route path="orders" element={<FindOrder />} />
         <Route path="orders/sent" element={<PlacedPage />} />
         <Route path="orders/:number" element={<TrackOrder />} />
+        {accountRoutes(true)}
         <Route path="*" element={<Gone title={t('market.pageGone')} />} />
       </Route>
     </Routes>
+  );
+}
+
+/** Connexion et compte d'un acheteur. Marché fermé, les comptes existants restent ouverts à leurs commandes. */
+const accountRoutes = (canRegister: boolean) => (
+  <>
+    <Route element={<NarrowPage />}>
+      <Route element={<GuestOnly home="/market/account" />}>
+        <Route path="login" element={<Login />} />
+        {canRegister && <Route path="register" element={<Register />} />}
+        <Route path="forgot-password" element={<ForgotPassword />} />
+      </Route>
+      <Route path="reset-password/:token" element={<ResetPassword />} />
+      <Route path="verify-email" element={<EmailVerification />} />
+    </Route>
+    <Route element={<RequireAuth login="/market/login" />}>
+      <Route element={<RequireVerified verify="/market/verify-email" />}>
+        <Route
+          path="account"
+          element={
+            <Suspense fallback={<LoadingScreen />}>
+              <AccountPage />
+            </Suspense>
+          }
+        />
+      </Route>
+    </Route>
+  </>
+);
+
+function NarrowPage() {
+  return (
+    <div className="mx-auto max-w-md py-4">
+      <Suspense fallback={<LoadingScreen />}>
+        <Outlet />
+      </Suspense>
+    </div>
   );
 }
 

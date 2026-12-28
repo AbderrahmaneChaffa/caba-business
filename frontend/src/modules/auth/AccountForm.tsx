@@ -11,12 +11,19 @@ import { emailField, matchPasswords, nameField, newPasswordFields } from './sche
 interface AccountFormProps {
   /** Compte ouvert depuis une invitation : son adresse est imposée, aucun autre espace n'est créé. */
   invitation?: { token: string; email: string };
+  /** Compte pour acheter sur Caba Market : aucun espace de travail n'est créé. */
+  isCustomer?: boolean;
   submitLabel: string;
   onDone?: () => void;
 }
 
 /** Création d'un compte. Ouvre aussi la session. */
-export function AccountForm({ invitation, submitLabel, onDone }: AccountFormProps) {
+export function AccountForm({
+  invitation,
+  isCustomer = false,
+  submitLabel,
+  onDone,
+}: AccountFormProps) {
   const { t, locale } = useI18n();
   const { register: createAccount } = useAuth();
 
@@ -42,6 +49,7 @@ export function AccountForm({ invitation, submitLabel, onDone }: AccountFormProp
       ...values,
       ...(workspace_name && { workspace_name }),
       ...(invitation && { invitation_token: invitation.token }),
+      ...(isCustomer && { account: 'customer' as const }),
       locale,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
@@ -59,7 +67,7 @@ export function AccountForm({ invitation, submitLabel, onDone }: AccountFormProp
         error={errors.name?.message}
         {...register('name')}
       />
-      {!invitation && (
+      {!invitation && !isCustomer && (
         <Field
           label={t('auth.workspaceName')}
           hint={t('auth.workspaceNameHint')}
@@ -95,7 +103,13 @@ export function AccountForm({ invitation, submitLabel, onDone }: AccountFormProp
         error={errors.password_confirmation?.message}
         {...register('password_confirmation')}
       />
-      <Button type="submit" size="lg" fullWidth loading={formState.isSubmitting}>
+      <Button
+        type="submit"
+        variant={isCustomer ? 'market' : 'primary'}
+        size="lg"
+        fullWidth
+        loading={formState.isSubmitting}
+      >
         {submitLabel}
       </Button>
     </form>

@@ -53,14 +53,19 @@ class AuthController extends Controller
             'locale' => ['sometimes', 'string', 'in:fr,ar,en'],
             'timezone' => ['sometimes', 'string', 'max:50', 'timezone'],
             'invitation_token' => ['sometimes', 'string'],
+            // « customer » : achete sur Caba Market, sans espace de travail
+            'account' => ['sometimes', 'in:merchant,customer'],
         ]);
 
         if ($validator->fails()) {
             return $this->validationError($validator->errors()->toArray());
         }
 
+        $settings = SystemSetting::current();
+        $isCustomer = $request->input('account') === 'customer' && !$request->filled('invitation_token');
+
         // Une invitation reste valable : la place est deja prevue
-        if (!$request->filled('invitation_token') && !SystemSetting::current()['registrations_open']) {
+        if (!$request->filled('invitation_token') && !$settings[$isCustomer ? 'market_open' : 'registrations_open']) {
             throw new ApiException(403, 'REGISTRATION_CLOSED', 'New registrations are temporarily closed.');
         }
 
@@ -71,14 +76,15 @@ class AuthController extends Controller
             : null;
 
         try {
-            // Tout ou rien : un compte sans workspace ne pourrait rien faire et bloquerait l'adresse e-mail
-            [$user, $workspace] = DB::transaction(function () use ($request, $invitation) {
+            // Tout ou rien : un commercant sans workspace ne pourrait rien faire et bloquerait l'adresse e-mail
+            [$user, $workspace] = DB::transaction(function () use ($request, $invitation, $isCustomer) {
                 $user = User::create([
                     'name' => $request->name,
                     'email' => $request->email,
                     'password' => Hash::make($request->password),
                     'locale' => $request->locale ?? 'fr',
                     'timezone' => $request->timezone ?? 'Africa/Algiers',
+                    'account' => $isCustomer ? 'customer' : 'merchant',
                 ]);
 
                 if ($invitation) {
@@ -86,6 +92,10 @@ class AuthController extends Controller
                     $this->team->accept($invitation, $user);
 
                     return [$user, $invitation->workspace];
+                }
+
+                if ($isCustomer) {
+                    return [$user, null];
                 }
 
                 $workspace = $this->provisioner->create($user, [
@@ -414,6 +424,7 @@ class AuthController extends Controller
             'two_factor_enabled' => $user->hasTwoFactor(),
             'is_super_admin' => (bool) $user->is_super_admin,
             'is_active' => $user->is_active,
+            'account' => $user->account,
             'last_login_at' => $user->last_login_at,
             'current_workspace' => $workspace ? [
                 'id' => $workspace->id,

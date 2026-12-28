@@ -27,6 +27,8 @@ export interface User {
   two_factor_enabled: boolean;
   /** Administre la plateforme. Ce droit ne vient d'aucun espace. */
   is_super_admin: boolean;
+  /** « customer » : ouvert pour acheter sur Caba Market. Aucun droit n'en dépend. */
+  account: 'merchant' | 'customer';
   current_workspace: { id: string; name: string; slug: string } | null;
 }
 

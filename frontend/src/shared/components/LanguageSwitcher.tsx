@@ -4,7 +4,14 @@ import { Check, Globe } from 'lucide-react';
 import { isLocale, LOCALES, useI18n } from '../i18n/I18nProvider';
 import { MENU_CONTENT, MENU_ITEM } from './menuStyles';
 
-export function LanguageSwitcher({ inverted = false }: { inverted?: boolean }) {
+export function LanguageSwitcher({
+  inverted = false,
+  compact = false,
+}: {
+  inverted?: boolean;
+  /** Sur un petit téléphone, le code de la langue laisse sa place : le globe suffit. */
+  compact?: boolean;
+}) {
   const { locale, setLocale, t, isRTL } = useI18n();
   const current = LOCALES.find(({ code }) => code === locale);
 
@@ -20,7 +27,9 @@ export function LanguageSwitcher({ inverted = false }: { inverted?: boolean }) {
         )}
       >
         <Globe className="h-4 w-4" aria-hidden="true" />
-        <span className="uppercase">{locale}</span>
+        <span className={clsx('uppercase', compact && 'sr-only min-[420px]:not-sr-only')}>
+          {locale}
+        </span>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={6} className={MENU_CONTENT}>

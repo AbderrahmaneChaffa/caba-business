@@ -6,7 +6,7 @@ import { Loader2 } from 'lucide-react';
 
 const VARIANTS = {
   primary:
-    'bg-navy-900 text-white hover:bg-navy-800 focus-visible:ring-navy-500 dark:bg-teal-400 dark:text-navy-950 dark:hover:bg-teal-300',
+    'bg-navy-900 text-white hover:bg-navy-800 focus-visible:ring-navy-500 dark:bg-teal-400 dark:text-navy-950 dark:hover:bg-teal-300 in-market:bg-market-700 in-market:hover:bg-market-800 in-market:focus-visible:ring-market-500 dark:in-market:bg-market-400 dark:in-market:hover:bg-market-300',
   accent: 'bg-teal-400 text-navy-950 hover:bg-teal-300 focus-visible:ring-teal-300',
   /** Action principale des pages publiques de Caba Market. */
   market:

@@ -11,7 +11,9 @@ import { useErrorMessage } from '../../shared/hooks/useErrorMessage';
 import { useLogout } from '../../shared/hooks/useLogout';
 import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { useI18n } from '../../shared/i18n/I18nProvider';
+import { homeOf, isCustomer } from '../../routes/home';
 import { AuthHeading, LINK_CLASS } from './AuthHeading';
+import { useAccountPages } from './useAccountPages';
 
 const RESEND_DELAY = 60;
 const POLL_INTERVAL = 5_000;
@@ -19,7 +21,8 @@ const POLL_INTERVAL = 5_000;
 /** Deux usages : ouverture du lien reçu par e-mail, ou attente de cette ouverture. */
 export function EmailVerification() {
   const [params] = useSearchParams();
-  const { isAuthenticated, isVerified, isLoading } = useAuth();
+  const { user, isAuthenticated, isVerified, isLoading } = useAuth();
+  const pages = useAccountPages();
   usePageTitle('verify.pendingTitle');
 
   const id = params.get('id');
@@ -29,13 +32,14 @@ export function EmailVerification() {
     return <ConfirmLink id={id} query={signed.toString()} />;
   }
   if (isLoading) return <LoadingScreen />;
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
-  return isVerified ? <Navigate to="/dashboard" replace /> : <PendingVerification />;
+  if (!isAuthenticated) return <Navigate to={pages.login} replace />;
+  return isVerified ? <Navigate to={homeOf(user)} replace /> : <PendingVerification />;
 }
 
 function ConfirmLink({ id, query }: { id: string; query: string }) {
   const { t } = useI18n();
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const pages = useAccountPages();
   const queryClient = useQueryClient();
   const errorMessage = useErrorMessage();
 
@@ -79,8 +83,8 @@ function ConfirmLink({ id, query }: { id: string; query: string }) {
     return (
       <>
         <AuthHeading title={t('verify.failedTitle')}>{t('verify.failedText')}</AuthHeading>
-        <Button asChild size="lg">
-          <Link to={isAuthenticated ? '/verify-email' : '/login'}>
+        <Button asChild variant={pages.button} size="lg">
+          <Link to={isAuthenticated ? pages.verify : pages.login}>
             {t(isAuthenticated ? 'verify.resend' : 'login.submit')}
           </Link>
         </Button>
@@ -91,9 +95,15 @@ function ConfirmLink({ id, query }: { id: string; query: string }) {
   return (
     <>
       <AuthHeading title={t('verify.successTitle')}>{t('verify.successText')}</AuthHeading>
-      <Button asChild size="lg">
-        <Link to={isAuthenticated ? '/dashboard' : '/login'}>
-          {t(isAuthenticated ? 'verify.openDashboard' : 'login.submit')}
+      <Button asChild variant={pages.button} size="lg">
+        <Link to={isAuthenticated ? homeOf(user) : pages.login}>
+          {t(
+            !isAuthenticated
+              ? 'login.submit'
+              : isCustomer(user)
+                ? 'account.title'
+                : 'verify.openDashboard'
+          )}
         </Link>
       </Button>
     </>
@@ -103,6 +113,7 @@ function ConfirmLink({ id, query }: { id: string; query: string }) {
 function PendingVerification() {
   const { t } = useI18n();
   const { user } = useAuth();
+  const pages = useAccountPages();
   const { leaving, leave } = useLogout();
   const errorMessage = useErrorMessage();
   const [sending, setSending] = useState(false);
@@ -144,7 +155,12 @@ function PendingVerification() {
       <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('verify.pendingHint')}</p>
       <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">{t('verify.spam')}</p>
       <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Button onClick={() => void resend()} loading={sending} disabled={wait > 0}>
+        <Button
+          variant={pages.button}
+          onClick={() => void resend()}
+          loading={sending}
+          disabled={wait > 0}
+        >
           {wait > 0 ? t('verify.resendIn', { seconds: wait }) : t('verify.resend')}
         </Button>
         <button

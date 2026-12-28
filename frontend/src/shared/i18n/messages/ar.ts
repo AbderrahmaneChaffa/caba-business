@@ -17,6 +17,7 @@ import { team } from './modules/team';
 import { platform } from './modules/platform';
 import { subscription } from './modules/subscription';
 import { market } from './modules/market';
+import { account } from './modules/account';
 import { orders } from './modules/orders';
 import { store } from './modules/store';
 import { trips } from './modules/trips';
@@ -513,6 +514,7 @@ export const ar: Messages = {
   ...trips.ar,
   ...market.ar,
   ...orders.ar,
+  ...account.ar,
   ...store.ar,
   ...inventory.ar,
   ...purchases.ar,

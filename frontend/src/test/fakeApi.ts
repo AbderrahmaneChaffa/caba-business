@@ -103,6 +103,7 @@ export const makeUser = (overrides: Partial<User> = {}): User => ({
   last_login_at: null,
   two_factor_enabled: false,
   is_super_admin: false,
+  account: 'merchant',
   current_workspace: null,
   ...overrides,
 });

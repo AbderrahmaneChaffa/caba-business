@@ -19,6 +19,7 @@ La vitrine publique reste fermée tant que l'administration ne l'ouvre pas. [Con
 - **Suivi de commande** par un lien secret, ou par le numéro et le téléphone. L'acheteur peut annuler tant que la boutique n'a pas répondu.
 - **Commandes** dans l'espace du commerçant : accepter, refuser, préparer, expédier avec le numéro de colis, remettre et encaisser. Une commande acceptée devient une vente, sans ressaisie.
 - **Réservation du stock** : les pièces d'une commande en attente ne peuvent plus être vendues ailleurs. Une commande sans réponse s'annule après le délai réglé par l'administration.
+- **Compte d'acheteur**, facultatif : inscription sur Caba Market sans espace de travail, historique des commandes, adresses enregistrées, commande préremplie. Une commande passée sans compte peut y être ajoutée.
 - E-mails à l'acheteur à chaque étape utile, notification et e-mail au commerçant pour une nouvelle commande.
 - Les ventes disent leur origine et se filtrent : vente directe ou Caba Market. Le stock montre ce qui est réservé en ligne.
 - `demo:setup` crée une boutique fictive avec quatre annonces.
@@ -27,9 +28,11 @@ La vitrine publique reste fermée tant que l'administration ne l'ouvre pas. [Con
 ### Corrigé
 - Le résumé du matin n'écrivait pas de phrase pour une décision de l'administration sur une boutique ou une annonce.
 - Changer de dépôt par défaut met à jour les quantités vendues en ligne.
+- Edge n'affiche plus un second bouton « œil » dans les champs de mot de passe.
 
 ### Sécurité
 - Une portée « visiteur » dans PostgreSQL : coûts, achats, voyages, fournisseurs, marges et ventes n'y existent pas, même si le code les demandait par erreur.
+- Une portée « acheteur » : la base ne montre à un compte que ses propres commandes et adresses.
 - Le serveur recalcule chaque prix au moment de la commande. Un prix modifié dans le navigateur n'a aucun effet.
 - Sans son lien, une commande demande le numéro et le téléphone, avec un nombre d'essais limité.
 

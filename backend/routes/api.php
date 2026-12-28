@@ -62,6 +62,15 @@ Route::prefix('market')->name('market.')->controller(\App\Http\Controllers\Api\M
         Route::get('/{number}', 'show')->name('show');
         Route::post('/{number}/cancel', 'cancel')->name('cancel');
     });
+    // Compte d'un acheteur : la base ne lui montre que ses commandes et ses adresses
+    Route::middleware(['auth:sanctum', 'active', 'market.account'])->prefix('account')->name('account.')->group(function () {
+        // Avant meme la confirmation de l'adresse e-mail : la cle prouve que la commande est a cette personne
+        Route::put('/orders/{number}', [\App\Http\Controllers\Api\Market\AccountController::class, 'keep'])->name('orders.keep');
+        Route::middleware('verified')->group(function () {
+            Route::get('/orders', [\App\Http\Controllers\Api\Market\AccountController::class, 'orders'])->name('orders');
+            Route::apiResource('addresses', \App\Http\Controllers\Api\Market\AddressController::class)->except('show');
+        });
+    });
 });
 
 // ========================================================================

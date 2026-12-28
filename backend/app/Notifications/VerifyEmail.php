@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Notifications\Concerns\RetriesDelivery;
+use App\Notifications\Concerns\SpeaksForMarket;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\URL;
 
 class VerifyEmail extends Notification implements ShouldQueue
 {
-    use Queueable, RetriesDelivery;
+    use Queueable, RetriesDelivery, SpeaksForMarket;
 
     public const EXPIRES_IN_MINUTES = 60;
 
@@ -22,10 +23,10 @@ class VerifyEmail extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return $this->mailTo($notifiable)
             ->subject(__('mail.verify.subject'))
             ->greeting(__('mail.greeting', ['name' => $notifiable->name]))
-            ->line(__('mail.verify.intro'))
+            ->line(__($this->isCustomer($notifiable) ? 'mail.verify.market_intro' : 'mail.verify.intro'))
             ->action(__('mail.verify.action'), $this->verificationUrl($notifiable))
             ->line(__('mail.verify.expires', ['minutes' => self::EXPIRES_IN_MINUTES]))
             ->line(__('mail.verify.ignore'));
@@ -48,6 +49,6 @@ class VerifyEmail extends Notification implements ShouldQueue
 
         parse_str((string) parse_url($signed, PHP_URL_QUERY), $query);
 
-        return rtrim(config('app.frontend_url'), '/') . '/verify-email?' . http_build_query(['id' => $notifiable->getKey(), ...$query]);
+        return $this->accountUrl($notifiable) . '/verify-email?' . http_build_query(['id' => $notifiable->getKey(), ...$query]);
     }
 }

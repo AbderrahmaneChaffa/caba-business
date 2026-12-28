@@ -180,6 +180,7 @@ class UserController extends Controller
             'two_factor_enabled' => $user->hasTwoFactor(),
             'is_super_admin' => (bool) $user->is_super_admin,
             'is_active' => $user->is_active,
+            'account' => $user->account,
             'last_login_at' => $user->last_login_at,
             'current_workspace' => $workspace ? [
                 'id' => $workspace->id,

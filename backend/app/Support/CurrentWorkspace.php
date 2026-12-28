@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\User;
 use App\Models\Workspace;
 use Closure;
 use LogicException;
@@ -33,16 +34,25 @@ final class CurrentWorkspace
         app()->forgetInstance('market_visitor');
     }
 
-    /** Visiteur de Caba Market : la base ne lui donne que ce qui est publie (RowSecurity::publish). */
-    public static function enterMarket(): void
+    /**
+     * Visiteur de Caba Market : la base ne lui donne que ce qui est publie (RowSecurity::publish). Acheteur dans
+     * son compte : seulement ses commandes et ses adresses.
+     */
+    public static function enterMarket(?User $buyer = null): void
     {
         self::leave();
-        app()->instance('market_visitor', true);
+        app()->instance('market_visitor', $buyer ? DatabaseGuard::BUYER . $buyer->id : DatabaseGuard::MARKET);
+    }
+
+    /** Portee envoyee a la base, hors de tout espace. */
+    public static function marketScope(): ?string
+    {
+        return app()->bound('market_visitor') && !self::idOrNull() ? app('market_visitor') : null;
     }
 
     public static function isMarketVisitor(): bool
     {
-        return app()->bound('market_visitor') && !self::idOrNull();
+        return self::marketScope() !== null;
     }
 
     /**

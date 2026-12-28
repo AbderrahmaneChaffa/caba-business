@@ -10,6 +10,7 @@ import {
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react';
+import { homeLabel, homeOf } from '../../routes/home';
 import { useAuth } from '../../services/auth/AuthContext';
 import { Button } from '../../shared/components/Button';
 import { FeatureBadge } from '../../shared/components/FeatureBadge';
@@ -57,7 +58,7 @@ const MUTED = 'text-neutral-600 dark:text-neutral-400';
 /** Page d'accueil publique. */
 export function Home() {
   const { t } = useI18n();
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const states = useFeatures();
   const { hash, key } = useLocation();
   usePageTitle();
@@ -68,7 +69,7 @@ export function Home() {
   }, [hash, key]);
 
   const cta = isAuthenticated
-    ? { to: '/dashboard', label: t('nav.dashboard') }
+    ? { to: homeOf(user), label: t(homeLabel(user)) }
     : { to: '/register', label: t('landing.cta') };
 
   return (

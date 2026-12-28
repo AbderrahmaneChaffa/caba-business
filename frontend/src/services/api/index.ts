@@ -21,7 +21,7 @@ export { notificationsApi } from './notifications';
 export { profitabilityApi } from './profitability';
 export { reportsApi, type ReportFormat } from './reports';
 export { salesApi } from './sales';
-export { marketApi, type CartRequest } from './market';
+export { marketAccountApi, marketApi, type CartRequest } from './market';
 export { listingsApi, ordersApi, photosApi, storeApi } from './store';
 export { subscriptionApi, type PlanChoice, type ProofPayload } from './subscription';
 export { invitationApi, teamApi, type RolePayload } from './team';

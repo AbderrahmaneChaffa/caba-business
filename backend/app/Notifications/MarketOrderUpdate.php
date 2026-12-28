@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Notifications\Concerns\RetriesDelivery;
+use App\Notifications\Concerns\SpeaksForMarket;
 use App\Support\PdfDocument;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -15,7 +16,7 @@ use Illuminate\Notifications\Notification;
  */
 class MarketOrderUpdate extends Notification implements ShouldQueue
 {
-    use Queueable, RetriesDelivery;
+    use Queueable, RetriesDelivery, SpeaksForMarket;
 
     /**
      * @param  'placed'|'confirmed'|'refused'|'ready'|'shipped'|'cancelled'|'expired'  $kind
@@ -35,7 +36,7 @@ class MarketOrderUpdate extends Notification implements ShouldQueue
         $values = [...$this->order, 'total' => preg_replace('/,00$/', '', PdfDocument::amount($this->order['total'])) . "\u{00A0}" . __('mail.summary.dinar')];
         $text = fn (string $line) => __("mail.market_order.{$line}", $values);
 
-        $mail = (new MailMessage)->subject($text("{$this->kind}.subject"))->greeting(__('mail.invoice.greeting'))->line($text("{$this->kind}.intro"));
+        $mail = $this->marketMail()->subject($text("{$this->kind}.subject"))->greeting(__('mail.invoice.greeting'))->line($text("{$this->kind}.intro"));
 
         if (in_array($this->kind, ['refused', 'cancelled'], true) && $this->order['reason']) {
             $mail->line($text('reason'));

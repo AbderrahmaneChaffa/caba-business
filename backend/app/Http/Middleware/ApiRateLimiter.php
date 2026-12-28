@@ -103,7 +103,7 @@ class ApiRateLimiter
             return ["strict:{$route}:{$request->ip()}" => self::ORDERS_PER_MINUTE];
         }
         // Relire le panier n'ecrit rien
-        if (($request->isMethodSafe() || $route === 'market.cart') && str_starts_with($route, 'market.')) {
+        if (($request->isMethodSafe() || $route === 'market.cart') && str_starts_with($route, 'market.') && !str_starts_with($route, 'market.account.')) {
             return ["market:{$request->ip()}" => self::MARKET_PER_MINUTE];
         }
 

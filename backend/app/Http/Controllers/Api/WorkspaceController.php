@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\SystemSetting;
 use App\Models\Workspace;
 use App\Services\PlanLimits;
 use App\Services\SubscriptionService;
@@ -65,6 +67,10 @@ class WorkspaceController extends Controller
     public function store(Request $request, WorkspaceProvisioner $provisioner): JsonResponse
     {
         $user = $request->user();
+        // Un compte d'acheteur ne contourne pas la fermeture des inscriptions
+        if ($user->isCustomer() && !SystemSetting::current()['registrations_open']) {
+            throw new ApiException(403, 'REGISTRATION_CLOSED', 'New registrations are temporarily closed.');
+        }
 
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:255'],

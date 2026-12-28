@@ -16,16 +16,27 @@ import { TwoFactorSection } from './TwoFactorSection';
 
 export function Profile() {
   const { t } = useI18n();
-  const { user } = useAuth();
-  const { leaving, leave } = useLogout();
   usePageTitle('profile.title');
-  if (!user) return null;
 
   return (
     <div className="max-w-2xl space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl rtl:tracking-normal">
         {t('profile.title')}
       </h1>
+      <ProfileSections />
+    </div>
+  );
+}
+
+/** Informations, mot de passe, double authentification et déconnexion : les mêmes pour un acheteur. */
+export function ProfileSections() {
+  const { t } = useI18n();
+  const { user } = useAuth();
+  const { leaving, leave } = useLogout();
+  if (!user) return null;
+
+  return (
+    <div className="space-y-6">
       <ProfileForm user={user} />
       <PasswordForm />
       <TwoFactorSection />

@@ -1,47 +1,20 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
+  addToCart,
   choose,
   demoAccounts,
   expectNoOverflow,
   loginAs,
   mailedLink,
   newEmail,
+  newPhone,
+  order,
   ready,
   shot,
   watchErrors,
 } from './helpers';
 
 /** Commandes, du panier à la livraison, sur la boutique de démonstration. Demande que Caba Market soit ouvert. */
-
-/** Un numéro neuf à chaque parcours : une boutique n'accepte que cinq commandes sans réponse du même. */
-const newPhone = () => `0661 ${String(Date.now()).slice(-6)}`;
-
-async function addToCart(page: Page, product: RegExp, times = 1) {
-  await page.goto('/market/search');
-  await page.getByRole('link', { name: product }).click();
-  const more = page.getByRole('button', { name: /^Un de plus/ }).first();
-  for (let extra = 1; extra < times; extra++) await more.click();
-  await page.getByRole('button', { name: 'Ajouter au panier' }).click();
-  await expect(page.getByText('Ajouté au panier', { exact: true })).toBeVisible();
-}
-
-/** Remplit la commande et l'envoie. Rend son numéro. */
-async function order(page: Page, phone: string, email = '') {
-  await page.goto('/market/checkout');
-  await page.getByLabel('Nom et prénom').fill('Yacine Haddad');
-  await page.getByLabel('Téléphone').fill(phone);
-  await page.getByLabel('E-mail (facultatif)').fill(email);
-  const address = page.getByLabel('Adresse', { exact: true });
-  if (await address.isVisible()) {
-    await choose(page.getByLabel('Wilaya', { exact: true }), '16');
-    await page.getByLabel('Commune').fill('Bab El Oued');
-    await address.fill('3, rue de la Casbah');
-  }
-  await page.getByRole('button', { name: 'Confirmer la commande' }).click();
-  await expect(page.getByRole('heading', { name: 'Votre commande est envoyée' })).toBeVisible();
-  const number = await page.getByText(/^CM-[0-9A-Z]{4}-[0-9A-Z]{4}$/).innerText();
-  return number;
-}
 
 test('une commande va du panier d’un visiteur à la livraison payée', async ({
   page,

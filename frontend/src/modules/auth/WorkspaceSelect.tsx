@@ -1,6 +1,8 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { ChevronRight } from 'lucide-react';
+import { isCustomer } from '../../routes/home';
+import { useAuth } from '../../services/auth/AuthContext';
 import { useWorkspace } from '../../services/workspace/WorkspaceContext';
 import { Alert } from '../../shared/components/Alert';
 import { Button } from '../../shared/components/Button';
@@ -19,6 +21,7 @@ export function WorkspaceSelect() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const roles = useRoleNames();
+  const { user } = useAuth();
   const { leaving, leave } = useLogout();
   const { workspaces, isLoading, error, retry, switchWorkspace, createWorkspace } = useWorkspace();
   usePageTitle('workspace.selectTitle');
@@ -90,6 +93,13 @@ export function WorkspaceSelect() {
         </Button>
       </form>
 
+      {isCustomer(user) && (
+        <p className="mt-8 text-sm">
+          <Link to="/market/account" className={LINK_CLASS}>
+            {t('account.backToMarket')}
+          </Link>
+        </p>
+      )}
       <button
         type="button"
         onClick={() => void leave()}

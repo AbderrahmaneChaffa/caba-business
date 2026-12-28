@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Notifications\Concerns\RetriesDelivery;
+use App\Notifications\Concerns\SpeaksForMarket;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -10,7 +11,7 @@ use Illuminate\Notifications\Notification;
 
 class ResetPassword extends Notification implements ShouldQueue
 {
-    use Queueable, RetriesDelivery;
+    use Queueable, RetriesDelivery, SpeaksForMarket;
 
     public function __construct(public readonly string $token)
     {
@@ -23,10 +24,10 @@ class ResetPassword extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $url = rtrim(config('app.frontend_url'), '/') . '/reset-password/' . $this->token
+        $url = $this->accountUrl($notifiable) . '/reset-password/' . $this->token
             . '?' . http_build_query(['email' => $notifiable->getEmailForPasswordReset()]);
 
-        return (new MailMessage)
+        return $this->mailTo($notifiable)
             ->subject(__('mail.reset.subject'))
             ->greeting(__('mail.greeting', ['name' => $notifiable->name]))
             ->line(__('mail.reset.intro'))

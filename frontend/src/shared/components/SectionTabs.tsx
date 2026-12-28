@@ -47,7 +47,7 @@ export function SectionTabs({ label, sections }: { label: string; sections: Sect
             <Tabs.Trigger
               key={id}
               value={id}
-              className="min-h-11 whitespace-nowrap border-b-2 border-transparent px-3 text-sm font-medium text-neutral-600 hover:text-neutral-900 data-[state=active]:border-teal-600 data-[state=active]:text-neutral-900 dark:text-neutral-400 dark:hover:text-white dark:data-[state=active]:border-teal-400 dark:data-[state=active]:text-white"
+              className="min-h-11 whitespace-nowrap border-b-2 border-transparent px-3 text-sm font-medium text-neutral-600 hover:text-neutral-900 data-[state=active]:border-teal-600 data-[state=active]:text-neutral-900 in-market:data-[state=active]:border-market-600 dark:text-neutral-400 dark:hover:text-white dark:data-[state=active]:border-teal-400 dark:data-[state=active]:text-white dark:in-market:data-[state=active]:border-market-400"
             >
               {name}
             </Tabs.Trigger>

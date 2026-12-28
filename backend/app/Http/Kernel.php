@@ -61,6 +61,7 @@ class Kernel extends HttpKernel
         'permission' => \App\Http\Middleware\CheckPermission::class,
         'feature' => \App\Http\Middleware\CheckFeatureAccess::class,
         'market' => \App\Http\Middleware\EnterMarket::class,
+        'market.account' => \App\Http\Middleware\EnterMarketAccount::class,
     ];
 
     /**

@@ -5,6 +5,7 @@ return [
     'verify' => [
         'subject' => 'Confirmez votre adresse e-mail',
         'intro' => 'Merci de votre inscription à Caba Business. Confirmez votre adresse e-mail pour accéder à votre espace de travail.',
+        'market_intro' => 'Merci de votre inscription à Caba Market. Confirmez votre adresse e-mail pour retrouver vos commandes et vos adresses de livraison.',
         'action' => 'Confirmer mon adresse',
         'expires' => 'Ce lien est valable :minutes minutes.',
         'ignore' => 'Si vous n\'avez pas créé de compte, ignorez cet e-mail.',

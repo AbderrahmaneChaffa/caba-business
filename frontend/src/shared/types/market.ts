@@ -390,6 +390,8 @@ interface OrderEvent {
 export interface TrackedOrder extends OrderFacts {
   paid_amount: string;
   can_cancel: boolean;
+  /** Dans le compte d'un acheteur. */
+  is_saved: boolean;
   store: Pick<
     Shop,
     | 'slug'
@@ -407,6 +409,30 @@ export interface TrackedOrder extends OrderFacts {
   > & { is_open: boolean };
   items: (OrderedItem & { /** Null si l'annonce n'est plus en ligne. */ slug: string | null })[];
   events: OrderEvent[];
+}
+
+/** Commande dans la liste d'un acheteur connecté. */
+export interface MyOrder extends Pick<
+  OrderFacts,
+  'number' | 'status' | 'fulfilment' | 'payment_status' | 'total' | 'created_at'
+> {
+  key: string;
+  store: { name: string; logo: Picture | null };
+  items_count: number;
+  /** Les premiers seulement. */
+  items: Pick<OrderedItem, 'title' | 'image'>[];
+}
+
+export interface SavedAddress {
+  id: string;
+  label: string | null;
+  contact_name: string;
+  contact_phone: string;
+  wilaya: number;
+  commune: string | null;
+  address: string;
+  /** Une seule par compte : elle remplit la commande d'avance. */
+  is_default: boolean;
 }
 
 /** Commande vue par la boutique qui la reçoit. */

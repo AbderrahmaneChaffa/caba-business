@@ -10,10 +10,12 @@ import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { AuthHeading, LINK_CLASS } from './AuthHeading';
 import { matchPasswords, newPasswordFields } from './schemas';
+import { useAccountPages } from './useAccountPages';
 
 export function ResetPassword() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const pages = useAccountPages();
   const { token = '' } = useParams();
   const [params] = useSearchParams();
   const email = params.get('email') ?? '';
@@ -27,7 +29,7 @@ export function ResetPassword() {
   const onSubmit = submit(async (values) => {
     await authApi.resetPassword({ token, email, ...values });
     toast.success(t('reset.done'));
-    navigate('/login', { replace: true });
+    navigate(pages.login, { replace: true });
   });
 
   return (
@@ -54,12 +56,18 @@ export function ResetPassword() {
           error={formState.errors.password_confirmation?.message}
           {...register('password_confirmation')}
         />
-        <Button type="submit" size="lg" fullWidth loading={formState.isSubmitting}>
+        <Button
+          type="submit"
+          variant={pages.button}
+          size="lg"
+          fullWidth
+          loading={formState.isSubmitting}
+        >
           {t('reset.submit')}
         </Button>
       </form>
       <p className="mt-8 text-sm">
-        <Link to="/forgot-password" className={LINK_CLASS}>
+        <Link to={pages.forgot} className={LINK_CLASS}>
           {t('login.forgot')}
         </Link>
       </p>

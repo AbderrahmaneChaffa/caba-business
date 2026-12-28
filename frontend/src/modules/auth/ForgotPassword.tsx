@@ -10,9 +10,11 @@ import { usePageTitle } from '../../shared/hooks/usePageTitle';
 import { useI18n } from '../../shared/i18n/I18nProvider';
 import { AuthHeading, LINK_CLASS } from './AuthHeading';
 import { emailField } from './schemas';
+import { useAccountPages } from './useAccountPages';
 
 export function ForgotPassword() {
   const { t } = useI18n();
+  const pages = useAccountPages();
   const [sentTo, setSentTo] = useState<string | null>(null);
   usePageTitle('forgot.title');
 
@@ -46,14 +48,20 @@ export function ForgotPassword() {
               error={formState.errors.email?.message}
               {...register('email')}
             />
-            <Button type="submit" size="lg" fullWidth loading={formState.isSubmitting}>
+            <Button
+              type="submit"
+              variant={pages.button}
+              size="lg"
+              fullWidth
+              loading={formState.isSubmitting}
+            >
               {t('forgot.submit')}
             </Button>
           </form>
         </>
       )}
       <p className="mt-8 text-sm">
-        <Link to="/login" className={LINK_CLASS}>
+        <Link to={pages.login} className={LINK_CLASS}>
           {t('forgot.back')}
         </Link>
       </p>

@@ -21,7 +21,7 @@ Caba Market n'est pas une deuxième application. C'est une vitrine publique pos�
 | Stock | `StockLedger`, seul à écrire dans les lots | tient compte de ce que les commandes ont réservé |
 | Vente, marge, paiement, retour, facture | `SaleService`, `SaleReturnService`, `InvoiceService` | une vente connaît son origine |
 | Client du commerçant | `customers` | créé ou retrouvé par son téléphone quand une commande est acceptée |
-| Compte de l'acheteur | `users` | un compte peut exister sans espace de travail |
+| Compte de l'acheteur | `users` | `users.account` dit s'il vient de Caba Market ; il n'a alors pas d'espace de travail |
 | Saisie envoyée deux fois | en-tête `Idempotency-Key` | même principe, y compris sans compte |
 | Journal | `audit_logs`, `platform_logs` | nouveaux événements |
 
@@ -137,7 +137,10 @@ Seules les colonnes listées dans les réponses publiques sortent. Un test compa
 
 ### Ce que voit un acheteur
 
-- Avec un compte : ses commandes, retrouvées par son compte et jamais par un identifiant fourni.
+- Avec un compte : ses commandes, retrouvées par son compte et jamais par un identifiant fourni. La base travaille alors dans une quatrième portée, `buyer:<compte>` : elle ne montre que les commandes de cette personne, en lecture seule, et ses adresses.
+- `users.account` (`merchant` ou `customer`) **ne donne aucun droit**. Il dit seulement où la personne arrive après la connexion et quel nom portent ses e-mails. Il devient `merchant` quand elle crée ou rejoint un espace.
+- Une commande passée sans compte rejoint un compte seulement avec sa clé secrète. Une commande déjà rattachée à quelqu'un d'autre est refusée.
+- L'adresse e-mail doit être confirmée pour lire l'historique et les adresses.
 - Sans compte : le lien de suivi porte une clé secrète calculée par le serveur. Sans ce lien, il faut le numéro de commande **et** le téléphone, avec un nombre d'essais limité.
 - La clé est placée après le « # » du lien : le navigateur ne l'envoie pas avec la page, et l'application la transmet dans un en-tête. Elle n'entre donc dans aucun journal d'adresses.
 - Rien d'une commande n'est gardé sur l'appareil, qui peut être partagé. Seul le panier y reste.

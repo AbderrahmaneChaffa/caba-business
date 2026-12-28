@@ -13,7 +13,6 @@ use App\Market\PublicOrder;
 use App\Market\Wilayas;
 use App\Models\MarketOrder;
 use App\Services\OnceOnly;
-use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -46,7 +45,7 @@ class OrderController extends Controller
         $data = $request->validate([
             ...$this->cartRules(),
             'contact_name' => ['required', 'string', 'min:2', 'max:120'],
-            'contact_phone' => ['required', ...Phone::RULE, fn (string $attribute, mixed $value, Closure $fail) => Phone::isValid((string) $value) ?: $fail(__('validation.phone_incomplete'))],
+            'contact_phone' => ['required', ...Phone::rules()],
             'contact_email' => ['nullable', 'email', 'max:191'],
             'commune' => ['nullable', 'string', 'max:80'],
             'address' => ['nullable', 'string', 'max:255'],

@@ -110,6 +110,7 @@ class TeamService
             if (!$user->hasVerifiedEmail()) {
                 $user->markEmailAsVerified();
             }
+            $user->becomeMerchant();
             $this->notifier->tell($invitation->workspace_id, 'member_joined', ['name' => $user->name, 'role' => $invitation->role->name], except: $user->id);
         });
     }

@@ -339,7 +339,7 @@ La place de marché publique, posée sur les produits, le stock et les ventes ex
 | 5 | Recherche et navigation | Terminée |
 | 6 | Panier et commandes | Terminée |
 | 7 | Stock et ventes | Terminée |
-| 8 | Espace client | À faire |
+| 8 | Espace client | Terminée |
 | 9 | Administration | À faire |
 | 10 | Livraison et paiements | À faire |
 | 11 | Sécurité, performances, ergonomie | À faire |

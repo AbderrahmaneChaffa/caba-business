@@ -23,7 +23,8 @@ trait BelongsToWorkspace
     protected static function bootBelongsToWorkspace(): void
     {
         static::addGlobalScope('workspace', function (Builder $builder) {
-            // Un visiteur de Caba Market n'a pas d'espace : la base ne lui montre que les lignes publiees
+            // Un visiteur de Caba Market n'a pas d'espace : la base ne lui montre que les lignes publiees, et a un
+            // acheteur dans son compte, que les siennes
             if (!CurrentWorkspace::isMarketVisitor()) {
                 $builder->where($builder->qualifyColumn('workspace_id'), CurrentWorkspace::id());
             }

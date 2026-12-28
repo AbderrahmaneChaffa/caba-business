@@ -35,8 +35,24 @@ final class RowSecurity
         DB::statement("create policy market_rows on {$table} for select using ((select app_market()) and ({$condition}))");
     }
 
+    /** Ouvre a un acheteur, en lecture seule, les lignes qui portent son compte. */
+    public static function showToBuyer(string $table): void
+    {
+        DB::statement("create policy buyer_rows on {$table} for select using (user_id = (select app_buyer()))");
+    }
+
+    /** Table sans espace : chaque ligne n'existe que pour l'acheteur qui l'a ecrite. */
+    public static function ownedByBuyer(string $table): void
+    {
+        $rule = '(select app_everywhere()) or user_id = (select app_buyer())';
+
+        DB::statement("alter table {$table} enable row level security");
+        DB::statement("create policy buyer_rows on {$table} using ({$rule}) with check ({$rule})");
+    }
+
     public static function release(string $table): void
     {
+        DB::statement("drop policy if exists buyer_rows on {$table}");
         DB::statement("drop policy if exists market_rows on {$table}");
         DB::statement("drop policy if exists workspace_rows on {$table}");
         DB::statement("drop policy if exists common_rows on {$table}");

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
+import { homeLabel, homeOf } from '../routes/home';
 import { useAuth } from '../services/auth/AuthContext';
 import { Button } from '../shared/components/Button';
 import { LanguageSwitcher } from '../shared/components/LanguageSwitcher';
@@ -24,13 +25,13 @@ function AccountLinks({
   stacked?: boolean;
 }) {
   const { t } = useI18n();
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
 
   if (isAuthenticated) {
     return (
       <Button asChild variant="accent" fullWidth={stacked}>
-        <Link to="/dashboard" onClick={onNavigate}>
-          {t('nav.dashboard')}
+        <Link to={homeOf(user)} onClick={onNavigate}>
+          {t(homeLabel(user))}
         </Link>
       </Button>
     );

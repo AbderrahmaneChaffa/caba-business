@@ -73,6 +73,8 @@ const BY_CODE: Record<string, MessageId> = {
   LAST_IMAGE: 'error.lastImage',
   CART_CHANGED: 'error.cartChanged',
   TOO_MANY_ORDERS: 'error.tooManyOrders',
+  TOO_MANY_ADDRESSES: 'error.tooManyAddresses',
+  ORDER_OWNED: 'error.orderOwned',
   ORDER_ACCEPTED: 'error.orderAccepted',
   ORDER_CHANGED: 'error.orderChanged',
   MARKET_SALE: 'error.marketSale',

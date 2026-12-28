@@ -50,6 +50,7 @@ class WorkspaceProvisioner
                 'status' => 'active',
                 'joined_at' => now(),
             ]);
+            $owner->becomeMerchant();
 
             WorkspaceSetting::create(['workspace_id' => $workspace->id]);
 

@@ -1,5 +1,8 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { CircleCheck } from 'lucide-react';
+import { marketAccountApi, queryKeys } from '../../services/api';
+import { useAuth } from '../../services/auth/AuthContext';
 import { Button } from '../../shared/components/Button';
 import { useAmounts } from '../../shared/hooks/useAmounts';
 import { useI18n } from '../../shared/i18n/I18nProvider';
@@ -9,6 +12,8 @@ import { useMarketTitle } from './useMarket';
 export interface PlacedState {
   orders: PlacedOrder[];
   email: string | null;
+  /** Envoyée sans compte : si la personne en ouvre un ici, ses commandes l'y suivent. */
+  isGuest: boolean;
 }
 
 /** Confirmation. Elle se relit en rechargeant l'onglet ; ensuite, le numéro et le téléphone suffisent. */
@@ -19,6 +24,17 @@ export function PlacedPage() {
   const count = state?.orders.length ?? 0;
   const title = t('placed.title', { count: Math.max(count, 1) });
   useMarketTitle(title);
+  const { user, isAuthenticated } = useAuth();
+  const { isSuccess: areKept } = useQuery({
+    queryKey: queryKeys.market('account', user?.id, 'keep', state?.orders[0]?.number),
+    queryFn: () =>
+      Promise.all(
+        (state?.orders ?? []).map(({ number, key }) => marketAccountApi.keepOrder(number, key))
+      ),
+    enabled: isAuthenticated && state?.isGuest === true,
+    staleTime: Infinity,
+  });
+  const isSaved = isAuthenticated && (areKept || state?.isGuest === false);
   if (!state) return <Navigate to="/market/orders" replace />;
 
   return (
@@ -59,9 +75,29 @@ export function PlacedPage() {
         <p>{t('placed.keep')}</p>
         {state.email && <p>{t('placed.emailed', { email: state.email })}</p>}
       </div>
-      <Button asChild variant="outline">
-        <Link to="/market">{t('cart.continue')}</Link>
-      </Button>
+      {!isAuthenticated && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-market-50 p-5 dark:bg-market-950/50">
+          <p className="max-w-sm">{t('account.createToKeep')}</p>
+          <Button asChild variant="outline">
+            <Link
+              to="/market/register"
+              state={{ from: '/market/orders/sent', fromState: { ...state, isGuest: true } }}
+            >
+              {t('register.title')}
+            </Link>
+          </Button>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <Button asChild variant="outline">
+          <Link to="/market">{t('cart.continue')}</Link>
+        </Button>
+        {isSaved && (
+          <Button asChild variant="ghost">
+            <Link to="/market/account">{t('account.orders')}</Link>
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

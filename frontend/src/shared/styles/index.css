@@ -208,6 +208,15 @@
     @apply border-loss-500 focus:border-loss-500 focus:ring-loss-500/20;
   }
 
+  .caba-market .input:not(.input-error):focus {
+    @apply border-market-500 ring-market-500/20;
+  }
+
+  /* Edge ajoute son propre œil : le champ a déjà le sien */
+  input::-ms-reveal {
+    display: none;
+  }
+
   .label {
     @apply mb-1.5 block text-sm font-medium text-neutral-700 dark:text-neutral-300;
   }

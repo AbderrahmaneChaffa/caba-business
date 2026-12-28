@@ -1,12 +1,12 @@
 import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { clsx } from 'clsx';
 import { EmptyState } from '../../shared/components/EmptyState';
 import { DateRangeFilter } from '../../shared/components/Filters';
 import { Money } from '../../shared/components/Money';
 import { Pagination } from '../../shared/components/Pagination';
 import { QueryView } from '../../shared/components/QueryView';
 import { SearchField } from '../../shared/components/SearchField';
+import { Segmented } from '../../shared/components/Segmented';
 import { useListParams } from '../../shared/hooks/useListParams';
 import { useMarketNames } from '../../shared/hooks/useMarketInfo';
 import {
@@ -44,40 +44,17 @@ export function Orders() {
 
   return (
     <div className="space-y-6">
-      <div
-        role="group"
-        aria-label={t('orders.group')}
-        className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-neutral-100 p-1 dark:bg-neutral-800 sm:w-fit"
-      >
-        {GROUPS.map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={value === group}
-            onClick={() => set({ group: value })}
-            className={clsx(
-              'inline-flex min-h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors',
-              value === group
-                ? 'bg-white text-neutral-900 shadow-sm dark:bg-neutral-950 dark:text-white'
-                : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
-            )}
-          >
-            {t(`orders.group.${value}`)}
-            {value !== 'all' && value !== 'done' && !!counts?.[value] && (
-              <span
-                className={clsx(
-                  'min-w-5 rounded-full px-1.5 text-center text-xs font-semibold leading-5',
-                  value === 'pending'
-                    ? 'bg-amber-200 text-amber-900 dark:bg-amber-800 dark:text-amber-50'
-                    : 'bg-neutral-200 text-neutral-800 dark:bg-neutral-700 dark:text-neutral-100'
-                )}
-              >
-                {counts[value]}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label={t('orders.group')}
+        segments={GROUPS.map((value) => ({
+          value,
+          label: t(`orders.group.${value}`),
+          count: value === 'pending' || value === 'open' ? counts?.[value] : undefined,
+          isUrgent: value === 'pending',
+        }))}
+        value={group}
+        onChange={(value) => set({ group: value })}
+      />
       <div className="flex flex-wrap items-end gap-3">
         <SearchField label={t('orders.search')} value={search ?? ''} onSearch={onSearch} />
         <DateRangeFilter from={from} to={to} onChange={set} />

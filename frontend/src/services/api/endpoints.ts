@@ -11,6 +11,8 @@ export interface RegisterPayload {
   timezone: string;
   /** Lien d'invitation : le compte rejoint l'espace qui l'a envoyé au lieu d'en ouvrir un. */
   invitation_token?: string;
+  /** « customer » : compte pour acheter sur Caba Market, sans espace de travail. */
+  account?: 'customer';
 }
 
 export interface LoginPayload {
