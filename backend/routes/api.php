@@ -102,6 +102,13 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'superadmin'])->prefix(
 
     Route::get('/subscriptions', [Admin\SubscriptionController::class, 'index'])->name('subscriptions.index');
     Route::put('/subscriptions/{subscription}', [Admin\SubscriptionController::class, 'update'])->name('subscriptions.update');
+    Route::controller(Admin\PaymentController::class)->prefix('payments')->name('payments.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/revenue', 'revenue')->name('revenue');
+        Route::get('/{payment}/proof', 'proof')->name('proof');
+        Route::put('/{payment}/approve', 'approve')->name('approve');
+        Route::put('/{payment}/reject', 'reject')->name('reject');
+    });
     Route::get('/plans', [Admin\PlanController::class, 'index'])->name('plans.index');
     Route::put('/plans/{plan}', [Admin\PlanController::class, 'update'])->name('plans.update');
     Route::apiResource('announcements', Admin\AnnouncementController::class)->except('show');
@@ -270,7 +277,7 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
                 Route::get('/summary', 'summary')->name('summary');
                 Route::get('/{currencyExchange}', 'show')->name('show');
             });
-            Route::post('/', 'store')->middleware('permission:manage_exchange_rates')->name('store');
+            Route::post('/', 'store')->middleware(['permission:manage_exchange_rates', 'feature:multi_currency'])->name('store');
             Route::put('/{currencyExchange}', 'update')->middleware('permission:manage_exchange_rates')->name('update');
             Route::post('/{currencyExchange}/cancel', 'cancel')->middleware('permission:manage_exchange_rates')->name('cancel');
         });
@@ -485,18 +492,27 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     });
 
     // ========================================================================
-    // MODULE A VENIR (phase 12)
+    // ABONNEMENT (phase 12) : ces routes restent ouvertes a un espace en lecture seule
     // ========================================================================
-
-    // Payments (Commented - Phase 12)
-    // Route::post('/workspaces/{workspace}/payments', \App\Http\Controllers\Api\PaymentController::class.'@store')->name('payments.store');
-    // Route::get('/workspaces/{workspace}/payments', \App\Http\Controllers\Api\PaymentController::class.'@index')->name('payments.index');
-    // Route::post('/workspaces/{workspace}/payments/{payment}/proof', \App\Http\Controllers\Api\PaymentController::class.'@uploadProof')->name('payments.upload-proof');
-    // Route::delete('/workspaces/{workspace}/payments/{payment}/proof', \App\Http\Controllers\Api\PaymentController::class.'@deleteProof')->name('payments.delete-proof');
-
-    // Settings (Commented - Phase 9)
-    // Route::get('/workspaces/{workspace}/settings', \App\Http\Controllers\Api\SettingController::class.'@show')->name('settings.show');
-    // Route::put('/workspaces/{workspace}/settings', \App\Http\Controllers\Api\SettingController::class.'@update')->name('settings.update');
+    Route::prefix('/workspaces/{workspace}')->name('workspaces.')->group(function () {
+        Route::controller(\App\Http\Controllers\Api\SubscriptionController::class)->prefix('subscription')->name('subscription.')->group(function () {
+            Route::get('/', 'show')->middleware('permission:view_subscription')->name('show');
+            Route::middleware('permission:manage_subscription')->group(function () {
+                Route::post('/upgrade', 'upgrade')->name('upgrade');
+                Route::post('/downgrade', 'downgrade')->name('downgrade');
+                Route::post('/reactivate', 'reactivate')->name('reactivate');
+            });
+        });
+        Route::controller(\App\Http\Controllers\Api\PaymentController::class)->prefix('payments')->name('payments.')->group(function () {
+            Route::get('/', 'index')->middleware('permission:view_subscription')->name('index');
+            Route::get('/{payment}/proof', 'proof')->middleware('permission:view_subscription')->name('proof');
+            Route::middleware('permission:manage_subscription')->group(function () {
+                Route::post('/', 'store')->name('store');
+                Route::post('/{payment}/proof', 'storeProof')->name('proof.store');
+                Route::delete('/{payment}', 'destroy')->name('destroy');
+            });
+        });
+    });
 
     // User Settings
     Route::get('/user/settings', \App\Http\Controllers\Api\UserController::class.'@settings')->name('user.settings');
@@ -504,18 +520,3 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant', 'workspace'])
     Route::put('/user/preferences', \App\Http\Controllers\Api\UserController::class.'@updatePreferences')->name('user.preferences.update');
 
 });
-
-/*
-|--------------------------------------------------------------------------
-| ADMIN ROUTES (Super Admin only) - Commented for Phase 3
-|--------------------------------------------------------------------------
-*/
-// Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->name('admin.')->group(function () {
-//     Route::get('/workspaces', \App\Http\Controllers\Api\Admin\WorkspaceController::class.'@index')->name('workspaces.index');
-//     Route::get('/workspaces/{workspace}', \App\Http\Controllers\Api\Admin\WorkspaceController::class.'@show')->name('workspaces.show');
-//     Route::put('/workspaces/{workspace}/suspend', \App\Http\Controllers\Api\Admin\WorkspaceController::class.'@suspend')->name('workspaces.suspend');
-//     Route::get('/users', \App\Http\Controllers\Api\Admin\UserController::class.'@index')->name('users.index');
-//     Route::get('/stats', \App\Http\Controllers\Api\Admin\StatsController::class.'@index')->name('stats');
-//     Route::get('/ai-usage', \App\Http\Controllers\Api\Admin\AIUsageController::class.'@index')->name('ai-usage');
-//     Route::get('/audit-logs', \App\Http\Controllers\Api\Admin\AuditLogController::class.'@index')->name('audit-logs');
-// });

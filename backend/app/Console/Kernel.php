@@ -20,19 +20,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('activitylog:clean --days=365')->weekly();
         $schedule->command('health:check')->everyFiveMinutes();
 
-        // Commandes prevues, a planifier ici en meme temps que leur creation, jamais avant :
-        //   subscriptions:check-expiring-trials   tous les jours a 09:00
-        //   subscriptions:process-renewals        tous les jours a 02:00
-        //   subscriptions:check-past-due          tous les jours a 10:00
-        //   subscriptions:expire-grace-periods    tous les jours a 03:00
-        //   subscriptions:generate-invoices       le 1er du mois a 04:00
-        //   subscriptions:reset-monthly-usage     toutes les heures
-        //   subscriptions:send-usage-warnings     tous les jours a 09:00
-        //   profitability:generate-snapshots      tous les jours a 01:00
-        //   profitability:recalculate-outdated    toutes les semaines
-        //   ai:reset-monthly-quotas               le 1er du mois a 00:00
-        //   ai:cleanup-old-interactions           tous les jours a 04:00
-        //   backup:run                            tous les jours a 03:00, production
+        $schedule->command('subscriptions:advance')->hourly()->withoutOverlapping();
+
+        // Commande prevue, a planifier ici en meme temps que sa creation, jamais avant :
+        //   backup:run   tous les jours a 03:00, production (phase 14)
     }
 
     /**

@@ -81,7 +81,6 @@ class Kernel extends HttpKernel
         'workspace' => \App\Http\Middleware\ValidateWorkspaceAccess::class,
         'role' => \App\Http\Middleware\CheckRole::class,
         'permission' => \App\Http\Middleware\CheckPermission::class,
-        'subscription' => \App\Http\Middleware\CheckSubscription::class,
         'feature' => \App\Http\Middleware\CheckFeatureAccess::class,
     ];
 

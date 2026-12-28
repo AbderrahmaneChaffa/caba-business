@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\PaymentProof;
 use App\Models\PlatformLog;
 use App\Models\User;
 use App\Models\Workspace;
@@ -22,6 +23,7 @@ class OverviewController extends Controller
             ->selectRaw('count(*) filter (where created_at > ?) recent', [now()->subDays(30)])->first();
         $statuses = Workspace::toBase()->selectRaw('status, count(*) total')->groupBy('status')->pluck('total', 'status');
         $subscriptions = $this->currentSubscriptions();
+        $payments = PaymentProof::withoutGlobalScope('workspace')->toBase();
 
         return response()->json(['data' => [
             'users' => array_map('intval', (array) $users),
@@ -32,8 +34,11 @@ class OverviewController extends Controller
             ],
             'subscriptions' => [
                 'by_plan' => $subscriptions,
-                // Ce que rapportent les abonnements actifs ; un paiement recu n'est pas verifie ici
+                // Ce que rapporteraient les abonnements actifs, a cote de ce qui a vraiment ete recu
                 'expected_monthly' => $this->expectedMonthly(),
+                'received_month' => $payments->clone()->where('status', 'approved')->where('reviewed_at', '>=', now()->startOfMonth())->selectRaw('coalesce(sum(received_amount), 0)::numeric(18, 2) as total')->value('total'),
+                'payments_waiting' => $payments->clone()->where('status', 'pending')->whereNotNull('file_path')->count(),
+                'unpaid' => DB::table('subscriptions')->where('status', 'past_due')->count(),
                 'trials_ending' => DB::table('subscriptions')->where('status', 'trial')->whereBetween('ends_at', [now(), now()->addDays(7)])->count(),
             ],
             'growth' => $this->growth(),

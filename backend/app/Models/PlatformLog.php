@@ -41,7 +41,7 @@ class PlatformLog extends Model
     ): self {
         $workspace = match (true) {
             $target instanceof Workspace => $target->id,
-            $target instanceof Subscription, $target instanceof SupportAccess => $target->workspace_id,
+            $target instanceof Subscription, $target instanceof SupportAccess, $target instanceof PaymentProof => $target->workspace_id,
             default => null,
         };
 
@@ -54,7 +54,7 @@ class PlatformLog extends Model
             'target_id' => $target?->getKey(),
             'label' => match (true) {
                 $target instanceof User => $target->email,
-                $target instanceof Subscription, $target instanceof SupportAccess => $target->workspace?->name,
+                $target instanceof Subscription, $target instanceof SupportAccess, $target instanceof PaymentProof => $target->workspace?->name,
                 $target instanceof Announcement => $target->title['fr'] ?? null,
                 default => $target?->name,
             },

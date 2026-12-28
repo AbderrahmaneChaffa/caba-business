@@ -40,7 +40,8 @@ class SubscriptionController extends Controller
     }
 
     /**
-     * Correction a la main : prolonger un essai, activer apres un paiement recu, changer d'offre.
+     * Correction a la main : prolonger un essai, offrir une periode, changer d'offre. Un virement recu se
+     * valide dans les paiements : lui seul compte dans les encaissements et ouvre droit a une deduction.
      * Le prix enregistre est celui de l'offre au jour du changement ; il ne suit pas les hausses.
      */
     public function update(Request $request, Subscription $subscription): JsonResponse
@@ -79,6 +80,9 @@ class SubscriptionController extends Controller
                 'ends_at' => $endsAt,
                 'cancelled_at' => $data['status'] === 'cancelled' ? ($subscription->cancelled_at ?? now()) : null,
                 'cancel_reason' => $data['status'] === 'cancelled' ? mb_substr($data['reason'], 0, 191) : null,
+                // Le changement prevu par le commercant ne survit pas a cette correction
+                'next_plan_id' => null,
+                'next_billing_cycle' => null,
             ]);
 
             // L'espace suit son abonnement, sauf s'il a ete suspendu ou desactive pour une autre raison

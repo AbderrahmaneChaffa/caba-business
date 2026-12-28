@@ -83,13 +83,11 @@ class Workspace extends Model
     }
 
     /**
-     * Dernier abonnement en cours, essai compris.
+     * Contrat de l'espace, quel que soit son etat : fini ou impaye, il dit encore de quelle offre il s'agit.
      */
     public function currentSubscription(): HasOne
     {
-        return $this->hasOne(Subscription::class)
-            ->whereIn('status', ['active', 'trial'])
-            ->latest('starts_at');
+        return $this->hasOne(Subscription::class)->latest('starts_at')->latest('created_at');
     }
 
     public function plan()
@@ -113,10 +111,21 @@ class Workspace extends Model
     }
 
     /**
-     * Un workspace est utilisable s'il est actif ou en periode d'essai non expiree.
+     * Ce que l'espace permet : « full », « read_only » (essai fini ou periode impayee : consulter et
+     * exporter) ou « closed » (suspendu, desactive ou resilie par l'administration).
+     *
+     * @return 'full'|'read_only'|'closed'
      */
-    public function isUsable(): bool
+    public function access(): string
     {
-        return $this->isActive() || ($this->isTrial() && !$this->deleted_at);
+        if ($this->deleted_at || !in_array($this->status, ['active', 'trial'], true)) {
+            return 'closed';
+        }
+
+        return match ($this->currentSubscription?->status) {
+            'cancelled' => 'closed',
+            'expired', 'past_due' => 'read_only',
+            default => $this->isActive() || $this->isTrial() ? 'full' : 'read_only',
+        };
     }
 }

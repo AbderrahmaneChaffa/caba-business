@@ -97,6 +97,7 @@ test('un voyage sans operation se supprime, un voyage utilise est conserve', fun
     $this->company->delete("trips/{$empty}")->assertNoContent();
     $this->company->get("trips/{$empty}")->assertNotFound();
 
+    subscribe($this->company, 'pro'); // le carnet de change n'est pas dans l'offre gratuite
     $used = trip($this->company);
     $this->company->post('currency-exchanges', [
         'trip_id' => $used, 'exchange_date' => '2026-12-01', 'paid_amount' => '25000',

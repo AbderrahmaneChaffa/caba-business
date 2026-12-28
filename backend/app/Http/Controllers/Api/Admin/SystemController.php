@@ -87,6 +87,11 @@ class SystemController extends Controller
             'support_email' => ['nullable', 'email', 'max:191'],
             'support_phone' => ['nullable', 'string', 'max:30'],
             'ai_enabled' => ['sometimes', 'boolean'],
+            'transfer_holder' => ['sometimes', 'nullable', 'string', 'max:191', 'required_with:transfer_account'],
+            'transfer_bank' => ['sometimes', 'nullable', 'string', 'max:191'],
+            // Chiffres, lettres et espaces : un RIB, un RIP ou un numero CCP avec sa cle
+            'transfer_account' => ['sometimes', 'nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9 \/-]+$/'],
+            'transfer_note' => ['sometimes', 'nullable', 'string', 'max:500'],
         ]);
         DB::transaction(function () use ($data) {
             $before = SystemSetting::current();

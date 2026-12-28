@@ -13,6 +13,7 @@ require_once __DIR__ . '/../Catalog/helpers.php';
 
 beforeEach(function () {
     $this->company = Company::create('admin', 'manager', 'staff', 'accountant');
+    subscribe($this->company, 'pro'); // le carnet de change n'est pas dans l'offre gratuite
     $this->cash = DB::table('payment_methods')->whereNull('workspace_id')->where('type', 'cash')->value('id');
     $this->pay = fn (string $id, array $data = [], string $as = 'owner') => $this->company->post("purchases/{$id}/payments", [
         'payment_method_id' => $this->cash, 'currency_id' => currency('EUR'), 'amount' => '40', 'payment_date' => '2026-12-21', ...$data,

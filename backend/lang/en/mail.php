@@ -43,4 +43,37 @@ return [
         'subject' => 'Credit note :number from :company',
         'intro' => 'Please find attached credit note :number from :company.',
     ],
+    'subscription' => [
+        'action' => 'View my subscription',
+        'trial_ending' => [
+            'subject' => 'The trial of “:workspace” ends on :date',
+            'intro' => 'The trial period of your workspace “:workspace” ends on :date.',
+            'next' => 'Choose a plan before that date to continue without interruption. Otherwise your data can still be read and exported, but nothing new can be recorded.',
+        ],
+        'trial_ended' => [
+            'subject' => 'The trial of “:workspace” has ended',
+            'intro' => 'The trial period of your workspace “:workspace” has ended.',
+            'next' => 'Your data is kept: you can read and export it. To record new operations, choose a plan, even the free one.',
+        ],
+        'ending' => [
+            'subject' => 'Your subscription ends on :date',
+            'intro' => 'The paid period of your workspace “:workspace” (:plan plan) ends on :date.',
+            'next' => 'To renew it, make your transfer and send its proof from the Subscription page. After that date you still have :days days to pay.',
+        ],
+        'past_due' => [
+            'subject' => '“:workspace” is now read-only',
+            'intro' => 'The paid period of your workspace “:workspace” has ended and was not renewed.',
+            'next' => 'Your data is kept: you can read and export it. Full access returns as soon as your payment is approved.',
+        ],
+        'payment_approved' => [
+            'subject' => 'Your payment is approved',
+            'intro' => 'Your payment for the workspace “:workspace” has been received.',
+            'next' => 'The :plan plan is paid until :date. Thank you.',
+        ],
+        'payment_rejected' => [
+            'subject' => 'Your proof of payment could not be accepted',
+            'intro' => 'The proof sent for the workspace “:workspace” could not be accepted. Reason: :reason',
+            'next' => 'You can send another one from the Subscription page.',
+        ],
+    ],
 ];

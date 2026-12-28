@@ -8,6 +8,7 @@ require_once __DIR__ . '/../Catalog/helpers.php';
 
 beforeEach(function () {
     $this->company = Company::create('admin', 'manager', 'staff', 'accountant');
+    subscribe($this->company, 'pro'); // le carnet de change n'est pas dans l'offre gratuite
     $this->rate = fn (string $code, string $rate, string $date, string $type = 'official', array $extra = []) => $this->company->post('exchange-rates', [
         'currency_id' => currency($code), 'rate_type' => $type, 'rate' => $rate, 'rate_date' => $date, ...$extra,
     ])->assertCreated();
@@ -191,6 +192,7 @@ test('le carnet et les voyages d\'une entreprise restent invisibles d\'une autre
     $trip = ($this->trip)();
     $id = exchange($this->company, ['trip_id' => $trip])->json('data.id');
     $other = Company::create();
+    subscribe($other, 'pro');
 
     $other->get('currency-exchanges')->assertJsonPath('meta.total', 0);
     $other->get('currency-exchanges/summary')->assertJsonPath('data', []);

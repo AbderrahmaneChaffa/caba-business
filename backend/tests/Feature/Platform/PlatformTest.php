@@ -220,10 +220,10 @@ test('changer d offre fige le nouveau prix et change les limites, avec l histori
 test('prolonger un essai termine rouvre l espace', function () {
     $this->company->workspace->update(['status' => 'trial', 'trial_ends_at' => now()->subDay()]);
     $this->subscription->update(['status' => 'trial', 'ends_at' => now()->subDay(), 'trial_ends_at' => now()->subDay()]);
-    $this->company->get('suppliers')->assertForbidden()->assertJsonPath('error.code', 'TRIAL_EXPIRED');
+    $this->company->post('suppliers', ['name' => 'X'])->assertForbidden()->assertJsonPath('error.code', 'TRIAL_EXPIRED');
     ($this->as)('PUT', "admin/subscriptions/{$this->subscription->id}", ['plan_id' => $this->plan->id, 'status' => 'trial', 'billing_cycle' => 'monthly', 'ends_at' => now()->addWeek()->toDateString(), 'reason' => 'Une semaine de plus'])
         ->assertOk()->assertJsonPath('data.amount', '0.000000');
-    $this->company->get('suppliers')->assertOk();
+    $this->company->post('suppliers', ['name' => 'X'])->assertCreated();
 });
 
 test('une offre garde ses limites connues et celles qu elle a sont controlees aussitot', function () {

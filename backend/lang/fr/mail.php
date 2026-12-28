@@ -43,4 +43,37 @@ return [
         'subject' => 'Avoir :number de :company',
         'intro' => 'Vous trouverez ci-joint l\'avoir :number de :company.',
     ],
+    'subscription' => [
+        'action' => 'Voir mon abonnement',
+        'trial_ending' => [
+            'subject' => 'L\'essai de « :workspace » se termine le :date',
+            'intro' => 'La période d\'essai de votre espace « :workspace » se termine le :date.',
+            'next' => 'Choisissez une offre avant cette date pour continuer sans interruption. Sinon, vos données restent consultables et exportables, mais rien de nouveau ne peut être enregistré.',
+        ],
+        'trial_ended' => [
+            'subject' => 'L\'essai de « :workspace » est terminé',
+            'intro' => 'La période d\'essai de votre espace « :workspace » est terminée.',
+            'next' => 'Vos données sont conservées : vous pouvez les consulter et les exporter. Pour enregistrer de nouvelles opérations, choisissez une offre, même gratuite.',
+        ],
+        'ending' => [
+            'subject' => 'Votre abonnement se termine le :date',
+            'intro' => 'La période payée de votre espace « :workspace » (offre :plan) se termine le :date.',
+            'next' => 'Pour la renouveler, faites votre virement et envoyez son justificatif depuis la page Abonnement. Après l\'échéance, vous gardez :days jours pour régler.',
+        ],
+        'past_due' => [
+            'subject' => '« :workspace » est passé en lecture seule',
+            'intro' => 'La période payée de votre espace « :workspace » est terminée et n\'a pas été renouvelée.',
+            'next' => 'Vos données sont conservées : vous pouvez les consulter et les exporter. L\'accès complet revient dès que votre paiement est validé.',
+        ],
+        'payment_approved' => [
+            'subject' => 'Votre paiement est validé',
+            'intro' => 'Votre paiement pour l\'espace « :workspace » a été reçu.',
+            'next' => 'L\'offre :plan est payée jusqu\'au :date. Merci.',
+        ],
+        'payment_rejected' => [
+            'subject' => 'Votre justificatif n\'a pas pu être accepté',
+            'intro' => 'Le justificatif envoyé pour l\'espace « :workspace » n\'a pas pu être accepté. Motif : :reason',
+            'next' => 'Vous pouvez en envoyer un autre depuis la page Abonnement.',
+        ],
+    ],
 ];

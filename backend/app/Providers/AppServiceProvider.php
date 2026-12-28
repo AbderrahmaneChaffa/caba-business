@@ -24,6 +24,8 @@ class AppServiceProvider extends ServiceProvider
         // Register repository bindings
         $this->registerRepositories();
 
+        $this->app->bind(\App\Billing\PaymentProvider::class, \App\Billing\BankTransfer::class);
+
         $this->app->bind(\App\AI\LanguageModel::class, fn () => new \App\AI\OpenAiCompatibleModel(
             config('ai.providers.' . config('ai.provider')) ?? throw new \LogicException('Unknown AI provider: ' . config('ai.provider')),
             config('ai.timeout'),

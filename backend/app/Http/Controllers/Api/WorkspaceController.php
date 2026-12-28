@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Workspace;
+use App\Services\PlanLimits;
+use App\Services\SubscriptionService;
 use App\Services\WorkspaceProvisioner;
+use App\Support\ReadOnlyAccess;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
@@ -16,17 +19,21 @@ class WorkspaceController extends Controller
     /**
      * List user's workspaces.
      */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, SubscriptionService $subscriptions, PlanLimits $limits): JsonResponse
     {
         $user = $request->user();
 
         $workspaces = $user->workspaces()
             ->where('workspace_members.status', 'active')
             ->whereNull('workspaces.deleted_at')
-            ->with(['members' => fn($q) => $q->where('user_id', $user->id)->where('status', 'active')->with('role.permissions')])
+            ->with(['currentSubscription.plan', 'members' => fn($q) => $q->where('user_id', $user->id)->where('status', 'active')->with('role.permissions')])
             ->get()
-            ->map(function ($workspace) use ($user) {
+            ->map(function ($workspace) use ($user, $subscriptions, $limits) {
                 $membership = $workspace->members->first();
+                $permissions = $membership?->role?->permissions->pluck('name')->all() ?? [];
+                $subscriptions->advance($workspace);
+                $access = $workspace->access();
+
                 return [
                     'id' => $workspace->id,
                     'name' => $workspace->name,
@@ -36,7 +43,10 @@ class WorkspaceController extends Controller
                     'trial_ends_at' => $workspace->trial_ends_at,
                     'role' => $membership?->role?->name,
                     // Pour n'afficher que les actions possibles ; chaque route verifie de toute facon la permission
-                    'permissions' => $membership?->role?->permissions->pluck('name')->values() ?? [],
+                    'permissions' => $access === 'full' ? $permissions : ReadOnlyAccess::keep($permissions),
+                    'access' => $access,
+                    'grace_ends_at' => $workspace->currentSubscription?->ends_at?->isPast() ? $workspace->currentSubscription->graceEndsAt() : null,
+                    'features' => $limits->features($workspace),
                     'is_owner' => $workspace->owner_id === $user->id,
                     'default_currency' => $workspace->default_currency,
                     'default_locale' => $workspace->default_locale,

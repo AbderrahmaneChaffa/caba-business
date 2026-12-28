@@ -3,15 +3,19 @@
 namespace App\Demo;
 
 use App\Models\Announcement;
+use App\Models\PaymentProof;
 use App\Models\Plan;
 use App\Models\PlatformLog;
+use App\Models\Subscription;
 use App\Models\SupportAccess;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\SubscriptionService;
 use App\Services\WorkspaceProvisioner;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -48,6 +52,7 @@ class DemoPlatform
             $this->accounts($superAdmin);
             $this->announcement($superAdmin);
             $this->supportRequest($superAdmin, $demo);
+            $this->payments($superAdmin, $demo);
         });
 
         return $this->created;
@@ -124,6 +129,92 @@ class DemoPlatform
         $access = SupportAccess::create(['workspace_id' => $demo->id, 'requested_by' => $superAdmin->id, 'reason' => 'Exemple fictif : vérifier le coût de revient du voyage à Istanbul']);
         PlatformLog::record(PlatformLog::ADMIN, 'support_requested', $access, ['demo' => true], $access->reason, $superAdmin);
         $this->created++;
+    }
+
+    /**
+     * Un paiement dans chaque etat : periodes deja reglees, virement a verifier, justificatif refuse. Les
+     * montants sont ceux des offres ; aucune coordonnee bancaire n'est inventee.
+     */
+    private function payments(User $superAdmin, Workspace $demo): void
+    {
+        $company = fn (string $account) => Workspace::whereRelation('owner', 'email', "{$account}@" . DemoAccounts::DOMAIN)->first();
+
+        $this->paid($superAdmin, $demo, 'yearly', 1);
+        $this->paid($superAdmin, $company('atlas'), 'monthly', 3);
+        $this->paid($superAdmin, $company('sahara'), 'yearly', 1);
+
+        $pro = Plan::where('slug', 'pro')->firstOrFail();
+        $this->payment($company('medina'), $pro, 'monthly', ['reference' => 'VIREMENT FICTIF 1', 'paid_on' => now()->subDay()->toDateString()], proof: true);
+        $this->payment($company('oran'), $pro, 'yearly', [
+            'status' => 'rejected', 'reviewed_by' => $superAdmin->id, 'reviewed_at' => now(), 'rejection_reason' => 'Exemple fictif : le montant est illisible',
+        ], proof: true);
+    }
+
+    /** Dernieres periodes payees d'un abonnement en cours, jusqu'a son echeance actuelle. */
+    private function paid(User $superAdmin, ?Workspace $workspace, string $cycle, int $periods): void
+    {
+        $subscription = $workspace?->currentSubscription;
+        if (!$subscription?->ends_at || PaymentProof::withoutGlobalScope('workspace')->where('workspace_id', $workspace->id)->exists()) {
+            return;
+        }
+        $price = (string) $subscription->plan->price($cycle);
+        Subscription::withoutEvents(fn () => $subscription->update(['billing_cycle' => $cycle, 'amount' => $price]));
+
+        $before = fn (int $count) => $cycle === 'yearly' ? $subscription->ends_at->subYearsNoOverflow($count) : $subscription->ends_at->subMonthsNoOverflow($count);
+        foreach (range($periods, 1) as $count) {
+            $day = $before($count)->min(now());
+            $this->payment($workspace, $subscription->plan, $cycle, [
+                'status' => 'approved', 'reviewed_by' => $superAdmin->id, 'reviewed_at' => $day, 'created_at' => $day, 'paid_on' => $day->toDateString(),
+                'received_amount' => $price, 'period_starts_at' => $before($count), 'period_ends_at' => $before($count - 1), 'reference' => "VIREMENT FICTIF {$count}",
+            ], proof: true);
+        }
+    }
+
+    /** @param  array<string, mixed>  $state */
+    private function payment(?Workspace $workspace, Plan $plan, string $cycle, array $state, bool $proof = false): void
+    {
+        $isNew = !isset($state['period_starts_at']);
+        if (!$workspace || ($isNew && PaymentProof::withoutGlobalScope('workspace')->where('workspace_id', $workspace->id)->exists())) {
+            return;
+        }
+        $price = (string) $plan->price($cycle);
+        $file = [];
+        if ($proof) {
+            $path = "workspaces/{$workspace->id}/payments/" . Str::uuid() . '.png';
+            Storage::disk(SubscriptionService::DISK)->put($path, $image = $this->fictitiousProof($workspace->name, $price));
+            $file = ['file_path' => $path, 'file_name' => 'justificatif-fictif.png', 'mime_type' => 'image/png', 'file_size' => strlen($image)];
+        }
+        PaymentProof::withoutEvents(fn () => (new PaymentProof)->forceFill([
+            'id' => (string) Str::uuid(),
+            'workspace_id' => $workspace->id,
+            'subscription_id' => $workspace->currentSubscription?->id,
+            'plan_id' => $plan->id,
+            'from_plan_id' => $workspace->currentSubscription?->plan_id,
+            'number' => 'CB-' . Str::upper(Str::random(8)),
+            'billing_cycle' => $cycle,
+            'uploaded_by' => $workspace->owner_id,
+            'price' => $price,
+            'amount' => $price,
+            'currency' => 'DZD',
+            ...$file,
+            ...$state,
+        ])->save());
+        $this->created++;
+    }
+
+    /** Image qui ne peut pas passer pour un vrai recu. */
+    private function fictitiousProof(string $company, string $amount): string
+    {
+        $image = imagecreatetruecolor(640, 360);
+        imagefill($image, 0, 0, imagecolorallocate($image, 250, 250, 250));
+        $ink = imagecolorallocate($image, 60, 60, 60);
+        foreach (['DOCUMENT FICTIF - DEMONSTRATION', 'Ce fichier ne prouve aucun paiement.', '', Str::ascii($company), (int) $amount . ' DA'] as $index => $line) {
+            imagestring($image, 5, 40, 60 + 40 * $index, $line, $ink);
+        }
+        ob_start();
+        imagepng($image);
+
+        return (string) ob_get_clean();
     }
 
     /** @param  array<string, mixed>  $state */

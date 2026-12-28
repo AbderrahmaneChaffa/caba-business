@@ -12,6 +12,7 @@ require_once __DIR__ . '/../Catalog/helpers.php';
 
 beforeEach(function () {
     $this->company = Company::create('admin', 'manager', 'staff', 'accountant');
+    subscribe($this->company, 'pro'); // le carnet de change n'est pas dans l'offre gratuite
     $this->trip = $this->company->post('trips', ['name' => 'Istanbul', 'destination_country' => 'TR', 'currency_id' => currency('EUR'), 'budget_amount' => '200000'])
         ->assertCreated()->json('data.id');
 });

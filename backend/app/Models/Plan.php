@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -44,6 +45,16 @@ class Plan extends Model
     public function getYearlyPriceAttribute(): string
     {
         return number_format($this->price_yearly, 0, ',', ' ') . ' ' . $this->currency;
+    }
+
+    public function isFree(): bool
+    {
+        return BigDecimal::of($this->price_monthly)->isZero();
+    }
+
+    public function price(string $cycle): BigDecimal
+    {
+        return BigDecimal::of($cycle === 'yearly' ? $this->price_yearly : $this->price_monthly);
     }
 
     public function hasFeature(string $feature): bool

@@ -62,6 +62,7 @@ function totalOf(array $rows, string $key): string
 
 beforeEach(function () {
     $this->company = Company::create('admin', 'manager', 'staff', 'accountant');
+    subscribe($this->company, 'pro'); // le carnet de change n'est pas dans l'offre gratuite
     $this->withHeader('Accept-Language', 'fr');
     $this->report = function (string $path, string $as = 'owner') {
         // Des dizaines de lectures de suite : la limite par minute a son propre test

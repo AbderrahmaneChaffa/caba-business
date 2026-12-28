@@ -11,7 +11,7 @@ use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Limites de l'offre souscrite. Sans abonnement en cours, celles de l'offre gratuite s'appliquent.
+ * Limites de l'offre souscrite. Sans abonnement, celles de l'offre gratuite s'appliquent.
  */
 class PlanLimits
 {
@@ -92,8 +92,14 @@ class PlanLimits
         return (bool) $this->plan($workspace)?->hasFeature($feature);
     }
 
+    /** @return list<string> fonctions comprises */
+    public function features(Workspace $workspace): array
+    {
+        return array_keys(array_filter($this->plan($workspace)?->features ?? []));
+    }
+
     private function plan(Workspace $workspace): ?Plan
     {
-        return $workspace->currentSubscription?->plan ?? Plan::where('slug', 'free')->first();
+        return $workspace->currentSubscription?->plan ?? Plan::where('slug', config('billing.free_plan'))->first();
     }
 }

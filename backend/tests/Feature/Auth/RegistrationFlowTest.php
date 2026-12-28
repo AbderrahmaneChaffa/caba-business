@@ -38,7 +38,7 @@ test('registration creates an owner, a trial workspace and a trial subscription'
     $subscription = $workspace->subscriptions()->sole();
 
     expect($workspace->owner_id)->toBe($user->id)
-        ->and($workspace->isUsable())->toBeTrue()
+        ->and($workspace->access())->toBe('full')
         ->and($membership->user_id)->toBe($user->id)
         ->and($membership->role->name)->toBe('owner')
         ->and($membership->role->hasPermissionTo('manage_users'))->toBeTrue()

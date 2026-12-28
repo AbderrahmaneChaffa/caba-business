@@ -4,6 +4,8 @@ namespace App\Http\Middleware;
 
 use App\Exceptions\ApiException;
 use App\Models\Workspace;
+use App\Services\SubscriptionService;
+use App\Support\ReadOnlyAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -17,6 +19,10 @@ use Illuminate\Support\Str;
  */
 class ResolveTenant
 {
+    public function __construct(private readonly SubscriptionService $subscriptions)
+    {
+    }
+
     public function handle(Request $request, Closure $next, string $mode = 'required')
     {
         $workspace = $this->resolveWorkspace($request);
@@ -40,7 +46,7 @@ class ResolveTenant
             throw new ApiException(403, 'ACCESS_DENIED', 'You are not a member of this workspace.');
         }
 
-        $this->ensureUsable($workspace);
+        $this->ensureUsable($request, $workspace);
 
         $user->currentWorkspaceMembership = $membership;
         $user->currentWorkspace = $workspace;
@@ -80,16 +86,20 @@ class ResolveTenant
         return $workspace ?? throw new ApiException(404, 'NOT_FOUND', 'Workspace not found.');
     }
 
-    protected function ensureUsable(Workspace $workspace): void
+    protected function ensureUsable(Request $request, Workspace $workspace): void
     {
-        if ($workspace->isUsable()) {
-            return;
-        }
+        $this->subscriptions->advance($workspace);
+        $access = $workspace->access();
 
-        throw match ($workspace->status) {
-            'trial' => new ApiException(403, 'TRIAL_EXPIRED', 'The trial period of this workspace has ended.'),
-            'suspended' => new ApiException(403, 'WORKSPACE_SUSPENDED', 'This workspace is suspended.'),
-            default => new ApiException(403, 'WORKSPACE_INACTIVE', 'Workspace is not active.'),
-        };
+        if ($access === 'closed') {
+            throw $workspace->status === 'suspended'
+                ? new ApiException(403, 'WORKSPACE_SUSPENDED', 'This workspace is suspended.')
+                : new ApiException(403, 'WORKSPACE_INACTIVE', 'Workspace is not active.');
+        }
+        if ($access === 'read_only' && !ReadOnlyAccess::allows($request)) {
+            throw $workspace->status === 'trial'
+                ? new ApiException(403, 'TRIAL_EXPIRED', 'The trial period of this workspace has ended. Its data can still be read and exported.')
+                : new ApiException(403, 'SUBSCRIPTION_EXPIRED', 'This subscription is unpaid. Data can still be read and exported.');
+        }
     }
 }

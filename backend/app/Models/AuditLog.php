@@ -43,6 +43,8 @@ class AuditLog extends Model
         WorkspaceMember::class => 'member',
         WorkspaceInvitation::class => 'invitation',
         Role::class => 'role',
+        Subscription::class => 'subscription',
+        PaymentProof::class => 'subscriptionPayment',
         'workspace' => 'workspace',
     ];
 

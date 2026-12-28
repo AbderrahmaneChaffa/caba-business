@@ -19,6 +19,11 @@ class SystemSetting extends Model
         'support_email' => ['string', null],
         'support_phone' => ['string', null],
         'ai_enabled' => ['boolean', true],
+        // Compte sur lequel les commercants versent leur abonnement
+        'transfer_holder' => ['string', null],
+        'transfer_bank' => ['string', null],
+        'transfer_account' => ['string', null],
+        'transfer_note' => ['string', null],
     ];
 
     protected $guarded = [];

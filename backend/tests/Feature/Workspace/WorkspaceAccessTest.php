@@ -68,15 +68,21 @@ test('a former member loses access', function () {
     $this->getJson("/api/v1/workspaces/{$this->a->id}/dashboard")->assertForbidden();
 });
 
-test('an expired trial or a suspended workspace is closed with an explicit code', function (array $state, string $code) {
-    $this->a->update($state);
+test('a suspended workspace is closed with an explicit code', function () {
+    $this->a->update(['status' => 'suspended']);
 
     $this->actingAs($this->alice, 'sanctum')->getJson("/api/v1/workspaces/{$this->a->id}/dashboard")
-        ->assertForbidden()->assertJsonPath('error.code', $code);
-})->with([
-    'essai expire' => [['trial_ends_at' => '2020-01-01'], 'TRIAL_EXPIRED'],
-    'suspendu' => [['status' => 'suspended'], 'WORKSPACE_SUSPENDED'],
-]);
+        ->assertForbidden()->assertJsonPath('error.code', 'WORKSPACE_SUSPENDED');
+});
+
+// Depuis la phase 12, un essai fini garde ses donnees en lecture (docs/REGLES_METIER.md, « Abonnement »)
+test('an expired trial can be read but refuses writing with an explicit code', function () {
+    $this->a->update(['trial_ends_at' => '2020-01-01']);
+
+    $this->actingAs($this->alice, 'sanctum')->getJson("/api/v1/workspaces/{$this->a->id}/dashboard")->assertOk();
+    $this->postJson("/api/v1/workspaces/{$this->a->id}/suppliers", ['name' => 'X'])
+        ->assertForbidden()->assertJsonPath('error.code', 'TRIAL_EXPIRED');
+});
 
 test('workspace details include the trial subscription', function () {
     $this->actingAs($this->alice, 'sanctum')->getJson("/api/v1/workspaces/{$this->a->id}")

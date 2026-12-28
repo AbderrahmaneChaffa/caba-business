@@ -13,7 +13,7 @@ class PlatformController extends Controller
     /** Public : inscriptions ouvertes ou non, et comment joindre le support. */
     public function show(): JsonResponse
     {
-        return response()->json(['data' => Arr::except(SystemSetting::current(), 'ai_enabled')]);
+        return response()->json(['data' => Arr::only(SystemSetting::current(), ['registrations_open', 'support_email', 'support_phone'])]);
     }
 
     public function announcements(): JsonResponse

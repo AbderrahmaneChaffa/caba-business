@@ -36,6 +36,7 @@ class RouteServiceProvider extends ServiceProvider
         foreach ([
             'member', 'invitation', 'role',
             'currency', 'exchangeRate', 'unit', 'category', 'expenseCategory', 'supplier', 'product',
+            'payment',
         ] as $parameter) {
             Route::pattern($parameter, '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}');
         }
