@@ -5,6 +5,41 @@
 
 ---
 
+## [1.0.0] - 2026-12-28 (phase 14 : production)
+
+### Ajouté
+- Installation en production : HTTPS automatique, mise à jour et retour à la version précédente en une commande. [Guide](docs/MISE_EN_PRODUCTION.md).
+- Sauvegardes chiffrées toutes les 30 minutes, essai de restauration chaque jour, restauration en une commande.
+- Surveillance : e-mail d'alerte, dates des sauvegardes et état des services de fond dans Administration > Système, adresse `/api/v1/health/watch` pour un service extérieur.
+- Contrôles automatiques sur GitHub : tests, bibliothèques, recherche de secrets, déploiement complet et restauration.
+
+### Modifié
+- **Il faut se reconnecter une fois** après cette mise à jour : la session change de place (voir Sécurité).
+- 120 demandes par minute et par personne, au lieu de 60 : une saisie rapide atteignait la limite.
+- La page des tarifs n'annonce plus deux fonctions qui n'existent pas : analyses avancées et accès à l'API.
+- Laravel 13.49, React Router 7, PDF.js 6. Douze paquets PHP et vingt paquets JavaScript inutilisés retirés.
+
+### Corrigé
+- Une mise en ligne ne remet plus les prix, limites et réglages de l'administration à leur valeur d'origine.
+- Une adresse contenant un identifiant mal formé répond « introuvable » au lieu d'une erreur interne.
+- Plusieurs personnes derrière la même adresse mobile ne se bloquent plus à la connexion.
+
+### Sécurité
+- La session est dans un cookie que le code de la page ne peut pas lire, au lieu du stockage du navigateur.
+- PostgreSQL refuse lui-même les lignes d'une autre entreprise, même si l'application oubliait de filtrer.
+- Le navigateur refuse tout script qui ne vient pas du site. Les polices ne sont plus demandées à Google.
+- 32 failles signalées dans les bibliothèques PHP corrigées. Une reste dans zod 3, sans effet sur les autres utilisateurs.
+
+### Retiré
+- Fichiers d'un ancien projet de déploiement, jamais fonctionnels : `scripts/deploy.ps1`, `.env.staging.example`, `docker/node/Dockerfile.prod`, `docker/nginx/conf.d/prod.conf`.
+- Pages et routes que rien n'appelait : `routes/web.php`, `routes/sanctum.php`, Telescope.
+
+### Migration
+- `2026_12_29_100000_isolate_workspaces_in_database` : règles d'accès ajoutées aux tables. Aucune donnée modifiée.
+- En développement : `docker compose run --rm composer`, puis `docker compose restart php-fpm queue-worker scheduler`.
+
+---
+
 ## [0.19.0] - 2026-12-28 (phase 13 : hors connexion et notifications)
 
 ### Ajouté
@@ -538,58 +573,6 @@
 
 ### Decisions
 - TD-001 through TD-020 recorded (see TECHNICAL_DECISIONS.md)
-
----
-
-## Upcoming Releases
-
-### [0.3.0] - Phase 3: Auth & Workspaces (Target: Week 2)
-- User registration, login, email verification
-- Two-factor authentication (TOTP)
-- Workspace CRUD and member management
-- Role-based access control (5 roles)
-- **Tenant isolation middleware + global scopes**
-- **Automated cross-tenant isolation tests**
-- Workspace settings (currency, language, timezone)
-
-### [0.4.0] - Phase 4: Core Business Entities (Target: Week 4)
-- Trips, Suppliers, Products, Purchases modules
-- Multi-currency purchase handling
-- Unit conversion system
-
-### [0.5.0] - Phase 5: Expenses & Exchange Rates (Target: Week 5)
-- 12 expense categories
-- Allocation engine (6 methods)
-- Currency management & exchange notebook
-
-### [0.6.0] - Phase 6: Financial Engine (Target: Week 6)
-- Landed cost, unit cost calculations
-- Price suggestion engine
-- Profitability snapshots
-- Extensive financial test suite
-
-### [0.7.0] - Phase 7: Inventory & Sales (Target: Week 8)
-- FIFO/WAC inventory valuation
-- Multi-unit sales with invoices
-- COGS calculation
-- Customer management
-
-### [0.8.0] - Phase 8-9: Dashboard, UI & PWA (Target: Week 10)
-- KPI dashboard with charts
-- PDF/Excel exports
-- Responsive design (desktop + mobile)
-- PWA with offline support
-
-### [0.9.0] - Phase 10-11: AI, Voice & OCR (Target: Week 13)
-- NVIDIA Nemotron integration
-- Voice assistant pipeline
-- OCR document processing
-
-### [1.0.0] - Phase 12-14: SaaS Ready & Production (Target: Week 16)
-- Subscription management
-- Manual payment workflow
-- Security hardening
-- Production deployment
 
 ---
 

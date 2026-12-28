@@ -270,7 +270,7 @@ L'administration de la plateforme peut couper l'assistant pour tous. Il s'étein
 Pour le mettre en service : écrire la clé dans `NVIDIA_API_KEY` (`backend/.env`), puis vérifier. La commande lit deux phrases et un reçu fabriqués, compare le résultat attendu et n'affiche jamais la clé :
 
 ```bash
-docker compose restart php-fpm queue
+docker compose restart php-fpm queue-worker
 docker compose exec php-fpm php artisan ai:check
 ```
 
@@ -391,12 +391,21 @@ docker compose exec php-fpm php artisan platform:admin list
 - Un code ne sert qu'une fois. Après 10 codes faux en 15 minutes, il faut patienter jusqu'à la fin du quart d'heure. Chaque code de secours ne sert qu'une fois.
 - Un `SuperAdmin` voit des nombres (voyages, produits, personnes), jamais un montant, un nom de fournisseur ou un produit.
 - Pour lire les voyages, achats et dépenses d'un commerçant, il envoie une demande avec un motif. Le propriétaire ou un administrateur de l'espace accepte ou refuse. L'accès dure 24 heures, en lecture seule, et peut être arrêté à tout moment. Chaque lecture est enregistrée.
+- Prix, limites et réglages décidés dans l'administration sont conservés à chaque mise en ligne d'une nouvelle version.
 - Un motif est obligatoire pour suspendre, réactiver, changer un abonnement ou une offre, et retirer une double authentification.
 - Un compte `SuperAdmin` ne peut être ni suspendu ni modifié depuis l'application, même par un autre `SuperAdmin`.
 - Le journal de la plateforme ne s'efface pas et ne se modifie pas : la base le refuse, pas seulement l'application.
 - Suspendre un compte ou un espace ne supprime rien.
 - Limite d'une offre modifiée : effet immédiat pour tous les abonnés. Prix modifié : seulement les prochains abonnements.
 - « Reçu ce mois-ci » vient des paiements acceptés. Le montant « attendu » additionne les abonnements actifs (un abonnement annuel compte pour un douzième).
+
+## Session et limites de sécurité
+
+- **Session** : gardée dans un cookie que le code de la page ne peut pas lire. Sans « Se souvenir de moi », elle s'arrête avec le navigateur.
+- **Double contrôle entre entreprises** : l'application filtre chaque lecture par espace, et PostgreSQL refuse de son côté les lignes des autres espaces. La table des comptes n'a que le premier contrôle, car une même personne peut appartenir à plusieurs espaces.
+- **120 demandes par minute et par personne.** Les spécifications disent 60 ; une saisie rapide les atteignait.
+- **Connexion** : 5 essais par minute pour un même compte depuis une même adresse, 20 par minute pour une adresse. Un réseau mobile donne la même adresse à beaucoup de clients : une limite plus basse les bloquerait entre eux.
+- Inscription, mot de passe oublié et autres opérations sensibles : 5 par minute et par adresse.
 
 ## Pièces jointes
 

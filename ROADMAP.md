@@ -1,6 +1,6 @@
 # Feuille de route
 
-**Mise à jour : 27 décembre 2026**, après l'[audit de reprise](docs/audit/AUDIT_REPRISE.md). Elle remplace la version du 8 décembre.
+**Mise à jour : 28 décembre 2026**, après l'[audit de reprise](docs/audit/AUDIT_REPRISE.md). Elle remplace la version du 8 décembre.
 
 Une phase est terminée quand tous ses critères sont vérifiés par des tests, dans un vrai navigateur, et sur PostgreSQL. L'existence des fichiers ne suffit pas.
 
@@ -24,7 +24,7 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | 11 | Rapports et exports | **Terminée** (27 décembre 2026) | 9 |
 | 12 | Abonnements et paiements SaaS | **Terminée** (28 décembre 2026) | 0 |
 | 13 | PWA, synchronisation, notifications | **Terminée** (28 décembre 2026) | 3, 4 |
-| 14 | Sécurité, performances, production | Partielle | toutes |
+| 14 | Sécurité, performances, production | **Terminée** (28 décembre 2026) ; installation sur votre serveur à faire | toutes |
 
 ### Écarts avec l'ordre demandé
 
@@ -304,6 +304,31 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 
 ### Phase 14 : production
 
-Jeton dans un cookie protégé, sécurité au niveau des lignes PostgreSQL, secrets renouvelés, sauvegardes automatiques, tests de charge, CI, mise en ligne.
+**Compris**
+- Session dans un cookie que le code de la page ne peut pas lire.
+- Isolation entre entreprises tenue aussi par PostgreSQL, en plus de l'application.
+- Installation en une commande : HTTPS automatique, secrets créés sur le serveur, mise à jour et retour à la version précédente.
+- Sauvegarde chiffrée toutes les 30 minutes, avec un essai de restauration chaque jour. Restauration en une commande.
+- Surveillance : e-mail d'alerte, page Système, adresse à faire appeler par un service extérieur.
+- Bibliothèques mises à jour, celles qui ne servaient pas retirées. Polices servies par l'application, plus par Google.
+- Contrôles automatiques à chaque envoi sur GitHub, avec un déploiement complet et une restauration.
 
 **Validé si** : une sauvegarde restaurée redonne une application qui fonctionne. 100 utilisateurs simultanés, 95 % des réponses sous 500 ms.
+
+**Résultat** : critères vérifiés sur une installation complète et jetable. Après des pertes volontaires (documents, noms des clients, prix, fichier joint), la restauration a rendu 29 137 lignes et le fichier à l'identique en 40 secondes. À 100 personnes simultanées, 95 % des réponses arrivent en moins de 203 ms, sans échec. Le même essai sur un serveur neuf, avec de nouveaux mots de passe, a tout retrouvé en moins d'une minute une fois l'application installée. Une panne provoquée a bien envoyé l'e-mail d'alerte. [Guide](docs/MISE_EN_PRODUCTION.md).
+
+**À faire de votre côté** : la liste est dans l'[état du projet](PROJECT_STATUS.md#avant-douvrir-au-public).
+
+**Limites connues**
+- Pas encore installée sur un vrai serveur : le certificat HTTPS de Let's Encrypt n'a donc pas pu être demandé pour de vrai.
+- Un seul serveur, sans relève automatique. S'il tombe, on réinstalle et on restaure.
+- Recopier les sauvegardes sur une autre machine reste à mettre en place par la personne qui gère le serveur.
+
+## Après la version 1.0
+
+Rien de ceci n'est commencé. L'ordre dépendra de vos premiers clients.
+
+- Paiement en ligne des abonnements (CIB, Edahabia), avec un contrat chez un prestataire.
+- Retour de marchandise au fournisseur.
+- Notifications sur l'écran du téléphone, application fermée.
+- Taux de change récupérés automatiquement, à condition de trouver une source fiable.

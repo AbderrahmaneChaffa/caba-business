@@ -67,7 +67,13 @@ docker compose exec php-fpm php artisan migrate --seed
 ```
 
 PHP dependencies live in the `backend_vendor` Docker volume, not in `backend/vendor`.
-After a change of `composer.lock`: `docker compose run --rm composer`.
+After a change of `composer.lock`:
+
+```powershell
+docker compose run --rm composer
+docker compose restart php-fpm queue-worker scheduler   # they keep the old code in memory
+```
+
 After a change of `package-lock.json`: `docker compose exec vite npm ci`.
 
 ---
@@ -237,24 +243,13 @@ docker compose exec php-fpm php artisan make:migration create_trips_table
 # Create model
 docker compose exec php-fpm php artisan make:model Trip -mcr
 
-# Run tests
-docker compose exec php-fpm php artisan test
-
-# Run specific test
-docker compose exec php-fpm php artisan test --filter=TripTest
-
-# Generate IDE helpers
-docker compose exec php-fpm php artisan ide-helper:generate
-docker compose exec php-fpm php artisan ide-helper:models --nowrite
+# Run tests: section 7.1, never in this container
 
 # Clear caches
 docker compose exec php-fpm php artisan optimize:clear
 
 # Queue worker (for testing jobs)
 docker compose exec php-fpm php artisan queue:work --once
-
-# Tinker (REPL)
-docker compose exec php-fpm php artisan tinker
 ```
 
 ### 5.2 Frontend Development (React + Vite)
@@ -326,7 +321,7 @@ docker compose exec php-fpm php artisan demo:setup --reset-passwords
 
 ### 6.1 Port Conflicts
 
-**Problem:** Ports 80, 443, 5173, 5432, 6379 already in use.
+**Problem:** Ports 80, 5173, 5432, 6380 already in use.
 
 **Solution:**
 ```powershell
@@ -419,8 +414,9 @@ Backend tests run in a separate stack (`docker-compose.test.yml`) with a throwaw
 Redis. `tests/TestCase.php` refuses any database whose name does not end with `_test`.
 
 ```powershell
-# Backend tests
+# Backend tests: everything, then one file
 docker compose -f docker-compose.test.yml run --rm backend
+docker compose -f docker-compose.test.yml run --rm backend vendor/bin/pest tests/Feature/Auth
 docker compose -f docker-compose.test.yml down
 
 # Frontend tests
@@ -442,13 +438,6 @@ npm run test:e2e
 ### 7.2 Test Commands Reference
 
 ```powershell
-# Backend
-php artisan test                          # All tests
-php artisan test --filter=TripTest        # Specific test
-php artisan test --testsuite=Unit         # Unit tests only
-php artisan test --testsuite=Feature      # Feature tests only
-php artisan test --coverage               # With coverage
-
 # Frontend
 npm run test                              # Unit tests
 npm run test:ui                           # With UI
@@ -519,14 +508,17 @@ docker compose exec vite npx husky add .husky/pre-commit "npm run lint:fix && np
 # Vite dev server runs on http://localhost:5173
 ```
 
-### 9.3 Database Debugging
+### 9.3 Database Isolation
 
-```powershell
-# Enable query logging in Laravel
-# .env: DB_LOG_QUERIES=true
+PostgreSQL itself hides the rows of other workspaces from the application (row-level security).
+In `psql`, the `caba` user owns the tables and sees everything. To see what the application sees:
 
-# Or use Laravel Telescope (local only)
-# http://localhost/telescope
+```sql
+begin;
+select set_config('app.workspace_id', '<workspace id>', true);
+set local role caba_app;
+select count(*) from products;
+rollback;
 ```
 
 ---
@@ -557,32 +549,10 @@ function dce { docker compose exec }
 
 ---
 
-## 11. Environment-Specific Configurations
+## 11. Production
 
-### 11.1 Local Development (Current)
-
-- **File:** `docker-compose.yml`
-- **Env:** `.env`
-- **Domains:** localhost
-- **SSL:** Disabled
-- **Debug:** Enabled
-
-### 11.2 Staging
-
-- **File:** `docker-compose.staging.yml`
-- **Env:** `.env.staging`
-- **Domains:** staging.caba.business
-- **SSL:** Let's Encrypt
-- **Debug:** Disabled
-
-### 11.3 Production
-
-- **File:** `docker-compose.prod.yml`
-- **Env:** `.env.production`
-- **Domains:** caba.business
-- **SSL:** Let's Encrypt
-- **Debug:** Disabled
-- **Replicas:** Multiple for HA
+See [docs/MISE_EN_PRODUCTION.md](docs/MISE_EN_PRODUCTION.md). `docker-compose.yml` is for development only:
+its images, passwords and settings must never be exposed on the Internet.
 
 ---
 
@@ -620,11 +590,10 @@ After successful local setup:
 
 4. **Create Workspace:**
    - Automatic on registration
-   - Or use API: POST /api/workspaces
 
-5. **Start Developing:**
-   - Begin with Phase 3: Authentication & Workspaces
-   - Follow DEVELOPMENT_ROADMAP.md
+5. **Explore:**
+   - Demo accounts, one per role: section 5.4
+   - What each module does and what remains: [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md)
 
 ---
 
@@ -646,13 +615,9 @@ docker compose logs -f php-fpm
 
 # Check resource usage
 docker stats
-
-# Clean up unused resources
-docker system prune -f
 ```
 
 ---
 
-**Document Version:** 1.0  
-**Last Updated:** December 8, 2026  
+**Last Updated:** December 28, 2026
 **Maintainer:** DevOps Team

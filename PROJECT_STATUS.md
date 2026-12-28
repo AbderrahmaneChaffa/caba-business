@@ -1,31 +1,26 @@
 # Caba Business : état du projet
 
-**Mis à jour le 28 décembre 2026**, après la phase 13 (hors connexion et notifications). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
+**Mis à jour le 28 décembre 2026**, après la phase 14 (production), version 1.0.0. La phase 1 est validée. Le détail de chaque phase est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
 
 ## En bref
 
-**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais, connaître le coût de revient exact de chaque pièce, suivre son stock dépôt par dépôt, vendre à crédit ou au comptant, voir le bénéfice réel de chaque vente, facturer en PDF, suivre ce que doit chaque client, fixer ses prix à partir du coût réel, comparer ses voyages, lire ses résultats en détail et les emporter en Excel ou en PDF. Un assistant prépare la saisie à partir d'une phrase ou d'une photo, dès qu'une clé NVIDIA est en place. On peut le faire à plusieurs, chacun avec ses droits. La plateforme a son propre espace d'administration, séparé de ceux des commerçants. Chaque commerçant choisit son offre et la paie par virement, que l'administration vérifie. Achats et dépenses se saisissent aussi sans réseau, et chacun est prévenu de ce qui l'attend.** Reste à venir : la mise en production (phase 14).
+**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais, connaître le coût de revient exact de chaque pièce, suivre son stock dépôt par dépôt, vendre à crédit ou au comptant, voir le bénéfice réel de chaque vente, facturer en PDF, suivre ce que doit chaque client, fixer ses prix à partir du coût réel, comparer ses voyages, lire ses résultats en détail et les emporter en Excel ou en PDF. Un assistant prépare la saisie à partir d'une phrase ou d'une photo, dès qu'une clé NVIDIA est en place. On peut le faire à plusieurs, chacun avec ses droits. La plateforme a son propre espace d'administration, séparé de ceux des commerçants. Chaque commerçant choisit son offre et la paie par virement, que l'administration vérifie. Achats et dépenses se saisissent aussi sans réseau, et chacun est prévenu de ce qui l'attend.** Les 14 phases sont développées. L'application est prête à être installée sur un serveur ; ce qui reste avant de l'ouvrir au public dépend de vous ([liste](#avant-douvrir-au-public)).
 
 ## Chiffres vérifiés
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 652 réussis, 14 échoués, sur 666 (avant la phase 1 : 144 et 62, sur 206) |
-| Tests frontend | 345 réussis sur 345 |
+| Tests backend | 703 réussis, 0 échec (avant la phase 1 : 144 réussis et 62 échoués, sur 206) |
+| Tests frontend | 348 réussis sur 348 |
 | Parcours dans un navigateur (Edge) | 38 réussis sur 38, sur la version compilée, dont un par rôle |
 | `npm run build` | Réussi (audit : échec) |
 | Erreurs TypeScript et ESLint | 0 |
-| Migrations | 86, toutes appliquées |
+| Migrations | 87, toutes appliquées |
+| 100 personnes simultanées | 95 % des réponses en moins de 203 ms (objectif : 500 ms) |
+| Sauvegarde restaurée | 29 137 lignes et un fichier joint retrouvés à l'identique, en 40 secondes |
+| Failles connues dans les bibliothèques | Backend : 0 (32 avant). Interface : 1, sans effet sur les autres utilisateurs ([limites](#limites-connues)) |
 
-Les 14 échecs backend existaient avant la phase 1, et la phase 12 en a fait passer 14 autres. Aucun ne signale un défaut de l'application :
-- 7 appellent des adresses qui n'existent pas ou envoient une saisie incomplète (offre gratuite, limites de voyages, tableau de bord du comptable) ; les mêmes règles sont vérifiées par les tests de la phase 12 ;
-- 2 attendent un compteur d'utilisation enregistré à part, que l'application remplace par un comptage direct ;
-- 1 refuse au manager de consulter l'abonnement, alors que son rôle le permet ;
-- 1 crée une vente hors de tout espace, ce que l'application interdit ;
-- 2 attendent que la liste des espaces elle-même soit filtrée ; l'appartenance est vérifiée à chaque requête, et testée ailleurs ;
-- 1 demande un export dont l'offre gratuite dispose, selon votre décision.
-
-Ils seront alignés un par un en phase 14, sans affaiblir ce qu'ils vérifient.
+Les 14 tests hérités qui échouaient encore sont alignés sur l'application, sans affaiblir ce qu'ils vérifient : ils appelaient des adresses qui n'existent pas ou attendaient l'inverse d'une règle que vous avez décidée. En les corrigeant, deux règles ont été précisées dans le code : l'assistant vérifie l'offre avant sa disponibilité, et la page des tarifs n'annonce plus deux fonctions qui n'existent pas (analyses avancées, accès à l'API).
 
 Les anciens tests des invitations et de la double authentification passent désormais. Cinq fichiers d'anciens tests ont été corrigés, sans changer ce qu'ils exigent :
 - un abonnement a été ajouté à leurs données de départ, car l'application n'ouvre jamais un espace sans abonnement ;
@@ -38,7 +33,7 @@ Les anciens tests des invitations et de la double authentification passent déso
 |---|---|
 | Page d'accueil, tarifs | Opérationnel |
 | Inscription, confirmation d'adresse, connexion, déconnexion, mot de passe oublié | Opérationnel |
-| Envoi des e-mails | Opérationnel par SMTP réel ; à confier à un service dédié avant la production |
+| Envoi des e-mails | Opérationnel par SMTP réel ; à confier à un service dédié avant l'ouverture |
 | Profil, changement de mot de passe, langue | Opérationnel |
 | Création et choix d'un espace de travail | Opérationnel |
 | Tableau de bord | Opérationnel : totaux qui s'ouvrent sur leur détail, évolution, meilleures ventes, voyages en cours |
@@ -59,27 +54,43 @@ Les anciens tests des invitations et de la double authentification passent déso
 | Achats et dépenses sans connexion, envoi unique, conflits | Opérationnel ; les saisies partent quand l'application est ouverte |
 | Notifications, résumé quotidien par e-mail, relance d'un client | Opérationnel ; rien n'est envoyé aux clients sans le commerçant |
 | Mise à jour de l'application dans le navigateur | Automatique au changement de page ; jamais pendant une saisie |
-| Isolation entre entreprises | Fuite connue corrigée et testée sur les routes existantes ; à retester à chaque nouveau module |
+| Isolation entre entreprises | Deux contrôles : l'application, puis PostgreSQL. Toutes les adresses de l'API sont testées |
 | Équipe : invitations, rôles, journal, paramètres de l'espace | Opérationnel |
 | Abonnements : offres, paiement par virement, changement d'offre, lecture seule à l'échéance, rappels par e-mail | Opérationnel ; **coordonnées bancaires à saisir dans Administration > Réglages**, sans quoi personne ne peut payer |
 | Double authentification | Opérationnel ; obligatoire pour un `SuperAdmin`, au choix pour les autres |
 | Administration de la plateforme (`SuperAdmin`), paiements à vérifier, revenus encaissés | Opérationnel |
 | Rapports, exports Excel et PDF, récupération de toutes ses données | Opérationnel |
 | Docker, développement | Opérationnel |
-| Docker, production et CI/CD | Non validé |
+| Production : HTTPS, mises à jour, retour arrière, sauvegardes chiffrées, surveillance | Installée, chargée et restaurée sur une copie jetable ; pas encore sur un vrai serveur |
+| Contrôles automatiques à chaque envoi sur GitHub | Écrits ; ils tourneront au premier envoi, que vous n'avez pas encore autorisé |
 
-## À traiter avant une mise en production
+## Avant d'ouvrir au public
 
-1. Renouveler les secrets déjà exposés (mots de passe PostgreSQL et Redis, `APP_KEY`).
-2. Renseigner `FRONTEND_URL` et un service d'envoi d'e-mails adapté au volume (Gmail limite le nombre d'envois par jour).
-3. Passer le jeton de session dans un cookie HttpOnly.
-4. Rédiger les conditions d'utilisation et la politique de confidentialité.
-5. Mettre à jour les dépendances PHP signalées.
+Ces points dépendent de vous. Le [guide de mise en production](docs/MISE_EN_PRODUCTION.md) explique l'installation pas à pas.
+
+1. Choisir un serveur, un nom de domaine et un service d'envoi d'e-mails (Gmail limite le nombre d'envois par jour).
+2. Prévoir une deuxième machine où recopier les sauvegardes.
+3. Fournir la clé NVIDIA, puis vérifier la lecture de vraies factures. Les photos sont envoyées à un service situé hors d'Algérie.
+4. Saisir vos coordonnées bancaires dans Administration > Réglages.
+5. Fixer les prix et limites définitifs des offres.
+6. Faire confirmer par un comptable les mentions et la taxe des factures.
+7. Faire rédiger les conditions d'utilisation et la politique de confidentialité.
+8. Faire faire un test d'intrusion par une personne extérieure au projet.
+
+Les anciens mots de passe exposés dans l'historique ne servent pas en production : l'installation en crée de nouveaux. Ne publiez pas cet historique pour autant.
+
+## Limites connues
+
+- La table des comptes (nom, adresse) n'est protégée que par l'application, pas par PostgreSQL : une même personne peut appartenir à plusieurs entreprises.
+- La bibliothèque qui vérifie les formulaires (zod 3) a une faille signalée : une saisie piégée peut bloquer l'onglet de celui qui la tape. Le serveur et les autres personnes ne sont pas touchés. La corriger demande de passer à la version 4.
+- L'application tient sur un seul serveur. Au-delà d'environ 150 personnes en même temps, il faut refaire la mesure et sans doute un serveur plus puissant.
+- Une panne du serveur peut faire perdre jusqu'à 30 minutes de saisie, délai entre deux sauvegardes.
 
 ## Rapports détaillés
 
 - [Audit de reprise](docs/audit/AUDIT_REPRISE.md)
 - [Règles de calcul et de gestion](docs/REGLES_METIER.md)
+- [Mettre en ligne, sauvegarder, surveiller](docs/MISE_EN_PRODUCTION.md)
 - [Accéder à la base depuis Windows](docs/ACCES_BASE_DE_DONNEES.md)
 - [Captures d'écran](docs/captures/)
 - [Structure du projet](docs/audit/PROJECT_STRUCTURE_AUDIT.md)
