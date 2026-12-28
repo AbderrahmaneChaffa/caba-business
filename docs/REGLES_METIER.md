@@ -287,6 +287,54 @@ docker compose exec php-fpm php artisan ai:check
 - Le journal enregistre les créations, modifications et suppressions, avec leur auteur. Il ne contient jamais le lien d'une invitation. Seuls le propriétaire et l'administrateur le lisent.
 - Les totaux d'un espace sont toujours en dinars. Le fuseau horaire sert à déterminer la date du jour.
 
+## Saisie hors connexion
+
+**Ce qui marche sans connexion** : créer un achat ou une dépense, avec ses photos. Tout le reste demande une connexion, et l'écran le dit.
+
+**Préparer l'appareil**
+- Il faut s'être connecté avec « Se souvenir de moi » coché, et avoir ouvert l'application une fois avec du réseau.
+- L'appareil garde alors la session, les devises, unités, catégories, fournisseurs, voyages et les 500 produits les plus récents. Ces listes s'effacent à la déconnexion.
+- Sans « Se souvenir de moi », rien de cela n'est gardé : l'appareil est considéré comme partagé.
+
+**Envoi**
+- Une saisie part dès que la connexion revient, à l'ouverture de l'application, puis toutes les minutes tant qu'il en reste. Un bouton l'envoie aussitôt.
+- Chaque saisie a un identifiant unique, créé sur l'appareil. Le serveur l'enregistre dans la même transaction que l'opération : une saisie envoyée deux fois n'en crée qu'une, même si la première réponse s'est perdue. Il garde ces identifiants 180 jours.
+- La même protection couvre les ventes, paiements, retours, réceptions, opérations de change, corrections et transferts de stock saisis en ligne.
+- Le serveur refait tous les contrôles et tous les calculs. Les droits et l'offre sont ceux du moment de l'envoi.
+
+**Refus et conflits**
+- Une saisie refusée reste sur l'appareil avec la raison du refus. On la corrige ou on la supprime.
+- Il y a conflit quand le serveur a déjà enregistré cette saisie, avec un autre contenu, ou qu'elle a été supprimée depuis. La version du serveur est conservée. L'écran montre les différences et propose d'enregistrer aussi la sienne, comme une nouvelle opération.
+- Une photo refusée n'annule pas la saisie : la fiche signale qu'il faut la joindre à nouveau.
+
+**Sur l'appareil**
+- Une saisie n'est visible que par la personne qui l'a faite.
+- Se déconnecter avec des saisies en attente affiche un avertissement. Elles restent sur l'appareil et partent à la prochaine connexion de cette personne.
+- Une fois envoyée, seul un résumé reste, pendant 7 jours.
+
+## Notifications
+
+**Qui est prévenu**
+
+| Événement | Personnes prévenues |
+|---|---|
+| Dépense à approuver | Celles qui peuvent approuver, sauf l'auteur |
+| Décision sur une dépense | Son auteur |
+| Ventes dont l'échéance est passée | Celles qui gèrent les paiements des ventes |
+| Achats attendus et non reçus | Celles qui réceptionnent les achats |
+| Produits au seuil d'alerte | Celles qui voient les alertes de stock |
+| Nouveau membre | Celles qui gèrent l'équipe |
+| Demande d'accès du support | Celles qui gèrent l'espace |
+| Abonnement et paiements | Le propriétaire |
+
+- Le droit est vérifié à l'envoi et à la lecture : un membre qui change de rôle ne voit plus les notifications de son ancien rôle.
+- Ventes en retard, achats attendus et stock bas sont vérifiés une fois par jour, à partir de 8 h dans le fuseau de l'espace. On est prévenu quand il y a du nouveau, puis une fois par semaine tant que cela dure.
+- Chacun choisit, pour chaque événement, l'application et l'e-mail. L'e-mail est désactivé au départ ; activé, il réunit tout en un seul message par jour.
+- Une notification est effacée après 180 jours.
+
+**Relancer un client**
+- L'application n'écrit jamais à un client d'elle-même. Le bouton « Relancer » ouvre WhatsApp, un SMS ou un e-mail déjà rédigé, avec le montant dû ; le commerçant relit et envoie.
+
 ## Abonnement
 
 **Ce que l'accès permet**

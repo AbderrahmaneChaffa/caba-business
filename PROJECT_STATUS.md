@@ -1,21 +1,21 @@
 # Caba Business : état du projet
 
-**Mis à jour le 28 décembre 2026**, après la phase 12 (abonnements et paiements). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
+**Mis à jour le 28 décembre 2026**, après la phase 13 (hors connexion et notifications). La phase 1 est validée. La suite est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
 
 ## En bref
 
-**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais, connaître le coût de revient exact de chaque pièce, suivre son stock dépôt par dépôt, vendre à crédit ou au comptant, voir le bénéfice réel de chaque vente, facturer en PDF, suivre ce que doit chaque client, fixer ses prix à partir du coût réel, comparer ses voyages, lire ses résultats en détail et les emporter en Excel ou en PDF. Un assistant prépare la saisie à partir d'une phrase ou d'une photo, dès qu'une clé NVIDIA est en place. On peut le faire à plusieurs, chacun avec ses droits. La plateforme a son propre espace d'administration, séparé de ceux des commerçants. Chaque commerçant choisit son offre et la paie par virement, que l'administration vérifie.** Reste à venir : la saisie hors connexion et les notifications (phase 13), puis la mise en production (phase 14).
+**On peut préparer un voyage, savoir ce que ses devises ont réellement coûté, commander chez ses fournisseurs, répartir ses frais, connaître le coût de revient exact de chaque pièce, suivre son stock dépôt par dépôt, vendre à crédit ou au comptant, voir le bénéfice réel de chaque vente, facturer en PDF, suivre ce que doit chaque client, fixer ses prix à partir du coût réel, comparer ses voyages, lire ses résultats en détail et les emporter en Excel ou en PDF. Un assistant prépare la saisie à partir d'une phrase ou d'une photo, dès qu'une clé NVIDIA est en place. On peut le faire à plusieurs, chacun avec ses droits. La plateforme a son propre espace d'administration, séparé de ceux des commerçants. Chaque commerçant choisit son offre et la paie par virement, que l'administration vérifie. Achats et dépenses se saisissent aussi sans réseau, et chacun est prévenu de ce qui l'attend.** Reste à venir : la mise en production (phase 14).
 
 ## Chiffres vérifiés
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 631 réussis, 14 échoués, sur 645 (avant la phase 1 : 144 et 62, sur 206) |
-| Tests frontend | 322 réussis sur 322 |
-| Parcours dans un navigateur (Edge) | 34 réussis sur 34, sur la version compilée, dont un par rôle |
+| Tests backend | 652 réussis, 14 échoués, sur 666 (avant la phase 1 : 144 et 62, sur 206) |
+| Tests frontend | 345 réussis sur 345 |
+| Parcours dans un navigateur (Edge) | 38 réussis sur 38, sur la version compilée, dont un par rôle |
 | `npm run build` | Réussi (audit : échec) |
 | Erreurs TypeScript et ESLint | 0 |
-| Migrations | 85, toutes appliquées |
+| Migrations | 86, toutes appliquées |
 
 Les 14 échecs backend existaient avant la phase 1, et la phase 12 en a fait passer 14 autres. Aucun ne signale un défaut de l'application :
 - 7 appellent des adresses qui n'existent pas ou envoient une saisie incomplète (offre gratuite, limites de voyages, tableau de bord du comptable) ; les mêmes règles sont vérifiées par les tests de la phase 12 ;
@@ -56,6 +56,8 @@ Les anciens tests des invitations et de la double authentification passent déso
 | Prix conseillés et prix décidés, par unité et par variante | Opérationnel |
 | Rentabilité par mois, par voyage et par produit | Opérationnel |
 | Assistant : phrases, dictée, photos et PDF, questions | Développé et testé avec un service simulé ; **clé NVIDIA à fournir**, lecture réelle à vérifier |
+| Achats et dépenses sans connexion, envoi unique, conflits | Opérationnel ; les saisies partent quand l'application est ouverte |
+| Notifications, résumé quotidien par e-mail, relance d'un client | Opérationnel ; rien n'est envoyé aux clients sans le commerçant |
 | Mise à jour de l'application dans le navigateur | Automatique au changement de page ; jamais pendant une saisie |
 | Isolation entre entreprises | Fuite connue corrigée et testée sur les routes existantes ; à retester à chaque nouveau module |
 | Équipe : invitations, rôles, journal, paramètres de l'espace | Opérationnel |

@@ -5,6 +5,36 @@
 
 ---
 
+## [0.19.0] - 2026-12-28 (phase 13 : hors connexion et notifications)
+
+### Ajouté
+- Achats et dépenses saisis sans connexion, avec leurs photos. Ils restent sur l'appareil et partent dès que le réseau revient.
+- Page « Hors connexion » : saisies en attente, refusées avec leur raison, en conflit avec le serveur, ou envoyées.
+- Notifications : dépense à approuver, décision sur une dépense, ventes en retard, achats attendus, stock bas, nouveau membre, demande du support, abonnement. Chacun reçoit celles que son rôle lui permet de lire.
+- Choix par événement : dans l'application, par e-mail (un seul message par jour), ou pas du tout.
+- « Relancer » un client en retard : message WhatsApp, SMS ou e-mail rédigé d'avance, que le commerçant envoie lui-même.
+- Filtre « En retard » dans les achats.
+- Icône et raccourcis pour l'application installée.
+
+### Modifié
+- Une page qui demande une connexion le dit, au lieu de charger sans fin.
+- Se déconnecter avec des saisies non envoyées affiche un avertissement.
+
+### Corrigé
+- Un double appui ou une réponse perdue ne crée plus de doublon : achats, dépenses, ventes, paiements, retours, réceptions, change, corrections et transferts de stock.
+- Double authentification remplacée par un nouveau téléphone : le premier code n'est plus refusé à tort.
+- En arabe, un code et un montant voisins ne se mélangent plus, et un seul mot désigne un voyage partout.
+
+### Sécurité
+- Rien n'est gardé sur l'appareil sans « Se souvenir de moi », hors saisies en attente. Les listes s'effacent à la déconnexion.
+- Une saisie envoyée après coup passe par tous les contrôles : droits, offre, espace.
+
+### Migration
+- `2026_12_28_160000_create_notifications_and_idempotency_keys` : deux tables et une colonne ajoutées. Aucune donnée modifiée.
+- Le planificateur lance `notifications:daily` toutes les heures.
+
+---
+
 ## [0.18.0] - 2026-12-28 (phase 12 : abonnements)
 
 ### Ajouté

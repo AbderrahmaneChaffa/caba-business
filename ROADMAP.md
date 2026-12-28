@@ -23,7 +23,7 @@ Une phase est terminée quand tous ses critères sont vérifiés par des tests, 
 | 10 | IA : voix, extraction, OCR | **Développée** (27 décembre 2026) ; lecture réelle à vérifier avec votre clé NVIDIA | 3, 4, 7 |
 | 11 | Rapports et exports | **Terminée** (27 décembre 2026) | 9 |
 | 12 | Abonnements et paiements SaaS | **Terminée** (28 décembre 2026) | 0 |
-| 13 | PWA, synchronisation, notifications | Partielle | 3, 4 |
+| 13 | PWA, synchronisation, notifications | **Terminée** (28 décembre 2026) | 3, 4 |
 | 14 | Sécurité, performances, production | Partielle | toutes |
 
 ### Écarts avec l'ordre demandé
@@ -144,7 +144,7 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 
 **Limites connues**
 - Une offre se modifie ou se retire de la vente ; en créer une cinquième demande une intervention sur le serveur.
-- Les annonces s'affichent dans l'application ; elles ne partent ni par e-mail ni en notification (phase 13).
+- Les annonces s'affichent dans l'application ; elles ne partent ni par e-mail ni en notification.
 
 ### Phase 6 : stocks
 
@@ -198,7 +198,7 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 **Limites connues**
 - L'application n'impose et ne vérifie aucune mention légale, et n'applique aucun taux de taxe : à faire confirmer par un comptable.
 - Le montant en toutes lettres n'est écrit qu'en français.
-- Pas de relance automatique des clients en retard : elle viendra avec les notifications (phase 13).
+- Rien ne part seul vers un client en retard : le commerçant est prévenu, et relance d'un geste depuis les créances (phase 13).
 
 ### Phase 9 : rentabilité et prix
 
@@ -284,9 +284,23 @@ Coût par ligne, par achat, par voyage et par pièce ; versions conservées ; di
 
 ### Phase 13 : PWA et notifications
 
-Brouillons hors ligne pour achats et dépenses, synchronisation sans doublon, conflits signalés, notifications.
+**Compris**
+- Achats et dépenses saisis sans connexion, avec leurs photos, gardés sur l'appareil puis envoyés seuls.
+- Page « Hors connexion » : saisies en attente, refusées, en conflit ou envoyées.
+- Envoi unique : un double appui ou une réponse perdue ne crée pas de doublon, pour toutes les opérations d'argent et de stock.
+- Notifications dans l'application, choix par événement, résumé quotidien par e-mail.
+- Relance d'un client par WhatsApp, SMS ou e-mail, rédigée d'avance.
+- Application installable, avec raccourcis vers un nouvel achat et une nouvelle dépense.
 
 **Validé si** : une saisie faite hors ligne et envoyée deux fois ne crée qu'une opération.
+
+**Résultat** : critère vérifié dans un navigateur, en coupant la connexion puis en perdant la réponse du serveur. Dix envois simultanés de la même saisie n'ont créé qu'une dépense. [Règles](docs/REGLES_METIER.md#saisie-hors-connexion).
+
+**Limites connues**
+- Les saisies partent quand l'application est ouverte, pas quand elle est fermée : l'iPhone ne le permet pas.
+- Sans connexion, on ne peut ni créer un fournisseur ou un produit, ni modifier une opération déjà enregistrée.
+- Si la réponse se perd pendant l'envoi d'une photo, cette photo peut être jointe deux fois.
+- Pas de notification sur l'écran du téléphone quand l'application est fermée.
 
 ### Phase 14 : production
 
