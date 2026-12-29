@@ -1,5 +1,6 @@
 # Image de production : nginx et l'interface compilee. Contexte : la racine du depot.
-FROM node:24-alpine AS interface
+# L'interface est la meme pour tous les processeurs : elle se construit sur celui de la machine
+FROM --platform=$BUILDPLATFORM node:24-alpine AS interface
 WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund

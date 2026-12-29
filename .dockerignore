@@ -13,6 +13,7 @@ backend/.phpunit*
 frontend/node_modules
 frontend/dist
 frontend/e2e
+frontend/presentation
 frontend/**/*.test.ts
 frontend/**/*.test.tsx
 **/*.log
