@@ -8,6 +8,9 @@ RUN apk add --no-cache freetype icu-libs libjpeg-turbo libpng libpq libwebp libz
     && docker-php-ext-install -j"$(nproc)" bcmath gd intl opcache pcntl pdo_pgsql pgsql zip \
     && pecl install redis-6.4.0 && docker-php-ext-enable redis \
     && apk del .build && rm -rf /tmp/pear
+# exif redresse les photos prises au telephone. composer.json liste les extensions exigees : s'il en manque une, la
+# construction s'arrete plus bas
+RUN docker-php-ext-install exif
 
 FROM php AS dependencies
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
