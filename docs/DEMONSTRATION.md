@@ -39,7 +39,7 @@ L'installation dure de deux à cinq minutes : chaque achat, vente ou commande pa
 |---|---|---|
 | Owner Demo | Propriétaire | Tout l'espace |
 | Admin Demo | Administrateur | Tout, sauf l'abonnement et la propriété de l'espace |
-| Manager Demo | Responsable | Achats, stock, ventes, boutique |
+| Manager Demo | Gestionnaire | Achats, stock, ventes, annonces |
 | Staff Demo | Employé | Saisie des ventes et des commandes, sans les bénéfices |
 | Accountant Demo | Comptable | Dépenses, factures, rapports |
 | SuperAdmin Demo | Plateforme | L'administration, sans appartenir à aucun espace |

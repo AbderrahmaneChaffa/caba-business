@@ -346,6 +346,18 @@ La place de marché publique, posée sur les produits, le stock et les ventes ex
 
 Une étape est terminée quand ses tests passent et que son parcours a été fait dans un navigateur.
 
+## Version 1.3 : montrer et préparer la mise en ligne
+
+| # | Étape | État |
+|---|---|---|
+| 1 | Audit : GitHub, bibliothèques, images, sécurité | Terminée : [rapport](docs/audit/AUDIT_1.3.0.md) |
+| 2 | Entreprise de démonstration séparée | Terminée : [mode d'emploi](docs/DEMONSTRATION.md) |
+| 3 | Captures, vidéos, présentation | Terminée : [dossier](docs/presentation/README.md) |
+| 4 | Hébergement gratuit : étude et guide | Terminée : [guide](docs/DEPLOYMENT_GUIDE_FREE.md). **Rien n'est déployé** |
+| 5 | Quatre environnements séparés | Terminée : [tableau](docs/ENVIRONMENTS.md) |
+
+**Limites connues** : l'architecture ARM64 est essayée sous émulation, pas sur un vrai serveur. Les vérifications sur un vrai téléphone restent [à faire](docs/audit/AUDIT_1.3.0.md#à-vérifier-à-la-main).
+
 ## Après la version 1.0
 
 Rien de ceci n'est commencé. L'ordre dépendra de vos premiers clients.

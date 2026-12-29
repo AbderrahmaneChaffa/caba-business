@@ -2,6 +2,8 @@
 
 Ce guide s'adresse à la personne qui installe et surveille le serveur. Il suppose de savoir ouvrir une session SSH et copier une commande. Tout se lance depuis le dossier du projet, sur le serveur.
 
+Vous n'avez jamais géré de serveur, ou vous cherchez un hébergement gratuit ? Commencez par le [guide pas à pas](DEPLOYMENT_GUIDE_FREE.md). Pour la préproduction et la démonstration, voir [les quatre environnements](ENVIRONMENTS.md).
+
 ## 1. Avant de commencer
 
 | Il faut | Pourquoi |
@@ -66,8 +68,10 @@ Tout est chiffré. Le dossier est `./backups`, ou celui de `BACKUP_PATH`.
 **Recopier ce dossier ailleurs chaque jour**, par exemple avec cette ligne dans `crontab -e` :
 
 ```
-15 6 * * * rsync -a --delete /chemin/caba-business/backups/ sauvegarde@autre-machine:caba/
+15 6 * * * rsync -a /chemin/caba-business/backups/daily/ sauvegarde@autre-machine:caba/daily/
 ```
+
+Sans `--delete` : si le dossier du serveur est vidé, par erreur ou par malveillance, la copie reste. Effacez-y de temps en temps les plus anciennes.
 
 ### Restaurer
 
@@ -139,6 +143,7 @@ Pour aller plus loin, dans `.env.production` :
 | Le navigateur annonce un certificat non reconnu | Vérifier que le domaine pointe vers le serveur et que le port 80 est ouvert, puis `scripts/deploy.sh logs certbot` |
 | « Trop de demandes » pour toute une équipe | L'équipe partage une adresse IP : augmenter `RATE_PER_SECOND` |
 | Aucun e-mail n'arrive | Administration > Système : envois en échec. Corriger `MAIL_*`, déployer, relancer les envois |
+| `restore.sh` annonce « La restauration a echoue » | Rien n'est perdu : le site est relancé avec la base en place. L'erreur est affichée juste au-dessus |
 | `deploy.sh` s'arrête sur « ne répond pas » | `scripts/deploy.sh logs php-fpm nginx`, puis `scripts/deploy.sh rollback` |
 | Le disque se remplit | `docker image prune` pour les anciennes versions, puis les bases `caba_avant_…` d'anciennes restaurations |
 

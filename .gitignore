@@ -62,6 +62,9 @@ docker-compose.override.yml
 !/docker/postgres/init/*.sql
 /backups*/
 
+# Videos de presentation, trop lourdes : scripts/presentation.sh les refait
+/docs/presentation/videos/
+
 # Version en ligne, notee par scripts/deploy.sh
 /.deployed*
 

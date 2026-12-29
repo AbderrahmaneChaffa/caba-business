@@ -5,10 +5,34 @@
 
 ---
 
-## [Non publié]
+## [1.3.0] - 2026-12-29 (démonstration, présentation, préparation du serveur)
+
+Rien n'est en ligne. [Rapport d'audit](docs/audit/AUDIT_1.3.0.md).
+
+### Ajouté
+- **Une entreprise de démonstration complète**, Caba Store Oran : onze mois d'activité, de 8 voyages à 30 commandes en ligne. `demo:install` l'installe, `--reset` la remet à zéro sans toucher aux autres espaces. Refusée en production. [Mode d'emploi](docs/DEMONSTRATION.md).
+- **Quatre environnements séparés** : développement, démonstration, préproduction, production. Chacun a sa base, ses secrets et ses sauvegardes. [Tableau](docs/ENVIRONMENTS.md).
+- **Dossier de présentation** : 34 écrans en trois formats, sept vidéos, scénarios et page HTML autonome. [Dossier](docs/presentation/README.md).
+- **Guide d'hébergement gratuit**, en 12 étapes, avec ses limites et ses risques. [Guide](docs/DEPLOYMENT_GUIDE_FREE.md).
+- Application essayée en entier sur l'architecture ARM64, sous émulation.
+
+### Modifié
+- Chaque déploiement reprend les images de base et leurs correctifs de sécurité.
+- L'interface se construit une seule fois pour tous les processeurs.
+- Le port de développement 5173 n'est plus joignable que de cet ordinateur.
 
 ### Corrigé
+- **Photos JPEG refusées par l'image de production** : il lui manquait une extension.
+- **Journaux de production invisibles** : une erreur ne laissait aucune trace.
+- **Administration > Système** tombait en erreur avec les images de production.
+- PHP refusait de démarrer avec moins de 12 requêtes simultanées, réglage d'un petit serveur.
+- Sur ARM64, une requête sur dix pouvait bloquer.
+- Une restauration ratée laissait le site arrêté. Une base venue d'un ordinateur de développement ne se restaurait pas.
 - **Serveur de développement** (`http://localhost:5173`) : il affichait « The `border-market-500` class does not exist » parce qu'il gardait les anciennes couleurs en mémoire. La configuration de Tailwind passe en `.cjs` et se recharge désormais sans redémarrage. La version compilée n'était pas touchée.
+
+### Sécurité
+- Zod 4, Vite 6 et Vitest 4 : `npm audit` passe de 13 alertes à 0.
+- Images de production : de 65 failles hautes ou critiques à 0 selon Trivy.
 
 ---
 
