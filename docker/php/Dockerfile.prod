@@ -11,6 +11,8 @@ RUN apk add --no-cache freetype icu-libs libjpeg-turbo libpng libpq libwebp libz
 # exif redresse les photos prises au telephone. composer.json liste les extensions exigees : s'il en manque une, la
 # construction s'arrete plus bas
 RUN docker-php-ext-install exif
+# Correctifs de securite parus depuis la publication de l'image de base
+RUN apk upgrade --no-cache
 
 FROM php AS dependencies
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

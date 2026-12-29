@@ -325,7 +325,10 @@ for (const [role, { menu, actions, refused }] of Object.entries(ROLES)) {
     await loginAs(page, role);
     const links = page.getByRole('navigation', { name: 'Navigation principale' });
     await expect(links.getByRole('link', { name: 'Données de base' })).toBeVisible();
-    const shown = await links.getByRole('link').allInnerTexts();
+    // Le nom de la rubrique, sans la pastille « Bientôt » d'une fonction pas encore ouverte
+    const shown = (await links.getByRole('link').allInnerTexts()).map(
+      (text) => text.split('\n')[0]
+    );
     expect(shown.slice(0, shown.indexOf('Mon profil'))).toEqual(['Tableau de bord', ...menu]);
 
     let current = '';

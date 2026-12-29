@@ -58,7 +58,9 @@ case "${1:-deploy}" in
         current=$(released 1)
 
         step "Construction de la version $RELEASE"
-        compose --profile tools build
+        # Images de base a jour de leurs correctifs. Si Docker Hub ne repond pas, celles deja la suffisent
+        compose pull --quiet postgres redis || echo "PostgreSQL et Redis : images non verifiees."
+        compose --profile tools build --pull || compose --profile tools build
 
         step "Base de donnees"
         compose up -d --wait postgres redis
