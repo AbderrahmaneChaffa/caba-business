@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Demo\DemoAccounts;
 use App\Demo\DemoClient;
+use App\Demo\DemoGuard;
 use App\Demo\DemoPlatform;
 use App\Demo\DemoScenario;
 use App\Demo\DemoStore;
@@ -14,13 +15,12 @@ class DemoSetup extends Command
 {
     protected $signature = 'demo:setup {--reset-passwords : Remplace les mots de passe des comptes de demonstration}';
 
-    protected $description = 'Cree ou complete les comptes et les donnees de demonstration (local et test seulement)';
+    protected $description = 'Cree ou complete les comptes et les donnees de demonstration (jamais en production)';
 
     public function handle(DemoAccounts $accounts, DemoPlatform $platform, DemoStore $store, DailyAlerts $alerts): int
     {
-        // Liste fermee : un environnement inconnu est traite comme la production
-        if (!$this->laravel->environment('local', 'testing')) {
-            $this->error('Refuse : les comptes de demonstration n\'existent qu\'en local et en test.');
+        if (!DemoGuard::allows()) {
+            $this->error(DemoGuard::refusal());
 
             return self::FAILURE;
         }

@@ -2,6 +2,7 @@
 
 namespace App\Demo;
 
+use App\Http\Middleware\ApiRateLimiter;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
@@ -9,7 +10,6 @@ use Closure;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Auth;
 use RuntimeException;
 
@@ -24,8 +24,8 @@ class DemoClient
      */
     public function __construct(private readonly Workspace $workspace, private readonly array $members)
     {
-        // La limite de 60 requetes par minute protege des clients reels, pas de cette commande
-        app()->instance(ThrottleRequests::class, new class {
+        // La limite de requetes par minute protege de clients reels, pas de cette commande
+        app()->instance(ApiRateLimiter::class, new class {
             public function handle(Request $request, Closure $next)
             {
                 return $next($request);
@@ -86,7 +86,7 @@ class DemoClient
         self::forgetContext();
 
         if (!$response->isSuccessful()) {
-            throw new RuntimeException("Donnees de demonstration refusees ({$as}, {$method} {$path}, {$response->getStatusCode()}) : {$response->getContent()}");
+            throw new RuntimeException("Donnees de demonstration refusees ({$as}, {$method} {$path}, {$response->getStatusCode()}) : {$response->getContent()}", 0, $response->exception ?? null);
         }
 
         return json_decode($response->getContent() ?: '{}', true)['data'] ?? [];

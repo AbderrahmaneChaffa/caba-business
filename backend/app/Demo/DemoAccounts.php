@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 /**
  * Comptes de demonstration et leur espace. Les adresses finissent par « .test » : ce domaine est
@@ -39,6 +40,9 @@ class DemoAccounts
         'accountant' => ['Accountant Demo', 'accountant@demo.caba.test'],
     ];
 
+    /** Achete sur Caba Market. Il n'existe qu'avec l'entreprise complete (demo:install). [nom, adresse] */
+    public const BUYER = ['Client Demo', 'client@' . self::DOMAIN];
+
     /** @var array<string, string> adresse => mot de passe, repris du fichier local */
     private array $passwords = [];
 
@@ -54,10 +58,7 @@ class DemoAccounts
         $this->passwords = $this->readPasswords();
 
         $prepared = DB::transaction(function () use ($resetPasswords) {
-            $users = [];
-            foreach (self::MEMBERS as $role => [$name, $email]) {
-                $users[$role] = $this->account($name, $email, $resetPasswords);
-            }
+            $users = $this->members($resetPasswords);
 
             return [$this->workspace($users), $users, $this->superAdmin($resetPasswords)];
         });
@@ -65,6 +66,33 @@ class DemoAccounts
         $this->writePasswords();
 
         return $prepared;
+    }
+
+    /**
+     * Les memes comptes, un acheteur en plus, et l'espace de l'entreprise complete. Aucun mot de passe existant
+     * n'est change.
+     *
+     * @return array{Workspace, array<string, User>, User, User}
+     */
+    public function prepareCompany(): array
+    {
+        $this->passwords = $this->readPasswords();
+
+        $prepared = DB::transaction(function () {
+            $users = $this->members(false);
+
+            return [$this->company($users), $users, $this->superAdmin(false), $this->account(...[...self::BUYER, false, 'customer'])];
+        });
+
+        $this->writePasswords();
+
+        return $prepared;
+    }
+
+    /** @return array<string, User> role => compte */
+    private function members(bool $reset): array
+    {
+        return array_map(fn (array $member) => $this->account(...[...$member, $reset]), self::MEMBERS);
     }
 
     /** Sa double authentification s'active a sa premiere connexion, comme pour un vrai SuperAdmin. */
@@ -81,7 +109,7 @@ class DemoAccounts
         return $user;
     }
 
-    private function account(string $name, string $email, bool $reset): User
+    private function account(string $name, string $email, bool $reset, string $account = 'merchant'): User
     {
         $user = User::where('email', $email)->first();
 
@@ -96,6 +124,7 @@ class DemoAccounts
                 'password' => Hash::make($this->passwords[$email]),
                 'locale' => 'fr',
                 'timezone' => 'Africa/Algiers',
+                'account' => $account,
                 // Aucune boite aux lettres n'existe pour ces adresses : elles sont confirmees ici
                 'email_verified_at' => now(),
             ])->refresh();
@@ -116,21 +145,48 @@ class DemoAccounts
      */
     private function workspace(array $users): Workspace
     {
-        $workspace = Workspace::where('owner_id', $users['owner']->id)->first();
+        $workspace = Workspace::where('owner_id', $users['owner']->id)->where('slug', '!=', DemoWorkspace::SLUG)->first();
 
         if (!$workspace) {
             $workspace = $this->provisioner->create($users['owner'], ['name' => self::WORKSPACE]);
             $this->subscribe($workspace);
         }
+        $this->join($workspace, $users);
 
+        return $workspace;
+    }
+
+    /**
+     * @param  array<string, User>  $users
+     */
+    private function company(array $users): Workspace
+    {
+        $workspace = DemoWorkspace::find();
+
+        if (!$workspace) {
+            $workspace = $this->provisioner->create($users['owner'], ['name' => DemoWorkspace::NAME, 'slug' => DemoWorkspace::SLUG]);
+            $this->subscribe($workspace);
+            // Son activite commence il y a onze mois
+            $workspace->forceFill(['created_at' => now()->subDays(DemoWorkspace::AGE)])->save();
+        } elseif ($workspace->owner_id !== $users['owner']->id) {
+            throw new RuntimeException('Refuse : un autre compte utilise deja l\'adresse de l\'espace de demonstration.');
+        }
+        $this->join($workspace, $users);
+
+        return $workspace;
+    }
+
+    /**
+     * @param  array<string, User>  $users
+     */
+    private function join(Workspace $workspace, array $users): void
+    {
         foreach ($users as $role => $user) {
             WorkspaceMember::firstOrCreate(
                 ['workspace_id' => $workspace->id, 'user_id' => $user->id],
                 ['role_id' => Role::where('name', $role)->whereNull('workspace_id')->value('id'), 'status' => 'active', 'joined_at' => now()],
             );
         }
-
-        return $workspace;
     }
 
     /** L'offre Business : toutes les fonctions sont visibles, et cinq membres y tiennent. */
@@ -162,7 +218,11 @@ class DemoAccounts
     {
         $lines = ['Comptes de demonstration de Caba Business. Usage local seulement, ne pas partager.', ''];
 
-        foreach ([self::SUPER_ADMIN, ...array_values(self::MEMBERS)] as [$name, $email]) {
+        foreach ([self::SUPER_ADMIN, ...array_values(self::MEMBERS), self::BUYER] as [$name, $email]) {
+            // L'acheteur n'existe pas encore apres « demo:setup »
+            if (!isset($this->passwords[$email])) {
+                continue;
+            }
             $lines[] = sprintf('%-16s | %-28s | %s', $name, $email, $this->passwords[$email]);
         }
 

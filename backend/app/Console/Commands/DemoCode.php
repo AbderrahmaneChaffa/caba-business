@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Demo\DemoAccounts;
+use App\Demo\DemoGuard;
 use App\Models\User;
 use App\Services\TwoFactor;
 use Illuminate\Console\Command;
@@ -12,12 +13,12 @@ class DemoCode extends Command
 {
     protected $signature = 'demo:code';
 
-    protected $description = 'Affiche le code de double authentification actuel de SuperAdmin Demo (local et test seulement)';
+    protected $description = 'Affiche le code de double authentification actuel de SuperAdmin Demo (jamais en production)';
 
     public function handle(TwoFactor $twoFactor): int
     {
-        if (!$this->laravel->environment('local', 'testing')) {
-            $this->error('Refuse : les comptes de demonstration n\'existent qu\'en local et en test.');
+        if (!DemoGuard::allows()) {
+            $this->error(DemoGuard::refusal());
 
             return self::FAILURE;
         }

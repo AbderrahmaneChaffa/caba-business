@@ -301,6 +301,14 @@ docker compose exec php-fpm php artisan make:seeder TripSeeder
 ### 5.4 Demo Accounts
 
 ```bash
+# Caba Store Oran, a full fictional company: eleven months of trips, purchases, stock, sales and online orders.
+# Lives in its own workspace, never changes another one. See docs/DEMONSTRATION.md
+docker compose exec php-fpm php artisan demo:install
+```
+
+A smaller workspace, used by the automated browser journeys:
+
+```bash
 # Creates or completes the demo workspace. Safe to run again: nothing is duplicated or replaced.
 docker compose exec php-fpm php artisan demo:setup
 
@@ -314,7 +322,7 @@ docker compose exec php-fpm php artisan demo:setup --reset-passwords
 - Passwords are random and written only to `backend/storage/app/demo/comptes-demo.txt`, which Git ignores.
 - The data is fictional and lives in its own workspace, "Caba Démo (données fictives)".
 - It includes an open shop with four listings, at `/market/shops/caba-demo`. Visitors see it once Caba Market is open: Administration > Caba Market > Réglages.
-- The command refuses to run unless `APP_ENV` is `local` or `testing`.
+- Both commands refuse to run unless `APP_ENV` is `local`, `testing` or `demo`.
 - `.test` addresses receive no e-mail: use `--reset-passwords`, not "Forgot password".
 
 ---
