@@ -44,7 +44,7 @@ export function Segmented<T extends string>({
               : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
           )}
         >
-          {segment.label}
+          {segment.label}{' '}
           {!!segment.count && (
             <span
               className={clsx(

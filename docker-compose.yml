@@ -166,7 +166,8 @@ services:
       # docker compose exec vite npm ci
       - frontend_node_modules:/app/node_modules
     ports:
-      - "5173:5173"
+      # Cet ordinateur seulement : le serveur de developpement donne a lire tout le code
+      - "127.0.0.1:5173:5173"
     working_dir: /app
     command: npm run dev -- --host 0.0.0.0 --port 5173
     networks:

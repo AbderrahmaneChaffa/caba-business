@@ -115,8 +115,7 @@ function PlanCard({
             </p>
           ) : (
             <Button fullWidth variant={change === 'pay' ? 'primary' : 'outline'} onClick={onChoose}>
-              {t(`subscription.action.${change}`)}
-              <span className="sr-only"> {plan.name}</span>
+              {t(`subscription.action.${change}`)} <span className="sr-only">{plan.name}</span>
             </Button>
           ))
         )}

@@ -12,7 +12,7 @@ import { useErrorMessage } from './useErrorMessage';
  * un champ absent du formulaire, va dans `formError`.
  */
 export function useApiForm<T extends FieldValues>(
-  schema: ZodType<T>,
+  schema: ZodType<T, T>,
   defaultValues: DefaultValues<T>
 ) {
   const form = useForm<T>({ resolver: zodResolver(schema), defaultValues });

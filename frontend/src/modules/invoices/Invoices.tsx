@@ -161,8 +161,8 @@ function InvoiceRow({ invoice }: { invoice: Invoice }) {
           onClick={() => void openInvoice(invoice.id)}
         >
           <FileText className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">PDF</span>
-          <span className="sr-only"> {invoice.number}</span>
+          <span className="hidden sm:inline">PDF</span>{' '}
+          <span className="sr-only">{invoice.number}</span>
         </Button>
       </td>
     </tr>

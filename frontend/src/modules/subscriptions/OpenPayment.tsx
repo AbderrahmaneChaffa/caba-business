@@ -161,8 +161,7 @@ function CopyButton({ label, value }: { label: string; value: string }) {
   return (
     <Button size="sm" variant="outline" onClick={() => void copy()}>
       <Copy className="h-4 w-4" aria-hidden="true" />
-      {t('subscription.copy')}
-      <span className="sr-only"> {label}</span>
+      {t('subscription.copy')} <span className="sr-only">{label}</span>
     </Button>
   );
 }

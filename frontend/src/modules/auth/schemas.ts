@@ -26,7 +26,7 @@ export const matchPasswords =
   (values: { password: string; password_confirmation: string }, context: z.RefinementCtx) => {
     if (values.password !== values.password_confirmation) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['password_confirmation'],
         message: t('validation.passwordMatch'),
       });

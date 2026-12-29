@@ -105,8 +105,7 @@ function Reception({
         </div>
         {onCancel && !cancelled && (
           <Button size="sm" variant="outline" onClick={onCancel}>
-            {t('common.cancel')}
-            <span className="sr-only"> {reception.code}</span>
+            {t('common.cancel')} <span className="sr-only">{reception.code}</span>
           </Button>
         )}
       </div>

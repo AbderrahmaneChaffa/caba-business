@@ -152,7 +152,8 @@ function ReferenceForm<R extends keyof Items>({
   const { save } = useMutations(resource);
   const canDeactivate = item !== undefined && 'is_active' in item;
 
-  const schema: z.ZodType<Record<string, string | boolean>> = z.object({
+  type Values = Record<string, string | boolean>;
+  const schema: z.ZodType<Values, Values> = z.object({
     ...Object.fromEntries(
       fields.map(({ name, required, max, decimal }) => [
         name,

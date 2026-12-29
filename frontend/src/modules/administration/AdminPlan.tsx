@@ -83,8 +83,8 @@ function PlanForm({ plan }: { plan: Plan }) {
       price_yearly: money,
       trial_days: whole,
       is_active: z.boolean(),
-      limits: z.record(whole),
-      features: z.record(z.boolean()),
+      limits: z.record(z.string(), whole),
+      features: z.record(z.string(), z.boolean()),
       reason: requiredText(t, 500),
     }),
     {

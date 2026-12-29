@@ -56,19 +56,16 @@ export function InvoiceLine({ sale, invoice, kind }: InvoiceLineProps) {
           onClick={() => void openInvoice(invoice.id)}
         >
           <FileText className="h-4 w-4" aria-hidden="true" />
-          {t('invoice.open')}
-          <span className="sr-only"> {invoice.number}</span>
+          {t('invoice.open')} <span className="sr-only">{invoice.number}</span>
         </Button>
         {canManage && (
           <>
             <Button size="sm" variant="outline" onClick={() => setDialog('send')}>
               <Mail className="h-4 w-4" aria-hidden="true" />
-              {t('invoice.send')}
-              <span className="sr-only"> {invoice.number}</span>
+              {t('invoice.send')} <span className="sr-only">{invoice.number}</span>
             </Button>
             <Button size="sm" variant="outline" onClick={() => setDialog('cancel')}>
-              {t('common.cancel')}
-              <span className="sr-only"> {invoice.number}</span>
+              {t('common.cancel')} <span className="sr-only">{invoice.number}</span>
             </Button>
           </>
         )}

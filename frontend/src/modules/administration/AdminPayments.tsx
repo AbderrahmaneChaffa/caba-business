@@ -117,8 +117,8 @@ export function AdminPayments() {
                           </td>
                           <td className="table-data text-end">
                             <Button variant="outline" onClick={() => setReviewing(payment)}>
-                              {t(isOpen ? 'admin.review' : 'admin.details')}
-                              <span className="sr-only"> {payment.number}</span>
+                              {t(isOpen ? 'admin.review' : 'admin.details')}{' '}
+                              <span className="sr-only">{payment.number}</span>
                             </Button>
                           </td>
                         </tr>

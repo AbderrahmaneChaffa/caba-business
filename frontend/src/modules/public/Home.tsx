@@ -129,7 +129,7 @@ export function Home() {
                   aria-hidden="true"
                 />
                 <h3 className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg font-semibold">
-                  {t(title)}
+                  {t(title)}{' '}
                   {feature && states[feature] === 'coming_soon' && (
                     <FeatureBadge state="coming_soon" />
                   )}

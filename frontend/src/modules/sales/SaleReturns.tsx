@@ -129,8 +129,7 @@ function Return({ sale, item, onCancel }: ReturnProps) {
           </bdi>
           {onCancel && !cancelled && (
             <Button size="sm" variant="outline" onClick={onCancel}>
-              {t('common.cancel')}
-              <span className="sr-only"> {item.code}</span>
+              {t('common.cancel')} <span className="sr-only">{item.code}</span>
             </Button>
           )}
         </div>
@@ -161,8 +160,7 @@ function Return({ sale, item, onCancel }: ReturnProps) {
         !cancelled &&
         sale.invoice && (
           <Button size="sm" variant="outline" onClick={() => setIssuing(true)}>
-            {t('invoice.newCreditNote')}
-            <span className="sr-only"> {item.code}</span>
+            {t('invoice.newCreditNote')} <span className="sr-only">{item.code}</span>
           </Button>
         )
       )}

@@ -39,8 +39,7 @@ export function PlannedFeatures({ paused }: { paused: boolean }) {
             </span>
             <div className="min-w-0 flex-1">
               <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
-                {t(`soon.${id}`)}
-                <FeatureBadge state={states[id] ?? 'coming_soon'} />
+                {t(`soon.${id}`)} <FeatureBadge state={states[id] ?? 'coming_soon'} />
               </h3>
               <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
                 {t(`soon.${id}.text`)}
