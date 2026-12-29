@@ -35,7 +35,7 @@ button{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;ba
 .months{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:clamp(3px,.8vw,12px);align-items:end}.months div{text-align:center;font-size:14px;color:var(--soft)}.months i{display:block;background:var(--fee);border-radius:4px 4px 0 0;margin-top:4px}.months b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,64px);align-items:start}
 table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:start;padding:11px 14px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;font-size:14px;color:var(--soft)}td:first-child{font-weight:600}
-.films{list-style:none;padding:0;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,4vw,64px)}.films li{border-bottom:1px solid var(--line);padding:14px 0;display:flex;justify-content:space-between;gap:16px}.films a{min-width:0;font-weight:600}.films span{flex:none;color:var(--soft);white-space:nowrap}
+.films{list-style:none;padding:0;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,4vw,64px)}.films li{border-bottom:1px solid var(--line);padding:14px 0;display:flex;justify-content:space-between;gap:16px}.films a,.films b{min-width:0;font-weight:600}.films span{flex:none;color:var(--soft);white-space:nowrap}
 @media(max-width:860px){.hero,.two{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.key,.phones{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.steps,.films{grid-template-columns:minmax(0,1fr)}.cost li{grid-template-columns:minmax(0,1fr)}.months{font-size:11px}.months b{display:none}.months div{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td:nth-child(3)::before{content:"Sans : ";color:var(--soft)}.stack td:nth-child(3):empty{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -127,7 +127,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:start;
 
 <section class="band" style="background:var(--tint)">
   <h2>Sept vidéos courtes</h2>
-  <p class="note">Elles accompagnent cette page, dans le dossier « videos ». Les liens s’ouvrent quand la page est lue depuis ce dossier.</p>
+  <p class="note" id="films-note">Les fichiers vidéo restent dans le dossier de présentation. Demandez-les à la personne qui vous a envoyé cette page.</p>
   <ul class="films" id="films"></ul>
 </section>
 
@@ -161,7 +161,10 @@ table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:start;
     ['Employé', 'Saisir et préparer les commandes', 'Voir les coûts et les bénéfices'],
     ['Comptable', 'Payer, encaisser, facturer, approuver', 'Acheter, vendre, toucher au stock'],
   ].map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('');
-  $('films').innerHTML = [["01-presentation-generale","Présentation générale","0 min 58"],["02-voyage-et-achat","Préparer un voyage, enregistrer un achat","1 min 31"],["03-depenses-et-cout-de-revient","Dépenses et coût de revient","0 min 51"],["04-stock-et-ventes","Stock et ventes","1 min 09"],["05-publication-d-un-produit","Mettre un produit en vente en ligne","0 min 51"],["06-parcours-d-achat","Du panier à la livraison","1 min 17"],["07-administration","Administrer la plateforme","0 min 44"]].map(([file, title, length]) => `<li><a href="videos/${file}.mp4">${title}</a><span>${length}</span></li>`).join('');
+  // Les vidéos sont à côté du fichier sur l'ordinateur, pas en ligne
+  const local = location.protocol === 'file:';
+  if (local) $('films-note').textContent = 'Elles s’ouvrent depuis le dossier « videos », à côté de cette page.';
+  $('films').innerHTML = [["01-presentation-generale","Présentation générale","0 min 58"],["02-voyage-et-achat","Préparer un voyage, enregistrer un achat","1 min 31"],["03-depenses-et-cout-de-revient","Dépenses et coût de revient","0 min 51"],["04-stock-et-ventes","Stock et ventes","1 min 09"],["05-publication-d-un-produit","Mettre un produit en vente en ligne","0 min 51"],["06-parcours-d-achat","Du panier à la livraison","1 min 17"],["07-administration","Administrer la plateforme","0 min 44"]].map(([file, title, length]) => `<li>${local ? `<a href="videos/${file}.mp4">${title}</a>` : `<b>${title}</b>`}<span>${length}</span></li>`).join('');
   const gallery = $('gallery');
   const move = (way) => gallery.scrollBy({ left: way * (gallery.firstElementChild.offsetWidth + 18), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   $('prev').onclick = () => move(-1);

@@ -10,7 +10,7 @@ Tout ce qu'il faut pour montrer Caba Business et Caba Market. **L'entreprise, le
 | [SCENARIOS.md](SCENARIOS.md) | Celui qui présente | Trois démonstrations de 5, 10 et 15 minutes, et les questions difficiles |
 | [CHIFFRES_FICTIFS.md](CHIFFRES_FICTIFS.md) | Celui qui présente | Les chiffres de l'entreprise inventée, et ce qui est vrai |
 
-`caba-business.html` respecte les règles techniques des Claude Artifacts : un seul fichier, aucune ressource extérieure. **Ce n'est pas un Artifact** : il n'a été publié nulle part.
+`caba-business.html` respecte les règles techniques des Claude Artifacts : un seul fichier, aucune ressource extérieure. Une copie a été mise en ligne le 29 décembre 2026 sous forme d'Artifact **privé**, visible du seul propriétaire du projet, sans les vidéos. Refaire la page ici ne change pas cette copie.
 
 ## Captures
 
