@@ -15,6 +15,7 @@ grant caba_app to :"login";
 alter role :"login" set statement_timeout = '60s';
 alter role :"login" set idle_in_transaction_session_timeout = '60s';
 revoke all on database :"base" from public;
-grant connect on database :"base" to :"login";
+-- caba_app aussi : sans ce droit, l'ecran Administration > Systeme ne peut pas lire la taille de la base
+grant connect on database :"base" to :"login", caba_app;
 alter database :"base" set timezone = 'Africa/Algiers';
 SQL

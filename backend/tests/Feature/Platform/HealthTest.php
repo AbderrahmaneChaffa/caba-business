@@ -6,6 +6,7 @@ use App\Services\PlatformHealth;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Redis;
 
@@ -95,4 +96,11 @@ test('chaque alerte a son texte dans les trois langues', function () {
             expect(__("mail.alert.{$problem}", locale: $locale))->not->toStartWith('mail.');
         }
     }
+});
+
+test('en production, les erreurs vont au journal de Docker', function () {
+    // Un canal mal declare ne se voit pas : Laravel se rabat sur un fichier que personne ne lit
+    $handlers = Log::channel('stderr')->getLogger()->getHandlers();
+
+    expect($handlers)->toHaveCount(1)->and($handlers[0]->getUrl())->toBe('php://stderr');
 });

@@ -43,7 +43,7 @@ services:
       TEST_DB_PASSWORD: caba_test
       TEST_REDIS_HOST: redis
       TEST_REDIS_PASSWORD: caba_test
-      LOG_CHANNEL: stderr
+      LOG_CHANNEL: "null"
     volumes:
       - ./backend:/var/www/html
       - vendor:/var/www/html/vendor

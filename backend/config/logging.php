@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Handler\StreamHandler;
 use Monolog\Level;
 
 return [
@@ -46,8 +47,11 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Production : les messages vont au journal de Docker (scripts/deploy.sh logs)
         'stderr' => [
-            'driver' => 'stderr',
+            'driver' => 'monolog',
+            'handler' => StreamHandler::class,
+            'handler_with' => ['stream' => 'php://stderr'],
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
         ],
@@ -63,11 +67,6 @@ return [
             'driver' => 'errorlog',
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
-        ],
-
-        'custom' => [
-            'driver' => 'custom',
-            'via' => App\Logging\CustomLogger::class,
         ],
 
         // Channel for financial audit logs
