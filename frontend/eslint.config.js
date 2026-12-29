@@ -22,7 +22,7 @@ export default [
     settings: {
       react: { version: '18.3' },
       tailwindcss: {
-        config: 'tailwind.config.js',
+        config: 'tailwind.config.cjs',
       },
     },
     plugins: {

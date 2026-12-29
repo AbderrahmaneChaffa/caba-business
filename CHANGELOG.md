@@ -5,6 +5,13 @@
 
 ---
 
+## [Non publié]
+
+### Corrigé
+- **Serveur de développement** (`http://localhost:5173`) : il affichait « The `border-market-500` class does not exist » parce qu'il gardait les anciennes couleurs en mémoire. La configuration de Tailwind passe en `.cjs` et se recharge désormais sans redémarrage. La version compilée n'était pas touchée.
+
+---
+
 ## [1.2.0] - 2026-12-28 (Caba Market)
 
 La vitrine publique reste fermée tant que l'administration ne l'ouvre pas. [Conception](docs/CABA_MARKET.md).

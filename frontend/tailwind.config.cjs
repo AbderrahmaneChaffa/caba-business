@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
-export default {
+// .cjs : Node garde un module ES en mémoire, et Vite servirait les anciennes couleurs jusqu’à son redémarrage
+module.exports = {
   darkMode: 'class',
   content: [
     "./index.html",
