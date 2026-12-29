@@ -18,4 +18,7 @@ revoke all on database :"base" from public;
 -- caba_app aussi : sans ce droit, l'ecran Administration > Systeme ne peut pas lire la taille de la base
 grant connect on database :"base" to :"login", caba_app;
 alter database :"base" set timezone = 'Africa/Algiers';
+-- Tables que creeront les prochaines migrations : l'application y a les memes droits que sur les autres
+alter default privileges in schema public grant select, insert, update, delete on tables to caba_app;
+alter default privileges in schema public grant usage, select on sequences to caba_app;
 SQL

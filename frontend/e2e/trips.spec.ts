@@ -26,6 +26,7 @@ test('voyage : budget, change à 250, surcoût de 4,17 %, pièce jointe et annul
 
   // Voyage avec budget
   await menu.getByRole('link', { name: 'Voyages' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Voyages' })).toBeVisible();
   await expect(page.getByText('Aucun voyage')).toBeVisible();
   await shot(page, '30-voyages-vide');
   await page.getByRole('link', { name: 'Nouveau voyage' }).first().click();
@@ -112,6 +113,7 @@ test('voyage : budget, change à 250, surcoût de 4,17 %, pièce jointe et annul
   await breathe(page);
   // Un voyage utilisé ne se supprime pas ; annulé, il se ferme aux opérations
   await menu.getByRole('link', { name: 'Voyages' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Voyages' })).toBeVisible();
   await shot(page, '35-voyages');
   await page.getByRole('link', { name: 'Istanbul, décembre' }).click();
   await page.getByRole('button', { name: 'Supprimer', exact: true }).click();

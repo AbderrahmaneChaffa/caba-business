@@ -26,6 +26,9 @@ FROM php
 COPY docker/php/php.ini /usr/local/etc/php/conf.d/custom.ini
 COPY docker/php/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
 COPY docker/php/production.ini /usr/local/etc/php/conf.d/zz-production.ini
+# Sur ARM64, le compilateur a la volee (JIT) de PHP 8.3 a fait tourner en rond une requete sur dix lors des essais du
+# 29 decembre 2026, sous emulation. Il n'apporte rien de mesurable a cette application : autant s'en passer la-bas
+RUN [ "$(uname -m)" != aarch64 ] || printf 'opcache.jit = disable\nopcache.jit_buffer_size = 0\n' > /usr/local/etc/php/conf.d/zz-arm64.ini
 COPY docker/php/pool.conf /usr/local/etc/php-fpm.d/zz-caba.conf
 COPY --chmod=755 docker/php/start.sh /usr/local/bin/start
 WORKDIR /var/www/html

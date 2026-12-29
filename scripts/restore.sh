@@ -27,9 +27,16 @@ if [ "${2:-}" != --yes ]; then
 fi
 
 compose stop nginx php-fpm queue scheduler backup
-compose run --rm -T restore restore "$1"
+failed=
+compose run --rm -T restore restore "$1" || failed=1
 # Une base restauree n'a pas les droits de connexion de l'ancienne
 compose exec -T postgres sh /docker-entrypoint-initdb.d/prepare-database.sh
+if [ -n "$failed" ]; then
+    # Une restauration ratee ne doit pas laisser le site arrete
+    compose up -d --wait nginx php-fpm queue scheduler backup
+    echo "La restauration a echoue : voir l'erreur plus haut. Le site est relance."
+    exit 1
+fi
 # La sauvegarde peut dater d'avant la derniere version
 compose run --rm -T migrate
 # Ce qui attendait dans Redis (cache, envois) appartient a l'etat d'avant

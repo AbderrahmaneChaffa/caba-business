@@ -33,10 +33,15 @@ latest() {
     echo "$newest"
 }
 
-# Restaure la base d'une sauvegarde sous un nouveau nom. S'arrete a la premiere erreur.
+# Restaure la base d'une sauvegarde sous un nouveau nom. A la premiere erreur, efface ce qu'elle vient de creer.
+# Les droits des tables a venir (DEFAULT ACL) citent le proprietaire d'origine, absent d'un autre serveur :
+# prepare-database.sh les redonne au proprietaire d'ici.
 load() {
+    { unseal "$1/base.dump.gpg" 2> /dev/null || true; } | pg_restore --list | grep -v ' DEFAULT ACL ' > /tmp/contents \
+        || { say "sauvegarde illisible : BACKUP_PASSPHRASE est-elle celle qui l'a chiffree ?"; exit 1; }
     sql -c "create database \"$2\""
-    unseal "$1/base.dump.gpg" | pg_restore --exit-on-error --no-owner -d "$2"
+    unseal "$1/base.dump.gpg" | pg_restore --exit-on-error --no-owner --use-list=/tmp/contents -d "$2" \
+        || { sql -c "drop database \"$2\""; say "restauration impossible : la base en place n'a pas change"; exit 1; }
 }
 
 check() {
