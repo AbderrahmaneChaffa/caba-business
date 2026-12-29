@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Demo\DemoGuard;
 use App\Market\StoreService;
 use App\Models\Plan;
 use App\Models\Store;
@@ -54,8 +55,8 @@ class AppServiceProvider extends ServiceProvider
 
         $this->guardDatabase();
 
-        // Force HTTPS in production
-        if ($this->app->environment('production')) {
+        // Tout site en ligne, production ou non, ne parle qu'en HTTPS
+        if (!DemoGuard::allows()) {
             URL::forceScheme('https');
         }
 

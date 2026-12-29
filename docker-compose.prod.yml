@@ -1,6 +1,7 @@
-# Production. Se lance avec scripts/deploy.sh, jamais directement : il sauvegarde, migre et verifie.
-# Reglages : .env.production (modele .env.production.example, cree par scripts/init-production.sh).
-# Seul nginx est visible de l'exterieur. Guide : docs/MISE_EN_PRODUCTION.md
+# Production, preproduction et demonstration. Se lance avec scripts/deploy.sh, jamais directement : il sauvegarde,
+# migre et verifie. Reglages : .env.production, .env.preproduction ou .env.demo (scripts/init-production.sh). Chacun a
+# son projet Docker, donc ses volumes, son reseau et ses secrets : rien n'est partage. Seul nginx est visible de
+# l'exterieur. Guides : docs/ENVIRONMENTS.md et docs/MISE_EN_PRODUCTION.md
 name: caba-prod
 
 x-common: &common
@@ -23,13 +24,15 @@ x-app: &app
     - /var/www/html/storage/logs:uid=1000,gid=1000
   environment: &app-environment
     APP_NAME: Caba Business
-    APP_ENV: production
+    # production, preproduction ou demo. Les donnees fictives ne s'installent qu'en « demo »
+    APP_ENV: ${APP_ENV:-production}
     APP_DEBUG: "false"
     APP_KEY: ${APP_KEY:?absent de .env.production}
     APP_PREVIOUS_KEYS: ${APP_PREVIOUS_KEYS:-}
-    APP_URL: https://${APP_DOMAIN:?absent de .env.production}
-    FRONTEND_URL: https://${APP_DOMAIN}
-    CORS_ALLOWED_ORIGINS: https://${APP_DOMAIN}
+    # APP_URL n'est rempli que pour le site de demonstration d'un ordinateur
+    APP_URL: &url ${APP_URL:-https://${APP_DOMAIN:?absent de .env.production}}
+    FRONTEND_URL: *url
+    CORS_ALLOWED_ORIGINS: *url
     APP_TIMEZONE: Africa/Algiers
     APP_LOCALE: fr
     TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
@@ -47,7 +50,7 @@ x-app: &app
     SESSION_DRIVER: redis
     QUEUE_CONNECTION: redis
     FILESYSTEM_DISK: local
-    MAIL_MAILER: smtp
+    MAIL_MAILER: ${MAIL_MAILER:-smtp}
     MAIL_HOST: ${MAIL_HOST:?absent de .env.production}
     MAIL_PORT: ${MAIL_PORT:-587}
     MAIL_USERNAME: ${MAIL_USERNAME:-}

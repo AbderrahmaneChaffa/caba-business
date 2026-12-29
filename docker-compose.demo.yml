@@ -1,0 +1,8 @@
+# Ajoute par scripts/deploy.sh au site de demonstration d'un ordinateur (SITE=demo et APP_DOMAIN=…localhost) :
+# une adresse locale, http://localhost:8080, invisible du reste du reseau. Sur un serveur, la demonstration garde
+# le HTTPS de docker-compose.prod.yml.
+services:
+  nginx:
+    ports: !override ["127.0.0.1:${HTTP_PORT:-8080}:8080"]
+    volumes:
+      - ./docker/nginx/demo.conf:/etc/nginx/conf.d/demo.conf:ro

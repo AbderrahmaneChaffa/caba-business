@@ -60,7 +60,7 @@ docker-compose.override.yml
 *.dump
 *.sql
 !/docker/postgres/init/*.sql
-/backups/
+/backups*/
 
 # Version en ligne, notee par scripts/deploy.sh
 /.deployed*

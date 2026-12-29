@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Demo\DemoGuard;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -83,7 +84,7 @@ class PlatformHealth
         if (rescue(fn () => DB::table('failed_jobs')->where('failed_at', '>=', now()->subDay())->exists(), false, false)) {
             $problems[] = 'failed_jobs';
         }
-        if (app()->isProduction() && config('app.debug')) {
+        if (!DemoGuard::allows() && config('app.debug')) {
             $problems[] = 'debug';
         }
 

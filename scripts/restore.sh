@@ -6,11 +6,17 @@
 # La base actuelle est mise de cote sous un autre nom, jamais effacee.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ENV_FILE=${ENV_FILE:-.env.production}
-STATE=${STATE:-.deployed}
+# Sous Windows, Git Bash prendrait les chemins des conteneurs pour les siens
+export MSYS_NO_PATHCONV=1
+SITE=${SITE:-production}
+ENV_FILE=${ENV_FILE:-.env.$SITE}
+STATE=${STATE:-$([ "$SITE" = production ] && echo .deployed || echo ".deployed.$SITE")}
 RELEASE=$(head -1 "$STATE" 2>/dev/null) || { echo "Lancez d'abord scripts/deploy.sh : il cree les services et une base vide."; exit 1; }
 export RELEASE
-compose() { docker compose --env-file "$ENV_FILE" -f docker-compose.prod.yml "$@"; }
+files=(-f docker-compose.prod.yml)
+# Demonstration sur un ordinateur : une adresse HTTP locale en plus
+[ "$SITE" != demo ] || ! grep -q '^APP_DOMAIN=.*localhost$' "$ENV_FILE" || files+=(-f docker-compose.demo.yml)
+compose() { docker compose --env-file "$ENV_FILE" "${files[@]}" "$@"; }
 
 if [ $# -eq 0 ]; then compose run --rm -T restore list; exit 0; fi
 

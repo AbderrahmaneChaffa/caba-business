@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Demo\DemoGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -60,7 +61,7 @@ final class BrowserSession
     /** @param  array{\DateTimeInterface|int, \DateTimeInterface|int}  $ends */
     private static function send(Request $request, JsonResponse $response, ?string $token, ?string $marker, array $ends): JsonResponse
     {
-        $isSecure = $request->isSecure() || app()->isProduction();
+        $isSecure = $request->isSecure() || !DemoGuard::allows();
 
         return $response
             ->withCookie(new Cookie(self::COOKIE, $token, $ends[0], '/api', null, $isSecure, true, false, Cookie::SAMESITE_STRICT))
