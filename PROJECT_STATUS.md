@@ -1,6 +1,6 @@
 # Caba Business : état du projet
 
-**Mis à jour le 28 décembre 2026**, version 1.2.0 : Caba Market, la place de marché, s'ajoute à l'application. Elle reste **fermée au public** tant que vous ne l'ouvrez pas. Les 14 phases de la version 1.0.0 et la version 1.1.0 (listes et calendriers remplacés, fonctions d'IA annoncées « Bientôt disponible ») sont terminées. Le détail de chaque phase est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
+**Mis à jour le 29 décembre 2026**, version 1.3.0 : une entreprise de démonstration, un dossier de présentation et tout ce qu'il faut pour préparer un serveur. **Rien n'est en ligne**, et Caba Market reste fermé au public tant que vous ne l'ouvrez pas. Les versions précédentes sont terminées : 1.0.0 (14 phases), 1.1.0 (listes et calendriers) et 1.2.0 (Caba Market). Le détail de chaque phase est dans la [feuille de route](ROADMAP.md). L'état avant stabilisation est décrit dans les rapports d'audit ci-dessous.
 
 ## En bref
 
@@ -10,15 +10,16 @@
 
 | Mesure | Résultat |
 |---|---|
-| Tests backend | 818 réussis, 0 échec (avant la phase 1 : 144 réussis et 62 échoués, sur 206) |
+| Tests backend | 825 réussis, 0 échec (avant la phase 1 : 144 réussis et 62 échoués, sur 206) |
 | Tests frontend | 439 réussis sur 439 |
-| Parcours dans un navigateur (Edge) | 53 réussis sur 53, sur la version compilée, dont un par rôle |
+| Parcours dans un navigateur (Edge), images de production | 51 réussis, 0 échec, 2 non joués : l'assistant demande un service d'IA simulé, absent de ces images |
+| Parcours sur ARM64, sous émulation | 5 réussis sur 5 : photos, PDF, Excel, commande, pièce jointe |
 | `npm run build` | Réussi (audit : échec) |
 | Erreurs TypeScript et ESLint | 0 |
 | Migrations | 92, toutes appliquées |
 | 100 personnes simultanées, version 1.0.0 | 95 % des réponses en moins de 203 ms (objectif : 500 ms) |
 | Sauvegarde restaurée, version 1.0.0 | 29 137 lignes et un fichier joint retrouvés à l'identique, en 40 secondes |
-| Failles connues dans les bibliothèques | Backend : 0 (32 avant). Interface : 1, sans effet sur les autres utilisateurs ([limites](#limites-connues)) |
+| Failles connues | Bibliothèques : 0. Images de production, gravité haute ou critique : 0. Cela ne prouve pas l'absence de faille : voir l'[audit](docs/audit/AUDIT_1.3.0.md) |
 
 Les 14 tests hérités qui échouaient encore sont alignés sur l'application, sans affaiblir ce qu'ils vérifient : ils appelaient des adresses qui n'existent pas ou attendaient l'inverse d'une règle que vous avez décidée. En les corrigeant, deux règles ont été précisées dans le code : l'assistant vérifie l'offre avant sa disponibilité, et la page des tarifs n'annonce plus deux fonctions qui n'existent pas (analyses avancées, accès à l'API).
 
@@ -67,13 +68,13 @@ Les anciens tests des invitations et de la double authentification passent déso
 | Rapports, exports Excel et PDF, récupération de toutes ses données | Opérationnel |
 | Docker, développement | Opérationnel |
 | Production : HTTPS, mises à jour, retour arrière, sauvegardes chiffrées, surveillance | Installée, chargée et restaurée sur une copie jetable ; pas encore sur un vrai serveur |
-| Contrôles automatiques à chaque envoi sur GitHub | Écrits, jamais lancés sur GitHub : ils tournent sur la branche `main` ou sur une demande de fusion. La branche de travail y est jusqu'à la version 1.0.0 ; les versions 1.1.0 et 1.2.0 ne sont pas envoyées |
+| Contrôles automatiques à chaque envoi sur GitHub | Écrits, jamais lancés sur GitHub : ils tournent sur la branche `main` ou sur une demande de fusion. La branche de travail y est jusqu'à la version 1.0.0, dans un dépôt **public** ; les versions suivantes ne sont pas envoyées |
 
 ## Avant d'ouvrir au public
 
 Ces points dépendent de vous. Le [guide de mise en production](docs/MISE_EN_PRODUCTION.md) explique l'installation pas à pas.
 
-1. Choisir un serveur, un nom de domaine et un service d'envoi d'e-mails (Gmail limite le nombre d'envois par jour).
+1. Choisir un serveur, un nom de domaine et un service d'envoi d'e-mails (Gmail limite le nombre d'envois par jour). Pour commencer sans payer : le [guide d'hébergement gratuit](docs/DEPLOYMENT_GUIDE_FREE.md).
 2. Prévoir une deuxième machine où recopier les sauvegardes.
 3. Fournir la clé NVIDIA, puis vérifier la lecture de vraies factures. Les photos sont envoyées à un service situé hors d'Algérie.
 4. Saisir vos coordonnées bancaires dans Administration > Réglages.
@@ -88,13 +89,18 @@ Les anciens mots de passe exposés dans l'historique ne servent pas en productio
 ## Limites connues
 
 - La table des comptes (nom, adresse) n'est protégée que par l'application, pas par PostgreSQL : une même personne peut appartenir à plusieurs entreprises.
-- La bibliothèque qui vérifie les formulaires (zod 3) a une faille signalée : une saisie piégée peut bloquer l'onglet de celui qui la tape. Le serveur et les autres personnes ne sont pas touchés. La corriger demande de passer à la version 4.
+- Aucun essai sur un vrai téléphone ni sur un vrai serveur ARM : la [liste à suivre](docs/audit/AUDIT_1.3.0.md#à-vérifier-à-la-main) est prête.
 - L'application tient sur un seul serveur. Au-delà d'environ 150 personnes en même temps, il faut refaire la mesure et sans doute un serveur plus puissant.
 - Caba Market n'a ni paiement électronique, ni transporteur, ni commission. [Autres limites](docs/CABA_MARKET.md#limites).
 - Une panne du serveur peut faire perdre jusqu'à 30 minutes de saisie, délai entre deux sauvegardes.
 
 ## Rapports détaillés
 
+- [Audit de la version 1.3.0](docs/audit/AUDIT_1.3.0.md)
+- [Dossier de présentation](docs/presentation/README.md)
+- [Entreprise de démonstration](docs/DEMONSTRATION.md)
+- [Les quatre environnements](docs/ENVIRONMENTS.md)
+- [Guide d'hébergement gratuit](docs/DEPLOYMENT_GUIDE_FREE.md)
 - [Audit de reprise](docs/audit/AUDIT_REPRISE.md)
 - [Guide d'utilisation](docs/GUIDE_UTILISATEUR.md)
 - [Architecture technique](docs/ARCHITECTURE.md)

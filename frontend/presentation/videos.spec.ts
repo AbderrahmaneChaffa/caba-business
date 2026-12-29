@@ -200,6 +200,9 @@ test('04-stock-et-ventes', ({ browser }) =>
         if (index) await scene.click(page.getByRole('button', { name: 'Ajouter un produit' }), 0.4);
         await scene.type(page.getByRole('combobox', { name: `Produit ${index + 1}` }), search);
         await scene.click(page.getByRole('option', { name }), 0.4);
+        if (!index) {
+          await scene.say('Stock, prix habituel et dernier prix consenti sont sous les yeux.', 2.4);
+        }
         await scene.type(page.getByLabel('Quantité').nth(index), quantity);
       }
       await scene.say('Le bénéfice s’affiche avant même de confirmer.', 2.8);
@@ -248,6 +251,7 @@ test('05-publication-d-un-produit', ({ browser }) =>
       await scene.say('On choisit un produit du catalogue.', 1.2);
       await scene.click(page.getByRole('link', { name: /Coussin décoratif/ }), 0.2);
       await scene.arrive(0.4);
+      await scene.say('Le titre, la catégorie et la description que verra le client.', 0.4);
       await scene.type(page.getByLabel('Titre'), 'Coussin décoratif en coton tissé');
       await scene.choose(page.getByLabel('Catégorie'), 'Maison et décoration');
       await scene.type(
@@ -338,8 +342,9 @@ test('06-parcours-d-achat', ({ browser }) =>
       await scene.click(dialog.getByRole('button', { name: 'Marquer livrée' }), 0.4);
       await page.getByText('Payée', { exact: true }).first().waitFor();
       await scene.arrive(1.6);
-      // Le lien secret de l'acheteur, clé comprise
+      // Le lien secret de l'acheteur, clé comprise, sans la session du commerçant
       await scene.say('', 0);
+      await page.context().clearCookies();
       await scene.open(tracking, 0.4);
       await scene.say('Le client suit chaque étape depuis son lien.', 3.4);
     }

@@ -68,13 +68,15 @@ function Intro({ categories }: { categories: Home['categories'] | undefined }) {
               <li key={item.slug}>
                 <Link
                   to={`/market/search?category=${item.slug}`}
-                  className="flex h-full min-h-16 items-center gap-3 rounded-xl bg-white p-3 text-sm font-medium shadow-card transition-shadow hover:shadow-card-hover dark:bg-neutral-900"
+                  className="flex h-full min-h-16 flex-col items-start gap-1.5 rounded-xl bg-white p-3 text-sm font-medium shadow-card transition-shadow hover:shadow-card-hover dark:bg-neutral-900 sm:flex-row sm:items-center sm:gap-3"
                 >
                   <Icon
                     className="h-6 w-6 shrink-0 text-market-600 dark:text-market-400"
                     aria-hidden="true"
                   />
-                  <span className="min-w-0 break-words">{category(item)}</span>
+                  <span className="min-w-0 max-w-full hyphens-auto break-words">
+                    {category(item)}
+                  </span>
                 </Link>
               </li>
             );

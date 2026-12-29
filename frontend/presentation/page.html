@@ -35,7 +35,7 @@ button{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;ba
 .months{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:clamp(3px,.8vw,12px);align-items:end}.months div{text-align:center;font-size:14px;color:var(--soft)}.months i{display:block;background:var(--fee);border-radius:4px 4px 0 0;margin-top:4px}.months b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,64px);align-items:start}
 table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:start;padding:11px 14px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;font-size:14px;color:var(--soft)}td:first-child{font-weight:600}
-.films{list-style:none;padding:0;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,4vw,64px)}.films li{border-bottom:1px solid var(--line);padding:14px 0;display:flex;justify-content:space-between;gap:16px}.films a{font-weight:600}.films span{color:var(--soft);white-space:nowrap}
+.films{list-style:none;padding:0;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,4vw,64px)}.films li{border-bottom:1px solid var(--line);padding:14px 0;display:flex;justify-content:space-between;gap:16px}.films a{min-width:0;font-weight:600}.films span{flex:none;color:var(--soft);white-space:nowrap}
 @media(max-width:860px){.hero,.two{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.key,.phones{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.steps,.films{grid-template-columns:minmax(0,1fr)}.cost li{grid-template-columns:minmax(0,1fr)}.months{font-size:11px}.months b{display:none}.months div{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td:nth-child(3)::before{content:"Sans : ";color:var(--soft)}.stack td:nth-child(3):empty{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -47,7 +47,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:start;
   <div class="hero">
     <div>
       <h1>Ce que coûte vraiment une pièce importée</h1>
-      <p class="lead">Caba Business suit la marchandise des importateurs algériens, du voyage d'achat à la vente. Pour chaque pièce, il additionne le prix payé, le change, le fret, l'hôtel et la douane.</p>
+      <p class="lead">Caba Business suit la marchandise des importateurs algériens, du voyage d’achat à la vente. Pour chaque pièce, il additionne le prix payé, le change, le fret, l’hôtel et la douane.</p>
       <p class="lead">Caba Market vend ces mêmes produits en ligne, sans les ressaisir.</p>
       <p class="note">Entreprise, personnes, prix et chiffres de cette page sont fictifs.</p>
     </div>
@@ -62,28 +62,28 @@ table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:start;
 <section class="band" style="padding-top:0">
   <h2>Du voyage au bénéfice, sans tableur</h2>
   <ol class="steps">
-    <li><h3>Voyager</h3><p>Un budget par poste, et l'argent changé au taux réellement obtenu.</p></li>
+    <li><h3>Voyager</h3><p>Un budget par poste, et l’argent changé au taux réellement obtenu.</p></li>
     <li><h3>Acheter</h3><p>Des commandes en euros, dollars, yuans, livres turques ou dinars, payées en plusieurs fois.</p></li>
     <li><h3>Répartir</h3><p>Chaque frais se partage selon la valeur, la quantité, le poids ou le volume.</p></li>
     <li><h3>Stocker</h3><p>Le stock par dépôt, et une trace de chaque entrée et de chaque sortie.</p></li>
     <li><h3>Vendre</h3><p>Au comptant ou à crédit, avec factures et avoirs en PDF, en français, arabe ou anglais.</p></li>
     <li><h3>Comprendre</h3><p>Le bénéfice réel par vente, par voyage et par produit, à emporter en Excel ou en PDF.</p></li>
   </ol>
-  <div class="nav"><p style="margin:0">L'application, avec une entreprise fictive</p><div><button id="prev" aria-label="Capture précédente">←</button><button id="next" aria-label="Capture suivante">→</button></div></div>
+  <div class="nav"><p style="margin:0">L’application, avec une entreprise fictive</p><div><button id="prev" aria-label="Capture précédente">←</button><button id="next" aria-label="Capture suivante">→</button></div></div>
   <div class="gallery" id="gallery" tabindex="0" aria-label="Captures de Caba Business">
-    <figure><img src="{{1440x900/02-tableau-de-bord}}" width="1440" height="900" alt="Tableau de bord avec chiffre d'affaires, marge et valeur du stock"><figcaption>Le tableau de bord : chaque total s'ouvre sur les opérations qui le composent.</figcaption></figure>
-    <figure><img src="{{1440x900/05-voyage}}" width="1440" height="900" alt="Fiche du voyage à Yiwu et Guangzhou avec son budget"><figcaption>Un voyage : ce qui était prévu, ce qui est engagé, ce qu'il reste.</figcaption></figure>
+    <figure><img src="{{1440x900/02-tableau-de-bord}}" width="1440" height="900" alt="Tableau de bord avec chiffre d'affaires, marge et valeur du stock"><figcaption>Le tableau de bord : chaque total s’ouvre sur les opérations qui le composent.</figcaption></figure>
+    <figure><img src="{{1440x900/05-voyage}}" width="1440" height="900" alt="Fiche du voyage à Yiwu et Guangzhou avec son budget"><figcaption>Un voyage : ce qui était prévu, ce qui est engagé, ce qu’il reste.</figcaption></figure>
     <figure><img src="{{1440x900/06-cout-de-revient}}" width="1440" height="900" alt="Détail du coût de revient d'un set de couteaux"><figcaption>Le coût de revient, poste par poste. Les anciennes valeurs restent consultables.</figcaption></figure>
-    <figure><img src="{{1440x900/14-stock}}" width="1440" height="900" alt="Liste du stock avec quantités et valeur"><figcaption>Le stock : disponible, réservé en ligne, à racheter.</figcaption></figure>
+    <figure><img src="{{1440x900/14-stock}}" width="1440" height="900" alt="Liste du stock avec quantités et valeur"><figcaption>Le stock : disponible, réservé en ligne, à racheter.</figcaption></figure>
     <figure><img src="{{1440x900/16-ventes}}" width="1440" height="900" alt="Liste des ventes avec leur statut de paiement"><figcaption>Les ventes, payées ou à crédit, et le bénéfice total.</figcaption></figure>
-    <figure><img src="{{1440x900/20-rentabilite}}" width="1440" height="900" alt="Écran de rentabilité sur douze mois"><figcaption>La rentabilité : ce qui est gagné, et l'argent qui a changé de mains.</figcaption></figure>
+    <figure><img src="{{1440x900/20-rentabilite}}" width="1440" height="900" alt="Écran de rentabilité sur douze mois"><figcaption>La rentabilité : ce qui est gagné, et l’argent qui a changé de mains.</figcaption></figure>
   </div>
 </section>
 
 <section class="band market">
-  <h2>Caba Market : le stock du commerçant devient une vitrine</h2>
+  <h2>Caba Market : le stock du commerçant devient une vitrine</h2>
   <div class="phones">
-    <figure><img src="{{390x844/25-market-accueil}}" width="390" height="844" alt="Accueil de Caba Market sur téléphone"><figcaption>L'accueil</figcaption></figure>
+    <figure><img src="{{390x844/25-market-accueil}}" width="390" height="844" alt="Accueil de Caba Market sur téléphone"><figcaption>L’accueil</figcaption></figure>
     <figure><img src="{{390x844/28-market-produit}}" width="390" height="844" alt="Fiche d'un casque audio sur téléphone"><figcaption>Une fiche, avec le stock réel</figcaption></figure>
     <figure><img src="{{390x844/29-market-panier}}" width="390" height="844" alt="Panier sur téléphone"><figcaption>Le tarif de la wilaya</figcaption></figure>
     <figure><img src="{{390x844/24-commande}}" width="390" height="844" alt="Commande vue par le commerçant sur téléphone"><figcaption>La commande, chez le commerçant</figcaption></figure>
@@ -93,17 +93,17 @@ table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:start;
     <li><h3>La pièce est réservée aussitôt</h3><p>Elle ne peut plus être vendue ailleurs pendant que la boutique répond.</p></li>
     <li><h3>La commande devient une vente</h3><p>Stock, client et bénéfice sont à jour, sans rien ressaisir.</p></li>
   </ol>
-  <p>Prix d'achat, fournisseurs et marges ne quittent jamais l'espace du commerçant.</p>
+  <p>Prix d’achat, fournisseurs et marges ne quittent jamais l’espace du commerçant.</p>
 </section>
 
 <section class="band night">
-  <h2>Onze mois d'activité jouée, pour montrer les calculs</h2>
-  <p>Caba Store Oran n'existe pas. Ses chiffres montrent ce que l'application sait faire, pas ce qu'un commerçant gagnera.</p>
+  <h2>Onze mois d’activité jouée, pour montrer les calculs</h2>
+  <p>Caba Store Oran n’existe pas. Ses chiffres montrent ce que l’application sait faire, pas ce qu’un commerçant gagnera.</p>
   <div class="key">
     <div><b>11,10 M DA</b><span>de ventes, retours déduits</span></div>
     <div><b>2,96 M DA</b><span>de bénéfice brut, soit 26,7 %</span></div>
     <div><b>2,02 M DA</b><span>de bénéfice net, soit 18,2 %</span></div>
-    <div><b>245</b><span>ventes, pour 23 achats et 8 voyages</span></div>
+    <div><b>245</b><span>ventes saisies, pour 23 achats et 8 voyages</span></div>
   </div>
   <h3>Ventes par mois en 2026, en millions de dinars fictifs</h3>
   <div class="months" id="months" role="img" aria-label="Ventes fictives par mois, de 0,11 million en février à 2,32 millions en août et 1,33 million en décembre"></div>
@@ -117,25 +117,25 @@ table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:start;
     </div>
     <div>
       <h2>Chaque entreprise reste chez elle</h2>
-      <p>La séparation est contrôlée deux fois : par l'application, puis par la base de données elle-même.</p>
-      <p>L'administration de la plateforme gère comptes et abonnements. Pour lire les données d'un commerçant, il lui faut son accord, limité dans le temps.</p>
+      <p>La séparation est contrôlée deux fois : par l’application, puis par la base de données elle-même.</p>
+      <p>L’administration de la plateforme gère comptes et abonnements. Pour lire les données d’un commerçant, il lui faut son accord, limité dans le temps.</p>
       <p>La base et les fichiers sont sauvegardés toutes les 30 minutes, chiffrés, et un essai de restauration a lieu chaque jour.</p>
-      <figure style="width:auto"><img src="{{1440x900/03-administration}}" width="1440" height="900" alt="Vue d'ensemble de l'administration"><figcaption>L'administration ne lit ni achats, ni dépenses.</figcaption></figure>
+      <figure style="width:auto"><img src="{{1440x900/03-administration}}" width="1440" height="900" alt="Vue d'ensemble de l'administration"><figcaption>L’administration ne lit ni achats, ni dépenses.</figcaption></figure>
     </div>
   </div>
 </section>
 
 <section class="band" style="background:var(--tint)">
   <h2>Sept vidéos courtes</h2>
-  <p class="note">Elles accompagnent cette page, dans le dossier « videos ». Les liens s'ouvrent quand la page est lue depuis ce dossier.</p>
+  <p class="note">Elles accompagnent cette page, dans le dossier « videos ». Les liens s’ouvrent quand la page est lue depuis ce dossier.</p>
   <ul class="films" id="films"></ul>
 </section>
 
 <section class="band">
   <h2>Où en est le projet</h2>
   <div class="two">
-    <div><h3>Prêt</h3><p>Caba Business et Caba Market sont complets et essayés en local, sur ordinateur et au format téléphone, avec les images prévues pour le serveur.</p><p>L'assistant qui lit factures et photos est développé. Il est annoncé « Bientôt disponible ».</p></div>
-    <div><h3>Pas encore</h3><p>L'application n'est pas en ligne, et Caba Market est fermé au public. Il n'y a ni client, ni chiffre d'affaires.</p><p>Aucun paiement électronique, aucun transporteur branché. Un test d'intrusion par une personne extérieure reste à faire.</p></div>
+    <div><h3>Prêt</h3><p>Caba Business et Caba Market sont complets et essayés en local, sur ordinateur et au format téléphone, avec les images prévues pour le serveur.</p><p>L’assistant qui lit factures et photos est développé. Il est annoncé « Bientôt disponible ».</p></div>
+    <div><h3>Pas encore</h3><p>L’application n’est pas en ligne, et Caba Market est fermé au public. Il n’y a ni client, ni chiffre d’affaires.</p><p>Aucun paiement électronique, aucun transporteur branché. Un test d’intrusion par une personne extérieure reste à faire.</p></div>
   </div>
   <p class="note" style="margin-top:28px">Version {{version}}. Captures du {{date}}. Entreprise, personnes, prix et chiffres fictifs.</p>
 </section>
@@ -153,7 +153,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:start;
       .map(([name, amount, kind]) => { const row = line(name, amount, kind, from); from += amount; return row; })
       .join('') + line('Coût de revient', 1891.37, 'sum') + line('Prix sur Caba Market', 3700, 'price');
   const sales = [['févr.', 0.11], ['mars', 0.6], ['avr.', 0.6], ['mai', 0.53], ['juin', 1.22], ['juil.', 1.1], ['août', 2.32], ['sept.', 0.69], ['oct.', 0.83], ['nov.', 1.76], ['déc.', 1.33]];
-  $('months').innerHTML = sales.map(([month, value]) => `<div><b>${value.toLocaleString('fr-FR')}</b><i style="height:${value * 70}px"></i>${month}</div>`).join('');
+  $('months').innerHTML = sales.map(([month, value]) => `<div><b>${value.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</b><i style="height:${value * 70}px"></i>${month}</div>`).join('');
   $('roles').innerHTML = [
     ['Propriétaire', 'Tout', ''],
     ['Administrateur', 'Gérer l’activité, l’équipe, la boutique', 'Payer l’abonnement'],

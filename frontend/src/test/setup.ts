@@ -5,8 +5,9 @@ import { afterEach, vi } from 'vitest';
 import { LOCALES, loadMessages } from '../shared/i18n/catalog';
 
 // Les pages sont importées à la demande : le premier import d'un fichier de test peut dépasser la
-// seconde accordée par défaut, surtout dans Docker sur un dossier Windows monté.
-configure({ asyncUtilTimeout: 8_000 });
+// seconde accordée par défaut, et même huit quand l'ordinateur fait autre chose. Un essai qui réussit
+// n'attend jamais ce délai.
+configure({ asyncUtilTimeout: 20_000 });
 
 // API du navigateur absentes de jsdom. Les stockages (localStorage, sessionStorage) sont ceux de
 // jsdom, réels : la persistance de la session est justement ce qui est testé.

@@ -60,7 +60,7 @@ Les nombres exacts s'affichent à la fin de l'installation. Ceux du 29 décembre
 |---|---|---|---|
 | Voyages (5 pays) | 8 | Clients | 75 |
 | Opérations de change | 20 | Ventes | 245 |
-| Fournisseurs | 12 | Encaissements | 258 |
+| Fournisseurs | 12 | Encaissements | 259 |
 | Produits, en 6 catégories | 35 | Retours | 10 |
 | Variantes | 17 | Factures et avoirs | 69 |
 | Achats, en 5 devises | 23 | Annonces en ligne | 29 |

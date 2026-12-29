@@ -78,7 +78,7 @@ function Figures({ overview }: { overview: AdminMarketOverview }) {
                   >
                     <th scope="row" className="py-2 text-start font-normal">
                       <Link to={tab(`orders&wilaya=${wilaya}`)} className="rounded hover:underline">
-                        {names.wilaya(wilaya) || wilaya}
+                        {names.wilaya(wilaya) || (names.source.isPending ? '…' : wilaya)}
                       </Link>
                     </th>
                     <td className="py-2 text-end tabular-nums">{formatNumber(count)}</td>

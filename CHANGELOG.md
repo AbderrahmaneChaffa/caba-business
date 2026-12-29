@@ -28,6 +28,7 @@ Rien n'est en ligne. [Rapport d'audit](docs/audit/AUDIT_1.3.0.md).
 - PHP refusait de démarrer avec moins de 12 requêtes simultanées, réglage d'un petit serveur.
 - Sur ARM64, une requête sur dix pouvait bloquer.
 - Une restauration ratée laissait le site arrêté. Une base venue d'un ordinateur de développement ne se restaurait pas.
+- Accueil de Caba Market sur téléphone : « électroménager » était coupé au milieu du mot.
 - **Serveur de développement** (`http://localhost:5173`) : il affichait « The `border-market-500` class does not exist » parce qu'il gardait les anciennes couleurs en mémoire. La configuration de Tailwind passe en `.cjs` et se recharge désormais sans redémarrage. La version compilée n'était pas touchée.
 
 ### Sécurité
